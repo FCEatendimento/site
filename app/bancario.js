@@ -29,6 +29,13 @@ css.textContent = `
 .ab-alerta{border-left:4px solid var(--bad);background:var(--bad-soft);border-radius:10px;padding:10px 14px;margin:6px 0;font-size:13.5px}
 .ab-kpi{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}.ab-kpi div{font-size:12px;color:var(--mut)}.ab-kpi b{display:block;font-size:18px;color:var(--txt);font-family:var(--serif)}
 .ab-salvo{font-size:12px;color:var(--mut)}
+.ab-est{display:grid;gap:8px;margin-top:12px}
+.ab-et{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.ab-et .n{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:color-mix(in srgb,var(--txt) 7%,transparent);color:var(--mut)}
+.ab-et .corpo{flex:1;min-width:0}.ab-et .t{font-weight:650;font-size:14px}.ab-et .p{font-size:12px;color:var(--mut);margin-top:2px}
+.ab-et .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.ab-et .ctl .sel{width:auto;max-width:100%}.ab-et .ctl .inp{flex:1;min-width:160px;max-width:none}
+.ab-et.atual{border-color:#B8965A;box-shadow:0 0 0 2px var(--gold-soft)}.ab-et.atual .n{background:#B8965A;color:#fff}
+.ab-et.feito .n{background:var(--ok-soft);color:var(--ok)}.ab-et.feito .t{color:var(--mut)}.ab-et.na{opacity:.55}
 `;
 document.head.appendChild(css);
 
@@ -126,7 +133,7 @@ const Q = [
   ['dec', 'expect', 'O que o cliente espera como resultado? (em palavras dele)', 'Alinhar sem prometer resultado (Provimento 205/2021).', 'txt'],
   ['dec', 'obs', 'Observações gerais do atendimento', '', 'txt']
 ];
-const SECOES = [['cli', '1 · Cliente'], ['div', '2 · Dívidas'], ['tri', '3 · Triagem'], ['fato', '4 · Fato gerador'], ['banco', '5 · Banco'], ['cap', '6 · Capacidade'], ['esp', '7 · Específicas'], ['dec', '8 · Decisão'], ['ctr', '9 · Contrato (IA)'], ['res', 'Resultado']];
+const SECOES = [['cli', '1 · Cliente'], ['div', '2 · Dívidas'], ['tri', '3 · Triagem'], ['fato', '4 · Fato gerador'], ['banco', '5 · Banco'], ['cap', '6 · Capacidade'], ['esp', '7 · Específicas'], ['dec', '8 · Decisão'], ['ctr', '9 · Contrato (IA)'], ['est', '10 · Esteira e malotes'], ['res', 'Resultado']];
 const SECN = { tri: 'Triagem e qualificação', fato: 'Fato gerador (tópico circunstancial do dossiê)', banco: 'Relação com o banco', cap: 'Capacidade de pagamento', esp: 'Perguntas específicas do caso', dec: 'Decisão e expectativa' };
 
 // ---------- resultado: qualificação, documentos, malote, passos ----------
@@ -297,7 +304,7 @@ async function telaLista(forcar) {
   titulo('Atendimento bancário', '<button class="btn pri sm" id="abNovo">' + ic('caneta', 's') + '<span class="so-desk"> Novo sem cadastro</span></button>');
   if (!S.cache.ablista) carregando(3);
   let d = { itens: [] }; try { d = (await dados('ablista', 'ab_lista', null, forcar)) || d; } catch (e) {}
-  let h = '<div class="ab"><div class="ab-c"><h3>Novo atendimento</h3><p class="sub">Escolha o cliente do cadastro. Roteiro de perguntas, documentos, malote e próximos passos do método do curso.</p>' +
+  let h = '<div class="ab">' + (await telaCarteira(forcar)) + '<div class="ab-c"><h3>Novo atendimento</h3><p class="sub">Escolha o cliente do cadastro. Roteiro de perguntas, documentos, malote e próximos passos do método do curso.</p>' +
     '<label class="busca">' + ic('busca', 's') + '<input id="abBusca" placeholder="Buscar cliente por nome ou telefone" autocomplete="off"></label><div class="lista" id="abRes" style="margin-top:8px"></div></div>';
   h += '<div class="ab-c"><h3>Atendimentos salvos</h3>' + ((d.itens || []).length ? '<div class="lista">' + d.itens.map((x) => '<a class="item" href="#/bancario/' + x.id + '"><div class="av">' + esc(iniciais(x.nome)) + '</div><div class="mid"><div class="t">' + esc(x.nome || 'Sem nome') + '</div><div class="d">' + esc([x.tipo ? (Object.fromEntries(TIPOS))[x.tipo] : '', x.bancos, x.saldo ? brl(x.saldo) : ''].filter(Boolean).join(' · ')) + ' · atualizado ' + esc(fmtD(x.updated_at, { dateStyle: 'short', timeStyle: 'short' })) + '</div></div>' + ic('seta', 's') + '</a>').join('') + '</div>' : '<p class="pp mut">Nenhum atendimento ainda.</p>') + '</div></div>';
   $('#cont').innerHTML = h;
@@ -345,7 +352,7 @@ function htmlDivida(d, i) {
     '<label class="ab-f"><span>Parcela mensal (R$)</span><input class="inp" inputmode="decimal" data-d="parcela" value="' + esc(d.parcela || '') + '"></label>' +
     '<label class="ab-f"><span>Parcelas pagas / total</span><input class="inp" data-d="parcelas" value="' + esc(d.parcelas || '') + '" placeholder="ex.: 12/48"></label>' +
     '<label class="ab-f"><span>Taxa de juros (se souber)</span><input class="inp" data-d="taxa" value="' + esc(d.taxa || '') + '" placeholder="ex.: 2,9% a.m."></label>' +
-    '</div><div class="ab-f" style="margin-top:10px"><span>Garantias</span><div class="ab-chips" data-gar="' + i + '">' + GAR.map(([k, n]) => '<button type="button" data-g="' + k + '" class="' + ((d.garantias || []).includes(k) ? 'on' : '') + '">' + esc(n) + '</button>').join('') + '</div></div></div>';
+    '</div><div class="ab-f" style="margin-top:10px"><span>Garantias</span><div class="ab-chips" data-gar="' + i + '">' + GAR.map(([k, n]) => '<button type="button" data-g="' + k + '" class="' + ((d.garantias || []).includes(k) ? 'on' : '') + '">' + esc(n) + '</button>').join('') + '</div></div>' + htmlProv(d) + '</div>';
 }
 function htmlResultado(a) {
   const q = qualificar(a), t = q.t, docs = documentos(a), ml = malote(a), ps = passos(a);
@@ -384,6 +391,7 @@ function render() {
   else if (sec === 'div') { const t = totais(a); h += '<div class="ab-c"><h3>Dívidas bancárias</h3><p class="sub">Uma linha por contrato. Total informado: <b>' + brl(t.saldo) + '</b> · parcelas: <b>' + brl(t.parc) + '</b>/mês.</p>' + (a.dividas || []).map(htmlDivida).join('') + '<div style="margin-top:10px"><button class="btn" type="button" id="abAddDiv">+ Adicionar dívida</button></div></div>'; }
   else if (sec === 'res') h += htmlResultado(a);
   else if (sec === 'ctr') h += htmlContrato(a);
+  else if (sec === 'est') h += htmlEsteira(a);
   else { const l = Q.filter((q) => q[0] === sec && (!q[5] || q[5](a))); h += '<div class="ab-c"><h3>' + esc(SECN[sec]) + '</h3>' + (!a.tipo ? '<p class="sub">Escolha o tipo de cliente na aba 1 para ver todas as perguntas.</p>' : '') + (l.length ? l.map((q) => htmlPergunta(a, q)).join('') : '<p class="pp mut">Nenhuma pergunta específica para este caso.</p>') + '</div>'; }
   const i = SECOES.findIndex((s) => s[0] === sec);
   h += '<div style="display:flex;justify-content:space-between;gap:8px">' + (i > 0 ? '<button class="btn" type="button" data-sec="' + SECOES[i - 1][0] + '">' + ic('voltar', 's') + ' ' + SECOES[i - 1][1] + '</button>' : '<span></span>') + (i < SECOES.length - 1 ? '<button class="btn pri" type="button" data-sec="' + SECOES[i + 1][0] + '">' + SECOES[i + 1][1] + ' ' + ic('seta', 's') + '</button>' : '') + '</div></div>';
@@ -399,7 +407,7 @@ function ligar() {
   c.querySelectorAll('[data-sn]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.onclick = () => { const k = g.dataset.sn; a.r[k] = a.r[k] === b.dataset.v ? '' : b.dataset.v; marcarSujo(); render(); }));
   c.querySelectorAll('[data-chip]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.onclick = () => { const k = g.dataset.chip; a.r[k] = a.r[k] === b.textContent ? '' : b.textContent; marcarSujo(); render(); }));
   c.querySelectorAll('.ab-div').forEach((box) => { const i = Number(box.dataset.i); const d = a.dividas[i];
-    box.querySelectorAll('[data-d]').forEach((el) => { const ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput'; el[ev] = () => { d[el.dataset.d] = el.value; marcarSujo(); if (el.dataset.d === 'banco') render(); }; });
+    box.querySelectorAll('[data-d]').forEach((el) => { const ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput'; el[ev] = () => { d[el.dataset.d] = el.value; marcarSujo(); if (el.tagName === 'SELECT' || el.type === 'date' || el.dataset.d === 'saldo_contabil') { if (el.dataset.d === 'saldo_contabil') return; render(); } }; });
     box.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { const g = b.dataset.g; d.garantias = d.garantias || []; d.garantias = d.garantias.includes(g) ? d.garantias.filter((x) => x !== g) : d.garantias.concat(g); marcarSujo(); render(); });
   });
   c.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { a.dividas.splice(Number(b.dataset.rm), 1); if (!a.dividas.length) a.dividas.push({}); marcarSujo(); render(); });
@@ -408,6 +416,7 @@ function ligar() {
     try { await navigator.clipboard.writeText(txt); toast('Lista copiada. Cole no WhatsApp do cliente.'); } catch (e) { toast('Não foi possível copiar.', true); } };
   c.querySelectorAll('[data-h]').forEach((i) => { const ev = i.tagName === 'SELECT' ? 'onchange' : 'oninput'; i[ev] = () => { a.hon = a.hon || {}; a.hon[i.dataset.h] = i.value; marcarSujo(); }; });
   ligarContrato();
+  ligarEsteira();
   const dx = $('#abDocx'); if (dx) dx.onclick = async () => { dx.disabled = true; try { await gerarDocx(); toast('Relatório .docx baixado.'); } catch (e) { toast(e.message || 'Não foi possível gerar o .docx.', true); } finally { dx.disabled = false; } };
 }
 
@@ -644,6 +653,170 @@ async function gerarDocx() {
   const blob = await Packer.toBlob(doc); const el = document.createElement('a'); el.href = URL.createObjectURL(blob);
   el.download = 'atendimento_bancario_' + String(a.nome || 'cliente').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').slice(0, 40) + '.docx';
   document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(el.href); el.remove(); }, 1500);
+}
+
+
+// ---------- provisão estimada, esteira do setor jurídico e carteira (29/11/2026) ----------
+// Fluxograma "[BLA] - Setor Jurídico" (curso) levado para dentro do atendimento: cada caso tem a sua esteira, os malotes enviados
+// com prazo e canal, e a provisão estimada de cada contrato. Tudo fica em app_atend_bancario.dados (esteira, malotes, dividas[].carteira...).
+// Provisão: estimativa de piso pela curva do Anexo I usada na planilha do curso (Res. BCB 352): a partir do 91º dia, A + B × meses
+// completos depois do 91º dia, até 100%. Até 90 dias a tabela de perda esperada mínima não está no material: mostramos só o estágio.
+// Sempre "estima-se, no mínimo" — conferir o Anexo I vigente antes de usar em dossiê.
+const CARTEIRAS = [['C1', 'C1 · AF de imóvel / garantia da União'], ['C2', 'C2 · AF de móveis, penhor, hipoteca, leasing'], ['C3', 'C3 · recebíveis, aval, outras garantias'], ['C4', 'C4 · capital de giro sem garantia'], ['C5', 'C5 · pessoal, cartão, cheque especial']];
+const CURVA = { C1: [5.5, 4.5], C2: [30, 3.4], C3: [45, 3.7], C4: [35, 4.5], C5: [50, 3.4] };
+const SEGMENTOS = [['S1', 'S1'], ['S2', 'S2'], ['S3', 'S3'], ['S4', 'S4'], ['S5', 'S5'], ['COOP', 'Cooperativa'], ['FIN', 'Fintech / financeira']];
+const SEG_BANCO = { 'Banco do Brasil': 'S1', 'Caixa Econômica Federal': 'S1', 'Itaú': 'S1', 'Bradesco': 'S1', 'Santander': 'S1', 'BTG Pactual': 'S1', 'Banrisul': 'S2', 'Safra': 'S2', 'Banco do Nordeste': 'S2', 'BNDES (repasse)': 'S2', 'Sicredi': 'COOP', 'Sicoob': 'COOP', 'Cresol': 'COOP', 'Creditas': 'FIN', 'Financeira / fintech': 'FIN', 'Nubank': 'FIN' };
+function carteiraSugerida(d) {
+  const g = d.garantias || [];
+  if (g.includes('af_imovel') || g.includes('fundo') || ['pronampe', 'peac', 'imob', 'homeeq'].includes(d.modalidade)) return 'C1';
+  if (g.includes('af_veiculo') || g.includes('penhor') || g.includes('hipoteca') || ['leasing', 'veiculo'].includes(d.modalidade)) return 'C2';
+  if (g.includes('aval') || g.includes('recebiveis') || ['antecip', 'rural_c', 'rural_i', 'cpr', 'bndes'].includes(d.modalidade)) return 'C3';
+  if (['giro', 'contagar'].includes(d.modalidade)) return 'C4';
+  if (['cartao', 'chesp', 'pessoal', 'consig'].includes(d.modalidade)) return 'C5';
+  return '';
+}
+const HOJE = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+function prov(d) {
+  const cart = d.carteira || carteiraSugerida(d), base = num(d.saldo_contabil) || num(d.saldo);
+  const r = { cart, cartAuto: !d.carteira && !!cart, base, baseContabil: !!num(d.saldo_contabil), dias: null, estagio: '', pct: null, valor: null, piso: null, proxima: null, prejuizo: false };
+  if (d.situacao === 'emdia' || !d.ult_pag) { r.estagio = d.situacao === 'emdia' ? 'Estágio 1 (em dia)' : ''; return r; }
+  const up = new Date(d.ult_pag + 'T00:00:00'); if (isNaN(up)) return r;
+  r.dias = Math.max(0, Math.round((HOJE() - up) / 864e5));
+  r.estagio = r.dias <= 30 ? 'Estágio 1' : r.dias <= 90 ? 'Estágio 2' : 'Estágio 3';
+  if (r.dias > 90 && CURVA[cart]) {
+    const t = Math.floor((r.dias - 91) / 30), [A, B] = CURVA[cart];
+    r.pct = Math.min(100, A + B * t); r.prejuizo = r.pct >= 100;
+    if (base) { r.valor = base * r.pct / 100; r.piso = base - r.valor; }
+    if (!r.prejuizo) { const px = new Date(up); px.setDate(px.getDate() + 91 + 30 * (t + 1)); r.proxima = px; }
+  } else if (r.dias <= 90) { const px = new Date(up); px.setDate(px.getDate() + 91); r.proxima = px; }
+  return r;
+}
+const dataBR = (d) => d ? (d instanceof Date ? d : new Date(d + 'T00:00:00')).toLocaleDateString('pt-BR') : '—';
+const pctBR = (p) => p == null ? '—' : p.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+function htmlProv(d) {
+  const p = prov(d);
+  const segAuto = !d.segmento && SEG_BANCO[d.banco];
+  let h = '<div class="ab-grid" style="margin-top:10px">' +
+    '<label class="ab-f"><span>Segmento do banco' + (segAuto ? ' (sugerido)' : '') + '</span><select class="sel" data-d="segmento"><option value="">' + (segAuto ? 'Sugerido: ' + segAuto : '—') + '</option>' + SEGMENTOS.map(([k, n]) => '<option value="' + k + '"' + (d.segmento === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+    '<label class="ab-f"><span>Carteira (Res. BCB 352)' + (p.cartAuto ? ' — sugerida' : '') + '</span><select class="sel" data-d="carteira"><option value="">' + (p.cartAuto ? 'Sugerida: ' + p.cart : '—') + '</option>' + CARTEIRAS.map(([k, n]) => '<option value="' + k + '"' + (d.carteira === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+    '<label class="ab-f"><span>Data do último pagamento</span><input class="inp" type="date" data-d="ult_pag" value="' + esc(d.ult_pag || '') + '"></label>' +
+    '<label class="ab-f"><span>Saldo contábil (Registrato/SCR, R$)</span><input class="inp" inputmode="decimal" data-d="saldo_contabil" value="' + esc(d.saldo_contabil || '') + '" placeholder="se souber"></label></div>';
+  if (p.dias != null || p.estagio) h += '<div class="ab-kpi" style="margin-top:8px"><div><b>' + (p.dias != null ? p.dias + ' dias' : '—') + '</b>em atraso</div><div><b>' + esc(p.estagio || '—') + '</b>estágio</div>' +
+    '<div><b>' + pctBR(p.pct) + '</b>provisão estimada</div><div><b>' + (p.valor != null ? brl(p.valor) : '—') + '</b>provisionado (mín.)</div><div><b>' + (p.piso != null ? brl(p.piso) : '—') + '</b>piso técnico</div>' +
+    '<div><b>' + (p.prejuizo ? '100% — prejuízo' : dataBR(p.proxima)) + '</b>' + (p.prejuizo ? 'curva completa' : p.dias != null && p.dias <= 90 ? 'entra no estágio 3' : 'próxima faixa') + '</div></div>' +
+    '<p class="sub" style="margin:6px 0 0">Estima-se, no mínimo, pela curva do Anexo I usada no curso' + (p.base && !p.baseContabil ? ', sobre o saldo informado (troque pelo saldo contábil quando tiver o Registrato)' : '') + '. Conferir o Anexo I vigente antes de usar no dossiê.</p>';
+  return h;
+}
+function provTotal(a) {
+  let base = 0, valor = 0, n = 0;
+  dvs(a).forEach((d) => { const p = prov(d); if (p.valor != null) { base += p.base; valor += p.valor; n++; } });
+  return { base, valor, n, piso: base - valor };
+}
+
+// Esteira: as caixas do fluxograma, em ordem. 'opc' = escolha que o fluxograma ramifica.
+const ESTEIRA = [
+  ['kickoff', 'Kickoff com o cliente', 'Fatos que geraram o endividamento; documento do kickoff para o Conselho Jurídico.'],
+  ['acesso', 'Senha gov.br / certificado digital / autenticação de máquina', 'Acesso do cliente ao Registrato, Consumidor.gov e BACEN.'],
+  ['circ', 'Dossiê — tópico circunstancial', 'Começa logo depois do kickoff (usa a aba 4 · Fato gerador).'],
+  ['docs', 'Levantamento de documentação', 'Contratos, fichas gráficas, extratos, SCR.', [['entregues', 'Contratos entregues'], ['parciais', 'Parcialmente entregues'], ['nao', 'Não entregues']]],
+  ['upload', 'Upload no sistema / link para o cliente enviar', 'Cliente com contrato: subir no app. Sem contrato: malote informacional.'],
+  ['m_info', 'Malote informacional', 'Pedir CET, contratos, fichas gráficas e saldo financeiro (registre abaixo, em Malotes).'],
+  ['m_prob', 'Malote probatório', 'Silêncio ou resposta genérica: pedir por outro canal (PF segue BACEN; PJ segue AR).'],
+  ['acao', 'Ação de exibição / produção antecipada de provas', 'Só se os contratos não vierem: tarefa para o setor judicial e Conselho Jurídico.', [['exibicao', 'Ação de exibição'], ['antecipada', 'Produção antecipada de provas'], ['incidental', 'Pedido incidental (mandamental, superendividamento)']]],
+  ['monitor', 'Monitoramento do provisionamento', 'Relatório mensal do valor provisionado ao cliente; microcomunicação com o plano de contingência.'],
+  ['alcada', 'Reunião com o cliente: alçada', 'Quanto o cliente tem guardado (define o teto da proposta).', [['com', 'Com alçada'], ['sem', 'Sem alçada']]],
+  ['pericia', 'Perícia', 'IA interna (aba 9) e/ou perito; informar o orçamento ao cliente.', [['ia', 'Perícia por IA (interno)'], ['parcial', 'Perito — parcial'], ['total', 'Perito — total']]],
+  ['laudo', 'Laudo entregue', 'Subir contratos, planilha de cálculo e laudo no drive do caso.'],
+  ['matem', 'Dossiê — tópico matemático e jurídico-contábil', 'Taxa contratada × cobrada × média BACEN; capitalização; seguro; tarifas; Tema 28; recálculo do saldo.', [['com', 'Possui abusividade'], ['sem', 'Não possui abusividade']]],
+  ['m_prov', 'Malote provocativo', 'Revela os vícios e vira munição para a mesa.'],
+  ['janela', 'Monitoramento de janela', 'Fechamento de trimestre/balanço, 100% de provisão, estágio 3, decisão liminar, campanha do banco (podem ser cumulativas).'],
+  ['m_prop', 'Malote propositivo / banco chama para negociar', '', [['ativo', 'Ativo (nós propomos)'], ['passivo', 'Passivo (banco chama)']]],
+  ['mesa', 'Mesa negocial', 'Verificar atualização do dossiê antes; comparar a proposta com recalculado, provisão e capacidade.', [['vantajosa', 'Proposta vantajosa'], ['nao', 'Não vantajosa'], ['sem', 'Sem proposta']]],
+  ['minuta', 'Minuta do acordo', 'Retirar cláusulas como restrição de crédito ou renúncia a processar; análise de riscos do judicial.'],
+  ['ciencia', 'Declaração de ciência de riscos assinada', 'Quando houver risco (bloqueio judicial, penhora de veículo etc.).'],
+  ['acordo', 'Acordo e pagamento', 'Quitação, baixa no SCR/SPC/Serasa, liberação de garantias, vedação de arrasto.'],
+  ['homolog', 'Homologação ou registro', 'Com processo: informar o juízo e acompanhar a homologação. Sem processo: registrar o acordo.', [['com', 'Com processo'], ['sem', 'Sem processo']]],
+  ['fim', 'Informar o cliente e encerrar', 'Prestação de contas e guarda do caso.']
+];
+const EST_ST = [['', 'Pendente', ''], ['and', 'Em andamento', 'info'], ['banco', 'Aguardando banco', 'warn'], ['cli', 'Aguardando cliente', 'warn'], ['ok', 'Feito', 'ok'], ['na', 'Não se aplica', 'na']];
+const EST_STN = Object.fromEntries(EST_ST.map(([k, n, c]) => [k, [n, c]]));
+function etapaAtual(a) {
+  const e = a.esteira || {};
+  const i = ESTEIRA.findIndex(([k]) => !['ok', 'na'].includes((e[k] || {}).s || ''));
+  return i < 0 ? { i: ESTEIRA.length, nome: 'Concluído' } : { i, nome: ESTEIRA[i][1], s: (e[ESTEIRA[i][0]] || {}).s || '' };
+}
+function ultimaMudanca(a) { const e = a.esteira || {}; let m = ''; Object.values(e).forEach((x) => { if (x && x.em && x.em > m) m = x.em; }); return m; }
+
+// Malotes enviados: prazo de resposta (15 dias úteis ≈ 21 corridos) e próximo canal.
+const MAL_TIPOS = ['Informacional', 'Probatório', 'Provocativo', 'Propositivo', 'Reiteratório', 'Pré-judicial'];
+const CANAIS = ['App/agência do banco (protocolo)', 'Consumidor.gov (PF)', 'BACEN — RDR', 'AR por Correio', 'AR por e-mail', 'Ouvidoria'];
+const RESP = [['', 'Sem resposta ainda'], ['tecnica', 'Resposta técnica'], ['generica', 'Resposta genérica'], ['negativa', 'Negativa'], ['silencio', 'Silêncio (prazo vencido)']];
+function diasUteisDepois(iso, n) { const d = new Date(iso + 'T00:00:00'); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w !== 6) k++; } return d; }
+function malStatus(m, a) {
+  if (!m.enviado) return { t: 'rascunho', c: '' };
+  const venc = diasUteisDepois(m.enviado, Number(m.prazo || 15));
+  if (m.resp === 'tecnica') return { t: 'respondido — levar à mesa', c: 'ok', venc };
+  if (m.resp && m.resp !== 'tecnica') return { t: 'reiterar por outro canal', c: 'urg', venc, prox: proxCanal(m, a) };
+  if (HOJE() > venc) return { t: 'prazo vencido — reiterar', c: 'urg', venc, prox: proxCanal(m, a) };
+  return { t: 'aguardando até ' + dataBR(venc), c: '', venc };
+}
+function proxCanal(m, a) { const isPF = ['pf', 'rural_pf'].includes(a.tipo); if (/Consumidor/.test(m.canal || '')) return isPF ? 'BACEN — RDR' : 'AR por Correio'; if (/BACEN/.test(m.canal || '')) return 'AR por Correio'; if (/AR/.test(m.canal || '')) return 'Ação de exibição (setor judicial)'; return isPF ? 'Consumidor.gov (PF)' : 'BACEN — RDR'; }
+
+function htmlEsteira(a) {
+  const e = a.esteira = a.esteira || {}; const at = etapaAtual(a), pt = provTotal(a);
+  const feitos = ESTEIRA.filter(([k]) => ['ok', 'na'].includes((e[k] || {}).s)).length;
+  let h = '<div class="ab-c"><h3>Esteira do caso</h3><p class="sub">As etapas do fluxograma do setor jurídico. Marque o andamento; a data registra sozinha. O caso aparece na Carteira (tela inicial do Bancário) na etapa em que estiver.</p>' +
+    '<div class="ab-kpi"><div><b>' + feitos + ' de ' + ESTEIRA.length + '</b>etapas concluídas</div><div><b>' + esc(at.nome) + '</b>etapa atual</div><div><b>' + (pt.n ? brl(pt.valor) : '—') + '</b>provisão estimada (mín.)</div><div><b>' + ((a.malotes || []).filter((m) => malStatus(m, a).c === 'urg').length) + '</b>malote(s) para reiterar</div></div>' +
+    '<div class="ab-est">' + ESTEIRA.map(([k, t, sub, opc], i) => { const x = e[k] || {}; const st = EST_STN[x.s || ''];
+      return '<div class="ab-et' + (i === at.i ? ' atual' : '') + (x.s === 'ok' ? ' feito' : '') + (x.s === 'na' ? ' na' : '') + '" data-et="' + k + '"><div class="n">' + (x.s === 'ok' ? '✓' : i + 1) + '</div><div class="corpo"><div class="t">' + esc(t) + '</div>' + (sub ? '<div class="p">' + esc(sub) + '</div>' : '') +
+        '<div class="ctl"><select class="sel" data-ets="' + k + '">' + EST_ST.map(([v, n]) => '<option value="' + v + '"' + ((x.s || '') === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
+        (opc ? '<select class="sel" data-eto="' + k + '"><option value="">—</option>' + opc.map(([v, n]) => '<option value="' + v + '"' + (x.o === v ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' : '') +
+        '<input class="inp" data-etn="' + k + '" value="' + esc(x.nota || '') + '" placeholder="anotação">' + (x.em ? '<span class="pp mut">' + esc(dataBR(x.em.slice(0, 10))) + '</span>' : '') + '</div></div></div>'; }).join('') + '</div></div>';
+  // malotes
+  const ms = a.malotes = a.malotes || [];
+  const bancos = totais(a).bancos;
+  h += '<div class="ab-c"><h3>Malotes enviados</h3><p class="sub">Registre cada envio com canal e data. O prazo de resposta é contado em dias úteis (padrão 15). Vencido sem resposta técnica, o app indica o próximo canal. Nada é enviado por aqui.</p>' +
+    (ms.length ? ms.map((m, i) => { const s = malStatus(m, a); return '<div class="ab-div" data-mi="' + i + '"><div class="hd"><span>' + esc(m.tipo || 'Malote') + (m.banco ? ' · ' + esc(m.banco) : '') + ' <span class="ab-tag ' + s.c + '">' + esc(s.t) + '</span>' + (s.prox ? ' <span class="ab-tag">próximo: ' + esc(s.prox) + '</span>' : '') + '</span><button type="button" class="btn fant sm" data-mrm="' + i + '">Remover</button></div><div class="ab-grid">' +
+      '<label class="ab-f"><span>Tipo</span><select class="sel" data-m="tipo">' + MAL_TIPOS.map((t) => '<option' + (t === m.tipo ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+      '<label class="ab-f"><span>Banco</span><select class="sel" data-m="banco"><option value="">—</option>' + bancos.map((b) => '<option' + (b === m.banco ? ' selected' : '') + '>' + esc(b) + '</option>').join('') + '</select></label>' +
+      '<label class="ab-f"><span>Canal</span><select class="sel" data-m="canal"><option value="">—</option>' + CANAIS.map((c) => '<option' + (c === m.canal ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
+      '<label class="ab-f"><span>Enviado em</span><input class="inp" type="date" data-m="enviado" value="' + esc(m.enviado || '') + '"></label>' +
+      '<label class="ab-f"><span>Prazo (dias úteis)</span><input class="inp" inputmode="numeric" data-m="prazo" value="' + esc(m.prazo || '15') + '"></label>' +
+      '<label class="ab-f"><span>Resposta</span><select class="sel" data-m="resp">' + RESP.map(([k, n]) => '<option value="' + k + '"' + ((m.resp || '') === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+      '<label class="ab-f"><span>Protocolo / observação</span><input class="inp" data-m="obs" value="' + esc(m.obs || '') + '"></label></div></div>'; }).join('') : '<p class="pp mut">Nenhum malote registrado.</p>') +
+    '<div style="margin-top:10px"><button class="btn" type="button" id="abAddMal">' + ic('caneta', 's') + ' Registrar malote</button></div></div>';
+  return h;
+}
+function ligarEsteira() {
+  const c = $('#cont'), a = F.A; if (!a.esteira) return;
+  const agora = () => new Date().toISOString();
+  c.querySelectorAll('[data-ets]').forEach((s) => s.onchange = () => { const k = s.dataset.ets; a.esteira[k] = Object.assign({}, a.esteira[k], { s: s.value, em: agora() }); marcarSujo(); render(); });
+  c.querySelectorAll('[data-eto]').forEach((s) => s.onchange = () => { const k = s.dataset.eto; a.esteira[k] = Object.assign({}, a.esteira[k], { o: s.value, em: agora() }); marcarSujo(); });
+  c.querySelectorAll('[data-etn]').forEach((i) => i.oninput = () => { const k = i.dataset.etn; a.esteira[k] = Object.assign({}, a.esteira[k], { nota: i.value }); marcarSujo(); });
+  c.querySelectorAll('[data-mi]').forEach((box) => { const m = a.malotes[Number(box.dataset.mi)];
+    box.querySelectorAll('[data-m]').forEach((el) => { const ev = el.tagName === 'SELECT' || el.type === 'date' ? 'onchange' : 'oninput'; el[ev] = () => { m[el.dataset.m] = el.value; marcarSujo(); if (ev === 'onchange') render(); }; }); });
+  c.querySelectorAll('[data-mrm]').forEach((b) => b.onclick = () => { a.malotes.splice(Number(b.dataset.mrm), 1); marcarSujo(); render(); });
+  const am = $('#abAddMal'); if (am) am.onclick = () => { const b = totais(a).bancos; a.malotes.push({ tipo: a.malotes.length ? 'Probatório' : 'Informacional', banco: b.length === 1 ? b[0] : '', prazo: '15' }); marcarSujo(); render(); };
+}
+
+// Carteira: todos os atendimentos bancários, contrato a contrato.
+async function telaCarteira(forcar) {
+  let d = { itens: [] }; try { d = (await dados('ablista', 'ab_lista', null, forcar)) || d; } catch (e) {}
+  const itens = (d.itens || []).filter((x) => x.dados);
+  const linhas = []; let passivo = 0, provisao = 0, nProv = 0, reiterar = 0, parados = 0, acordos = 0;
+  itens.forEach((x) => { const a = x.dados || {}; a.r = a.r || {};
+    const at = etapaAtual(a), um = ultimaMudanca(a); const par = um && (Date.now() - new Date(um)) / 864e5 > 15 && at.i < ESTEIRA.length;
+    if (par) parados++; if (((a.esteira || {}).acordo || {}).s === 'ok') acordos++;
+    reiterar += (a.malotes || []).filter((m) => malStatus(m, a).c === 'urg').length;
+    dvs(a).forEach((dv) => { const p = prov(dv); passivo += num(dv.saldo); if (p.valor != null) { provisao += p.valor; nProv++; }
+      linhas.push({ id: x.id, nome: x.nome || a.nome || 'Sem nome', banco: dv.banco === 'Outro' ? (dv.banco_outro || 'Outro') : (dv.banco || '—'), mod: MODN[dv.modalidade] || '', saldo: num(dv.saldo), p, etapa: at.nome, parado: par }); }); });
+  linhas.sort((x, y) => (y.p.dias || 0) - (x.p.dias || 0));
+  let h = '<div class="ab-c"><h3>Carteira</h3><p class="sub">Todos os contratos dos clientes do bancário, com a provisão estimada e a etapa da esteira.</p>' +
+    '<div class="ab-kpi"><div><b>' + itens.length + '</b>clientes</div><div><b>' + linhas.length + '</b>contratos</div><div><b>' + brl(passivo) + '</b>passivo sob gestão</div><div><b>' + (nProv ? brl(provisao) : '—') + '</b>provisão estimada (mín.)</div>' +
+    '<div><b style="' + (reiterar ? 'color:var(--bad)' : '') + '">' + reiterar + '</b>malote(s) para reiterar</div><div><b style="' + (parados ? 'color:var(--warn)' : '') + '">' + parados + '</b>caso(s) parado(s) há +15 dias</div><div><b>' + acordos + '</b>acordo(s) fechado(s)</div></div>';
+  h += linhas.length ? '<div class="tab-wrap" style="margin-top:12px"><table class="tb"><thead><tr><th style="text-align:left">Cliente</th><th style="text-align:left">Banco / contrato</th><th>Carteira</th><th>Atraso</th><th>Provisão</th><th>Próxima faixa</th><th style="text-align:left">Etapa</th></tr></thead><tbody>' +
+    linhas.map((l) => '<tr><td style="text-align:left"><a href="#/bancario/' + l.id + '" style="font-weight:650">' + esc(l.nome) + '</a></td><td style="text-align:left">' + esc(l.banco) + (l.mod ? '<div class="pp mut">' + esc(l.mod) + (l.saldo ? ' · ' + brl(l.saldo) : '') + '</div>' : '') + '</td><td>' + esc(l.p.cart || '—') + '</td><td>' + (l.p.dias != null ? l.p.dias + ' d' : '—') + '</td><td>' + pctBR(l.p.pct) + '</td><td>' + (l.p.prejuizo ? '100%' : dataBR(l.p.proxima)) + '</td><td style="text-align:left">' + esc(l.etapa) + (l.parado ? ' <span class="ab-tag urg">parado</span>' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="pp mut" style="margin-top:10px">Nenhum contrato ainda. Preencha a aba 2 · Dívidas dos atendimentos.</p>';
+  return h + '</div>';
 }
 
 VIEWS.bancario = async (arg, forcar) => {
