@@ -1025,7 +1025,7 @@ const areaNome = (a, curto) => (curto ? AREA_CURTA : AREAS)[a] || '';
 function selArea(id, atual, todas) { return '<select class="sel" id="' + id + '" style="width:auto">' + (todas ? '<option value="">Todas as áreas</option>' : '') + Object.entries(AREAS).map(([k, v]) => '<option value="' + k + '"' + (atual === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>'; }
 const CANAL = { GOOGLE_ADS: 'Google Ads', META_ADS: 'Meta Ads', META_ORGANICO: 'Instagram/Facebook', SITE: 'Site', CALCULADORA: 'Calculadora do site', LINKEDIN: 'LinkedIn', INSTAGRAM: 'Instagram', FACEBOOK: 'Facebook', GOOGLE: 'Google', GOOGLE_MAPS: 'Google Maps', INDICACAO: 'Indicação', YOUTUBE: 'YouTube', OUTRO: 'Outro', DIRETO: 'Direto', SEM_REGISTRO: 'Sem registro' };
 const PRAZO = { PRIMEIRO_LEILAO: '1º leilão', SEGUNDO_LEILAO: '2º leilão', PURGACAO_MORA: 'Purgação da mora', CONSOLIDACAO: 'Consolidação', DESOCUPACAO: 'Desocupação', PRAZO_PROCESSUAL: 'Prazo processual', OUTRO: 'Prazo' };
-const APROV = { ACEITAR_CASO: 'Aceitar caso', FORA_DO_PERFIL: 'Fora do perfil', URGENCIA: 'Urgência', PEDIDO_HUMANO: 'Atendimento humano', PROPOSTA: 'Proposta', MINUTA: 'Minuta', CAMPANHA: 'Anúncios', CONTEUDO: 'LinkedIn', ERRO_TECNICO: 'Erro técnico', PAGAMENTO: 'Financeiro', CONTRATO: 'Contrato', AGENDA: 'Agenda' };
+const APROV = { RESUMO: 'Resumo da semana', ACEITAR_CASO: 'Aceitar caso', FORA_DO_PERFIL: 'Fora do perfil', URGENCIA: 'Urgência', PEDIDO_HUMANO: 'Atendimento humano', PROPOSTA: 'Proposta', MINUTA: 'Minuta', CAMPANHA: 'Anúncios', CONTEUDO: 'LinkedIn', ERRO_TECNICO: 'Erro técnico', PAGAMENTO: 'Financeiro', CONTRATO: 'Contrato', AGENDA: 'Agenda' };
 const URG = { CRITICA: ['Crítica', 'bad'], ALTA: ['Alta', 'warn'], NORMAL: ['Normal', ''], BAIXA: ['Baixa', ''] };
 const trataPrazoTit = (t) => String(t || '').replace(/^([A-Z_]+)/, (m) => PRAZO[m] || m);
 const chipEtapa = (e) => '<span class="chip ' + (ETAPA_COR[e] || '') + '">' + esc(ETAPA[e] || e || '—') + '</span>';
@@ -1747,7 +1747,7 @@ VIEWS.caso = async (id, forcar) => {
     (c.origem_canal ? '<span class="chip">' + ic('link', 's') + esc(CANAL[c.origem_canal] || c.origem_canal) + '</span>' : '') + (c.conv_status === 'ENCAMINHADA_HUMANO' ? '<span class="chip warn">' + ic('pessoa', 's') + 'com você (Helena pausada)</span>' : '') + '</div></div>' +
     '<div class="acoes">' + (tel ? '<a class="btn" href="https://wa.me/' + tel + '" target="_blank" rel="noopener">' + ic('zap', 's') + ' WhatsApp</a>' : '') +
     (c.conversa_id ? '<button class="btn" id="bEncaixe">' + ic('cal', 's') + ' Encaixar horário</button>' : '') + '<a class="btn" href="#/diagnostico/c-' + c.id + '">' + ic('balanca', 's') + ' Diagnóstico</a><button class="btn" id="bSituacao">' + ic('lista', 's') + ' Situação</button><button class="btn" id="bEtapa">' + ic('filtro', 's') + ' Mudar etapa</button><a class="btn pri" href="' + LINKS.proposta + '" target="_blank" rel="noopener">' + ic('caneta', 's') + ' Registrar proposta</a></div></div>';
-  const abas = [['resumo', 'Resumo', 'doc'], ['cadastro', 'Cadastro', 'pessoa'], ['conversa', 'Conversa', 'chat'], ['docs', 'Documentos', 'doc'], ['processos', 'Processos e assinaturas', 'martelo'], ['prazos', 'Prazos e consultas', 'cal'], ['fin', 'Financeiro', 'din'], ['notas', 'Notas e histórico', 'caneta']];
+  const abas = [['resumo', 'Resumo', 'doc'], ['cadastro', 'Cadastro', 'pessoa'], ['banc', 'Bancário', 'din'], ['conversa', 'Conversa', 'chat'], ['docs', 'Documentos', 'doc'], ['processos', 'Processos e assinaturas', 'martelo'], ['prazos', 'Prazos e consultas', 'cal'], ['fin', 'Financeiro', 'din'], ['notas', 'Notas e histórico', 'caneta']];
   const cont = { conversa: (c.mensagens || []).length, docs: (c.documentos || []).length, prazos: (c.prazos || []).filter((p) => p.status === 'ABERTO').length, notas: (c.notas || []).length };
   S.abaCaso = S.abaCaso || 'resumo';
   h += '<div class="abas" id="abas">' + abas.map(([k, t]) => '<button data-a="' + k + '" class="' + (S.abaCaso === k ? 'on' : '') + '">' + t + (cont[k] ? ' <span class="mut pp">' + cont[k] + '</span>' : '') + '</button>').join('') + '</div><div id="aba"></div>';
@@ -3480,7 +3480,25 @@ const DOC_ASS = { PROCURACAO: 'Procuração (ad judicia et extra)', HIPOSSUFICIE
 const ST_ASS = { GERAR: ['Preparando', ''], FALTAM_DADOS: ['Faltam dados do cliente', 'bad'], AGUARDANDO_JANELA: ['Pronto, aguardando o cliente responder', 'warn'], ENVIADO: ['Enviado, aguardando assinatura', 'warn'], ASSINADO: ['Assinado', 'ok'] };
 ABAS.processos = () => '<div id="abaProc"><div class="esq" style="height:120px"></div></div>';
 const _ligarAbaOriginal = ligarAba;
-ligarAba = function (k, c) { _ligarAbaOriginal(k, c); if (k === 'processos') carregarProcessosDoCaso(c); if (k === 'cadastro') carregarCadastro(c); };
+ligarAba = function (k, c) { _ligarAbaOriginal(k, c); if (k === 'processos') carregarProcessosDoCaso(c); if (k === 'cadastro') carregarCadastro(c); if (k === 'banc') carregarBancarioDoCaso(c); };
+// Ficha do cliente (29/11/2026): aba "Bancário" no caso, com o atendimento bancário, a provisão estimada, a etapa da esteira e os malotes.
+ABAS.banc = () => '<div id="abaBanc"><div class="esq" style="height:160px"></div></div>';
+async function carregarBancarioDoCaso(c) {
+  const box = $('#abaBanc'); if (!box) return;
+  let r = null; try { r = await api('ab_abrir', { caso_id: c.id }); } catch (e) {}
+  if (!$('#abaBanc')) return;
+  if (!r || !r.id) { box.innerHTML = '<div class="card" style="margin-top:12px"><div class="vazio">' + ic('din') + '<div>Este cliente ainda não tem atendimento bancário.</div><a class="btn pri" style="margin-top:12px" href="#/bancario/c-' + c.id + '">Começar o atendimento bancário</a></div></div>'; return; }
+  const kb = (rot, val, sub, i) => '<div class="card kpi"><div class="ico">' + ic(i, 's') + '</div><div class="rot">' + rot + '</div><div class="val">' + val + '</div><div class="sub">' + (sub || '&nbsp;') + '</div></div>';
+  const a = r.dados || {}; const B = window.fceBancario;
+  const res = B ? B.resumo([{ id: r.id, nome: a.nome || c.nome, dados: a }]) : null;
+  const l = res ? res.linhas : [];
+  box.innerHTML = '<div class="card" style="margin-top:12px"><div class="cab"><h2>' + ic('din', 's') + ' Atendimento bancário</h2><a class="btn sm" style="margin-left:auto" href="#/bancario/' + r.id + '">Abrir</a></div><div class="corpo">' +
+    (res ? '<div class="kpis">' + kb('Contratos', num(res.contratos), brl(res.passivo, false) + ' informados', 'din') + kb('Provisão estimada', res.nProv ? brl(res.provisao, false) : '—', 'no mínimo (Anexo I)', 'grafico') +
+      kb('Etapa da esteira', l[0] ? l[0].etapa : '—', res.parados ? 'parado há +15 dias' : '', 'lista') + kb('Malotes para reiterar', num(res.reiterar), '', 'alerta') + '</div>' : '') +
+    (l.length ? '<div class="tab-wrap" style="margin-top:12px"><table class="tb"><thead><tr><th style="text-align:left">Banco / contrato</th><th>Carteira</th><th>Atraso</th><th>Provisão</th><th>Próxima faixa</th></tr></thead><tbody>' +
+      l.map((x) => '<tr><td style="text-align:left">' + esc(x.banco) + (x.mod ? '<div class="pp mut">' + esc(x.mod) + '</div>' : '') + '</td><td>' + esc(x.p.cart || '—') + '</td><td>' + (x.p.dias != null ? x.p.dias + ' d' : '—') + '</td><td>' + (x.p.pct == null ? '—' : x.p.pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%') + '</td><td>' + (x.p.prejuizo ? '100%' : x.p.proxima ? x.p.proxima.toLocaleDateString('pt-BR') : '—') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="pp mut">Nenhuma dívida preenchida ainda.</p>') +
+    '</div></div>';
+}
 async function carregarProcessosDoCaso(c, forcar) {
   let d; try { d = await api('processos_do_caso', { caso_id: c.id }); } catch (e) { $('#abaProc').innerHTML = '<div class="card"><div class="vazio">' + esc(e.message) + '</div></div>'; return; }
   if (!$('#abaProc')) return;
