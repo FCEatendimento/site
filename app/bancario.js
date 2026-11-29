@@ -800,9 +800,8 @@ function ligarEsteira() {
 }
 
 // Carteira: todos os atendimentos bancários, contrato a contrato.
-async function telaCarteira(forcar) {
-  let d = { itens: [] }; try { d = (await dados('ablista', 'ab_lista', null, forcar)) || d; } catch (e) {}
-  const itens = (d.itens || []).filter((x) => x.dados);
+function resumoCarteira(todos) {
+  const itens = (todos || []).filter((x) => x.dados);
   const linhas = []; let passivo = 0, provisao = 0, nProv = 0, reiterar = 0, parados = 0, acordos = 0;
   itens.forEach((x) => { const a = x.dados || {}; a.r = a.r || {};
     const at = etapaAtual(a), um = ultimaMudanca(a); const par = um && (Date.now() - new Date(um)) / 864e5 > 15 && at.i < ESTEIRA.length;
@@ -811,6 +810,13 @@ async function telaCarteira(forcar) {
     dvs(a).forEach((dv) => { const p = prov(dv); passivo += num(dv.saldo); if (p.valor != null) { provisao += p.valor; nProv++; }
       linhas.push({ id: x.id, nome: x.nome || a.nome || 'Sem nome', banco: dv.banco === 'Outro' ? (dv.banco_outro || 'Outro') : (dv.banco || '—'), mod: MODN[dv.modalidade] || '', saldo: num(dv.saldo), p, etapa: at.nome, parado: par }); }); });
   linhas.sort((x, y) => (y.p.dias || 0) - (x.p.dias || 0));
+  return { itens, linhas, passivo, provisao, nProv, reiterar, parados, acordos, clientes: itens.length, contratos: linhas.length };
+}
+window.fceBancario = { resumo: resumoCarteira, prov };
+async function telaCarteira(forcar) {
+  let d = { itens: [] }; try { d = (await dados('ablista', 'ab_lista', null, forcar)) || d; } catch (e) {}
+  const { itens, linhas, passivo, provisao, nProv, reiterar, parados, acordos } = resumoCarteira(d.itens || []);
+
   let h = '<div class="ab-c"><h3>Carteira</h3><p class="sub">Todos os contratos dos clientes do bancário, com a provisão estimada e a etapa da esteira.</p>' +
     '<div class="ab-kpi"><div><b>' + itens.length + '</b>clientes</div><div><b>' + linhas.length + '</b>contratos</div><div><b>' + brl(passivo) + '</b>passivo sob gestão</div><div><b>' + (nProv ? brl(provisao) : '—') + '</b>provisão estimada (mín.)</div>' +
     '<div><b style="' + (reiterar ? 'color:var(--bad)' : '') + '">' + reiterar + '</b>malote(s) para reiterar</div><div><b style="' + (parados ? 'color:var(--warn)' : '') + '">' + parados + '</b>caso(s) parado(s) há +15 dias</div><div><b>' + acordos + '</b>acordo(s) fechado(s)</div></div>';

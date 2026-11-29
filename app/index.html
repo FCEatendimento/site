@@ -1430,7 +1430,7 @@ async function mudarSituacao(id, nome) {
   delete S.cache.fases; try { localStorage.removeItem(LSK + 'fases'); } catch (e) {}
 }
 // ---------- INDICADORES ----------
-const ind = { per: 'mes', serv: '', de: '', ate: '' };
+const ind = { per: 'mes', serv: '', de: '', ate: '', painel: 'negocio' };
 function periodoInd() {
   const hoje = hojeChave(), [y, m] = hoje.split('-').map(Number);
   const z = (v) => String(v).padStart(2, '0');
@@ -1526,46 +1526,77 @@ VIEWS.indicadores = async (_, forcar) => {
     (ind.per === 'per' ? '<span style="display:flex;gap:6px;align-items:center"><input class="inp" type="date" id="iDe" value="' + de + '" style="width:auto"><span class="mut">até</span><input class="inp" type="date" id="iAte" value="' + ate + '" style="width:auto"></span>' : '<span class="pq mut">' + dataBR(de) + ' a ' + dataBR(ate) + '</span>') + '</div>';
   // meta de faturamento
   const R = 50, C = 2 * Math.PI * R, fr = Math.min(1, rec / Math.max(1, metaPer));
-  h += '<div class="meta-hero t3d"><svg class="anel" viewBox="0 0 120 120" role="img" aria-label="' + pct + '% da meta"><defs><linearGradient id="anelG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#F0D9A8"/><stop offset="1" stop-color="#B38A45"/></linearGradient></defs><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="12"/><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="url(#anelG)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * fr).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-size="22" font-weight="700" fill="#F2F2EE" font-family="Source Serif 4, serif">' + pct + '%</text></svg>' +
+  const hero = '<div class="meta-hero t3d"><svg class="anel" viewBox="0 0 120 120" role="img" aria-label="' + pct + '% da meta"><defs><linearGradient id="anelG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#F0D9A8"/><stop offset="1" stop-color="#B38A45"/></linearGradient></defs><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="12"/><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="url(#anelG)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * fr).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" font-size="22" font-weight="700" fill="#F2F2EE" font-family="Source Serif 4, serif">' + pct + '%</text></svg>' +
     '<div><h2>Faturamento no período</h2><div class="big">' + brl(rec) + '</div><div class="sub">Meta ' + (metaPer === metaRec ? 'mensal' : 'proporcional ao período') + ': ' + brl(metaPer, false) + ' · ' + (rec >= metaPer ? 'meta batida' : 'faltam ' + brl(metaPer - rec, false)) + ' · contratos: ' + num(a.contratos) + ' de ' + num(metaCon) + ' por mês</div></div>' +
     '<button class="btn" id="bMetas">' + ic('caneta', 's') + ' Editar metas</button></div>';
-  // blocos
-  h += '<div class="ind-sec" style="--fc:#3DBE7A"><i></i>ATENDIMENTO NO WHATSAPP</div><div class="ind-grid">' +
-    kp('Novos leads', num(a.novos), variacao(a.novos, p.novos)) + kp('Mensagens recebidas', num(a.msgs), variacao(a.msgs, p.msgs)) +
-    kp('Resposta da Helena', tempo(a.resp_helena), 'tempo médio até responder') + kp('Sua resposta', tempo(a.resp_fabio), 'quando a conversa está com você') +
-    kp('Pediram atendente', num(a.humano), 'no período') + kp('Fora do perfil', num(a.fora), a.novos ? Math.round(100 * a.fora / a.novos) + '% dos leads' : '') + '</div>';
+  // 5 painéis (29/11/2026): Negócio, Marketing, Atendimento, Operação e Financeiro
   const pLC = a.novos ? Math.round(100 * a.consultas / a.novos) : 0, pCC = a.consultas ? Math.round(100 * a.contratos / a.consultas) : 0, comp = (Number(a.realizadas) + Number(a.faltas)) ? Math.round(100 * a.realizadas / (Number(a.realizadas) + Number(a.faltas))) : null;
-  h += '<div class="ind-sec" style="--fc:#C9A462"><i></i>CONVERSÃO</div><div class="ind-grid">' +
-    kp('Lead → consulta paga', pLC + '%', num(a.consultas) + ' de ' + num(a.novos) + ' leads') + kp('Consultas pagas', num(a.consultas), [brl(a.consultas_valor, false), variacao(a.consultas, p.consultas)].filter(Boolean).join(' · ')) +
-    kp('Comparecimento', comp == null ? '—' : comp + '%', num(a.realizadas) + ' realizadas · ' + num(a.faltas) + ' faltas') + kp('Consulta → contrato', pCC + '%', num(a.contratos) + ' de ' + num(a.consultas)) +
-    kp('Contratos assinados', num(a.contratos), 'meta ' + num(metaCon) + ' por mês', Number(a.contratos) >= metaCon ? 'var(--ok)' : '') + kp('Até contratar', a.dias_contratar == null ? '—' : num(a.dias_contratar) + ' dias', 'do 1º contato à assinatura') + '</div>';
-  h += '<div class="ind-sec" style="--fc:#6E9BE0"><i></i>FINANCEIRO</div><div class="ind-grid">' +
-    kp('Recebido', brl(rec, false), variacao(rec, p.recebido)) + kp('Contratos fechados', brl(a.contratos_valor, false), 'honorários fixos assinados') +
-    kp('A receber (30 dias)', brl(ag.a_receber_30, false), num(ag.a_receber_parcelas) + ' parcela(s)') + kp('Em atraso', brl(ag.atraso, false), num(ag.atraso_parcelas) + ' parcela(s)', Number(ag.atraso) ? 'var(--bad)' : '') +
-    kp('Despesas', brl(desp, false), 'fixas ' + brl(a.despesas_fixas, false) + ' + anúncios ' + brl(ads, false)) + kp('Resultado', brl(rec - desp, false), 'recebido − despesas', rec - desp < 0 ? 'var(--bad)' : 'var(--ok)') + '</div>';
-  h += '<div class="ind-sec" style="--fc:#B9BEC6"><i></i>MARKETING E PROCESSOS</div><div class="ind-grid">' +
-    kp('Investimento em anúncios', brl(ads, false), 'Google ' + brl(a.ads_google, false) + ' · Meta ' + brl(a.ads_meta, false)) + kp('Custo por lead', a.novos ? brl(ads / a.novos, false) : '—', 'anúncios ÷ novos leads') +
-    kp('Custo por contrato', a.contratos ? brl(ads / a.contratos, false) : '—', 'anúncios ÷ contratos') + kp('Processos ativos', num(ag.processos_ativos), num(a.protocolados) + ' protocolado(s) no período · ' + num(ag.liminares_pedidas) + ' liminar(es) pedida(s)') +
-    kp('Prazos em 7 dias', num(ag.prazos_7d), num(ag.prazos_3d) + ' em até 3 dias', Number(ag.prazos_3d) ? 'var(--bad)' : '') + kp('Patrimônio defendido', brlc(ag.patrimonio), num(ag.clientes) + ' cliente(s) · êxito previsto ' + brlc(ag.exito_previsto)) + '</div>';
-  // gráficos
   const meses = d.meses || [], sem = d.semanas || [];
   const rot = (m) => MESES_C[Number(m.slice(5, 7)) - 1];
-  h += '<div class="grid g2" style="margin-top:22px">' +
-    '<div class="card graf t3d"><h3>Faturamento mês a mês</h3><div class="gsub">Recebido nos últimos 12 meses (Asaas, líquido) e a meta mensal</div>' + grafBarras(meses.map((m) => ({ r: rot(m.mes), v: m.recebido, tip: rot(m.mes) + '/' + m.mes.slice(2, 4) + ': ' + brl(m.recebido) + '\n' + m.consultas + ' consulta(s) · ' + m.contratos + ' contrato(s)' })), { id: 'fat', titulo: 'Faturamento mês a mês', cor: '#B38A45', ref: metaRec, refRot: 'Meta ' + brlc(metaRec), fmtEixo: (v) => v >= 1000 ? Math.round(v / 1000) + ' mil' : String(v) }) + '<div class="leg"><span><i style="background:#B38A45"></i>Recebido</span><span><i style="background:#B5470F"></i>Meta mensal</span></div></div>' +
-    '<div class="card graf t3d"><h3>Novos leads por semana</h3><div class="gsub">Últimas 12 semanas</div>' + grafLinha(sem.map((s) => ({ r: s.ini, v: s.novos, tip: 'Semana de ' + s.ini + ': ' + s.novos + ' lead(s)\n' + s.msgs + ' mensagens recebidas' })), { id: 'sem', titulo: 'Novos leads por semana', cor: '#2E7D57' }) + '</div>' +
-    '<div class="card graf t3d"><h3>Investimento em anúncios por mês</h3><div class="gsub">Google Ads + Meta</div>' + grafBarras(meses.map((m) => ({ r: rot(m.mes), v: m.ads, tip: rot(m.mes) + ': ' + brl(m.ads) + '\n' + m.novos + ' lead(s) · ' + m.contratos + ' contrato(s)' })), { id: 'ads', titulo: 'Investimento em anúncios', cor: '#4F7BC0', fmtEixo: (v) => 'R$ ' + num(v) }) + '</div>' +
-    '<div class="card graf t3d"><h3>Funil do período</h3><div class="gsub">Leads que chegaram no período e até onde foram</div>' +
-    barrasH([{ t: 'Novos leads', n: fu.novos, x: '100%' }, { t: 'No perfil', n: fu.qualificados }, { t: 'Consulta paga', n: fu.consulta }, { t: 'Segunda consulta', n: fu.segunda }, { t: 'Contrato assinado', n: fu.contrato }].map((i, k) => k ? Object.assign(i, { x: fu.novos ? Math.round(100 * i.n / fu.novos) + '%' : '' }) : i), '#B38A45') + '</div>' +
-    '<div class="card graf t3d"><h3>De onde vêm os leads</h3><div class="gsub">Canal de origem dos leads do período</div>' + barrasH((d.origens || []).map((o) => ({ t: CANAL_IND[o.origem] || CANAL[o.origem] || o.origem, n: o.n })), '#4F7BC0') + '</div>' +
-    '<div class="card graf t3d"><h3>Por que perdemos leads</h3><div class="gsub">Motivos registrados no período</div>' + barrasH((d.perdas || []).map((o) => ({ t: MOTIVO_IND[o.motivo] || String(o.motivo).replace(/_/g, ' ').toLowerCase(), n: o.n })), '#7E858E') + '</div></div>';
+  const sec = (cor, t) => '<div class="ind-sec" style="--fc:' + cor + '"><i></i>' + t + '</div>';
+  const ticket = Number(a.contratos) ? Number(a.contratos_valor) / Number(a.contratos) : null;
+  const AR = (d.areas || []).filter((x) => Number(x.novos) || Number(x.contratos));
+  const tabArea = '<div class="card t3d" style="margin-top:14px"><div class="cab"><h2>' + ic('balanca', 's') + ' Por área de atuação</h2></div><div class="tab-wrap"><table class="tb"><thead><tr><th style="text-align:left">Área</th><th>Leads</th><th>Consultas pagas</th><th>Contratos</th><th>Contratado</th><th>Lead → contrato</th></tr></thead><tbody>' +
+    (AR.length ? AR.map((x) => '<tr><td style="text-align:left"><a href="#" data-area="' + esc(x.area) + '" style="font-weight:600">' + esc(areaNome(x.area) || x.area) + '</a></td><td>' + num(x.novos) + '</td><td>' + num(x.consultas) + '</td><td>' + num(x.contratos) + '</td><td>' + brl(x.valor, false) + '</td><td>' + (Number(x.novos) ? Math.round(100 * x.contratos / x.novos) + '%' : '—') + '</td></tr>').join('') : '<tr><td colspan="6" class="mut" style="text-align:left">Sem leads no período.</td></tr>') + '</tbody></table></div><div class="pq mut" style="padding:0 16px 14px">Leads que chegaram no período, por área. Toque na área para filtrar todos os painéis.</div></div>';
+  const P = {
+    negocio: hero + sec('#C9A462', 'NEGÓCIO') + '<div class="ind-grid">' +
+      kp('Recebido', brl(rec, false), variacao(rec, p.recebido)) + kp('Contratos assinados', num(a.contratos), 'meta ' + num(metaCon) + ' por mês', Number(a.contratos) >= metaCon ? 'var(--ok)' : '') +
+      kp('Contratos fechados', brl(a.contratos_valor, false), 'honorários fixos assinados') + kp('Ticket médio', ticket == null ? '—' : brl(ticket, false), 'por contrato no período') +
+      kp('Patrimônio defendido', brlc(ag.patrimonio), num(ag.clientes) + ' cliente(s) · êxito previsto ' + brlc(ag.exito_previsto)) + kp('Resultado', brl(rec - desp, false), 'recebido − despesas', rec - desp < 0 ? 'var(--bad)' : 'var(--ok)') + '</div>' +
+      tabArea + '<div class="grid g2" style="margin-top:22px">' + '<div class="card graf t3d"><h3>Faturamento mês a mês</h3><div class="gsub">Recebido nos últimos 12 meses (Asaas, líquido) e a meta mensal</div>' + grafBarras(meses.map((m) => ({ r: rot(m.mes), v: m.recebido, tip: rot(m.mes) + '/' + m.mes.slice(2, 4) + ': ' + brl(m.recebido) + '\n' + m.consultas + ' consulta(s) · ' + m.contratos + ' contrato(s)' })), { id: 'fat', titulo: 'Faturamento mês a mês', cor: '#B38A45', ref: metaRec, refRot: 'Meta ' + brlc(metaRec), fmtEixo: (v) => v >= 1000 ? Math.round(v / 1000) + ' mil' : String(v) }) + '<div class="leg"><span><i style="background:#B38A45"></i>Recebido</span><span><i style="background:#B5470F"></i>Meta mensal</span></div></div>' + '<div class="card graf t3d"><h3>Funil do período</h3><div class="gsub">Leads que chegaram no período e até onde foram</div>' +
+    barrasH([{ t: 'Novos leads', n: fu.novos, x: '100%' }, { t: 'No perfil', n: fu.qualificados }, { t: 'Consulta paga', n: fu.consulta }, { t: 'Segunda consulta', n: fu.segunda }, { t: 'Contrato assinado', n: fu.contrato }].map((i, k) => k ? Object.assign(i, { x: fu.novos ? Math.round(100 * i.n / fu.novos) + '%' : '' }) : i), '#B38A45') + '</div>' + '</div>',
+    marketing: sec('#4F7BC0', 'MARKETING') + '<div class="ind-grid">' +
+      kp('Investimento em anúncios', brl(ads, false), 'Google ' + brl(a.ads_google, false) + ' · Meta ' + brl(a.ads_meta, false)) + kp('Novos leads', num(a.novos), variacao(a.novos, p.novos)) +
+      kp('Custo por lead', a.novos ? brl(ads / a.novos, false) : '—', 'anúncios ÷ novos leads') + kp('Custo por consulta paga', a.consultas ? brl(ads / a.consultas, false) : '—', 'anúncios ÷ consultas pagas') +
+      kp('Custo por contrato', a.contratos ? brl(ads / a.contratos, false) : '—', 'anúncios ÷ contratos') + kp('Fora do perfil', num(a.fora), a.novos ? Math.round(100 * a.fora / a.novos) + '% dos leads' : '') + '</div>' +
+      tabArea + '<div class="grid g2" style="margin-top:22px">' + '<div class="card graf t3d"><h3>De onde vêm os leads</h3><div class="gsub">Canal de origem dos leads do período</div>' + barrasH((d.origens || []).map((o) => ({ t: CANAL_IND[o.origem] || CANAL[o.origem] || o.origem, n: o.n })), '#4F7BC0') + '</div>' + '<div class="card graf t3d"><h3>Investimento em anúncios por mês</h3><div class="gsub">Google Ads + Meta</div>' + grafBarras(meses.map((m) => ({ r: rot(m.mes), v: m.ads, tip: rot(m.mes) + ': ' + brl(m.ads) + '\n' + m.novos + ' lead(s) · ' + m.contratos + ' contrato(s)' })), { id: 'ads', titulo: 'Investimento em anúncios', cor: '#4F7BC0', fmtEixo: (v) => 'R$ ' + num(v) }) + '</div>' + '<div class="card graf t3d"><h3>Novos leads por semana</h3><div class="gsub">Últimas 12 semanas</div>' + grafLinha(sem.map((s) => ({ r: s.ini, v: s.novos, tip: 'Semana de ' + s.ini + ': ' + s.novos + ' lead(s)\n' + s.msgs + ' mensagens recebidas' })), { id: 'sem', titulo: 'Novos leads por semana', cor: '#2E7D57' }) + '</div>' + '</div>',
+    atendimento: sec('#3DBE7A', 'ATENDIMENTO NO WHATSAPP') + '<div class="ind-grid">' +
+      kp('Novos leads', num(a.novos), variacao(a.novos, p.novos)) + kp('Mensagens recebidas', num(a.msgs), variacao(a.msgs, p.msgs)) +
+      kp('Resposta da Helena', tempo(a.resp_helena), 'tempo médio até responder') + kp('Sua resposta', tempo(a.resp_fabio), 'quando a conversa está com você') +
+      kp('Pediram atendente', num(a.humano), 'no período') + kp('Fora do perfil', num(a.fora), a.novos ? Math.round(100 * a.fora / a.novos) + '% dos leads' : '') + '</div>' +
+      sec('#C9A462', 'CONVERSÃO') + '<div class="ind-grid">' +
+      kp('Lead → consulta paga', pLC + '%', num(a.consultas) + ' de ' + num(a.novos) + ' leads') + kp('Consultas pagas', num(a.consultas), [brl(a.consultas_valor, false), variacao(a.consultas, p.consultas)].filter(Boolean).join(' · ')) +
+      kp('Comparecimento', comp == null ? '—' : comp + '%', num(a.realizadas) + ' realizadas · ' + num(a.faltas) + ' faltas') + kp('Consulta → contrato', pCC + '%', num(a.contratos) + ' de ' + num(a.consultas)) +
+      kp('Contratos assinados', num(a.contratos), 'meta ' + num(metaCon) + ' por mês', Number(a.contratos) >= metaCon ? 'var(--ok)' : '') + kp('Até contratar', a.dias_contratar == null ? '—' : num(a.dias_contratar) + ' dias', 'do 1º contato à assinatura') + '</div>' +
+      '<div class="grid g2" style="margin-top:22px">' + '<div class="card graf t3d"><h3>Funil do período</h3><div class="gsub">Leads que chegaram no período e até onde foram</div>' +
+    barrasH([{ t: 'Novos leads', n: fu.novos, x: '100%' }, { t: 'No perfil', n: fu.qualificados }, { t: 'Consulta paga', n: fu.consulta }, { t: 'Segunda consulta', n: fu.segunda }, { t: 'Contrato assinado', n: fu.contrato }].map((i, k) => k ? Object.assign(i, { x: fu.novos ? Math.round(100 * i.n / fu.novos) + '%' : '' }) : i), '#B38A45') + '</div>' + '<div class="card graf t3d"><h3>Por que perdemos leads</h3><div class="gsub">Motivos registrados no período</div>' + barrasH((d.perdas || []).map((o) => ({ t: MOTIVO_IND[o.motivo] || String(o.motivo).replace(/_/g, ' ').toLowerCase(), n: o.n })), '#7E858E') + '</div>' + '</div>',
+    operacao: sec('#8A6FB8', 'PROCESSOS E PRAZOS') + '<div class="ind-grid">' +
+      kp('Processos ativos', num(ag.processos_ativos), num(a.protocolados) + ' protocolado(s) no período · ' + num(ag.liminares_pedidas) + ' liminar(es) pedida(s)') +
+      kp('Prazos em 7 dias', num(ag.prazos_7d), num(ag.prazos_3d) + ' em até 3 dias', Number(ag.prazos_3d) ? 'var(--bad)' : '') +
+      kp('Patrimônio defendido', brlc(ag.patrimonio), num(ag.clientes) + ' cliente(s) · êxito previsto ' + brlc(ag.exito_previsto)) + '</div>' +
+      sec('#B38A45', 'CARTEIRA BANCÁRIA') + '<div id="indBanc"><div class="esq" style="height:92px"></div></div>',
+    financeiro: sec('#6E9BE0', 'FINANCEIRO') + '<div class="ind-grid">' +
+      kp('Recebido', brl(rec, false), variacao(rec, p.recebido)) + kp('Contratos fechados', brl(a.contratos_valor, false), 'honorários fixos assinados') +
+      kp('A receber (30 dias)', brl(ag.a_receber_30, false), num(ag.a_receber_parcelas) + ' parcela(s)') + kp('Em atraso', brl(ag.atraso, false), num(ag.atraso_parcelas) + ' parcela(s)', Number(ag.atraso) ? 'var(--bad)' : '') +
+      kp('Despesas', brl(desp, false), 'fixas ' + brl(a.despesas_fixas, false) + ' + anúncios ' + brl(ads, false)) + kp('Resultado', brl(rec - desp, false), 'recebido − despesas', rec - desp < 0 ? 'var(--bad)' : 'var(--ok)') + '</div>' +
+      '<div class="grid g2" style="margin-top:22px">' + '<div class="card graf t3d"><h3>Faturamento mês a mês</h3><div class="gsub">Recebido nos últimos 12 meses (Asaas, líquido) e a meta mensal</div>' + grafBarras(meses.map((m) => ({ r: rot(m.mes), v: m.recebido, tip: rot(m.mes) + '/' + m.mes.slice(2, 4) + ': ' + brl(m.recebido) + '\n' + m.consultas + ' consulta(s) · ' + m.contratos + ' contrato(s)' })), { id: 'fat', titulo: 'Faturamento mês a mês', cor: '#B38A45', ref: metaRec, refRot: 'Meta ' + brlc(metaRec), fmtEixo: (v) => v >= 1000 ? Math.round(v / 1000) + ' mil' : String(v) }) + '<div class="leg"><span><i style="background:#B38A45"></i>Recebido</span><span><i style="background:#B5470F"></i>Meta mensal</span></div></div>' + '<div class="card graf t3d"><h3>Investimento em anúncios por mês</h3><div class="gsub">Google Ads + Meta</div>' + grafBarras(meses.map((m) => ({ r: rot(m.mes), v: m.ads, tip: rot(m.mes) + ': ' + brl(m.ads) + '\n' + m.novos + ' lead(s) · ' + m.contratos + ' contrato(s)' })), { id: 'ads', titulo: 'Investimento em anúncios', cor: '#4F7BC0', fmtEixo: (v) => 'R$ ' + num(v) }) + '</div>' + '</div>'
+  };
+  const PAIN = [['negocio', 'Negócio', 'grafico'], ['marketing', 'Marketing', 'mega'], ['atendimento', 'Atendimento', 'zap'], ['operacao', 'Operação', 'martelo'], ['financeiro', 'Financeiro', 'din']];
+  if (!P[ind.painel]) ind.painel = 'negocio';
+  h += '<div class="fseg ind-pain" role="tablist">' + PAIN.map(([k, t, i]) => '<a href="#" data-pain="' + k + '" class="' + (ind.painel === k ? 'on' : '') + '">' + ic(i, 's') + t + '</a>').join('') + '</div>' + P[ind.painel];
   $('#cont').innerHTML = h;
   ligarTips($('#cont'));
   $$('[data-per]').forEach((b) => b.onclick = () => { ind.per = b.dataset.per; rota(); });
+  $$('[data-pain]').forEach((b) => b.onclick = (e) => { e.preventDefault(); ind.painel = b.dataset.pain; rota(); });
+  $$('[data-area]').forEach((b) => b.onclick = (e) => { e.preventDefault(); ind.serv = b.dataset.area; rota(); });
+  if ($('#indBanc')) carteiraNosIndicadores(forcar);
   if ($('#iArea')) $('#iArea').onchange = (e) => { ind.serv = e.target.value; rota(); };
   const iDe = $('#iDe'), iAte = $('#iAte');
   if (iDe) { const mud = () => { if (iDe.value && iAte.value) { ind.de = iDe.value; ind.ate = iAte.value; rota(); } }; iDe.onchange = mud; iAte.onchange = mud; }
-  $('#bMetas').onclick = async () => { if (await editarMetas(metas)) rota(true); };
+  if ($('#bMetas')) $('#bMetas').onclick = async () => { if (await editarMetas(metas)) rota(true); };
 };
+// Carteira bancária nos Indicadores (painel Operação): usa o mesmo cálculo da aba Bancário (window.fceBancario).
+async function carteiraNosIndicadores(forcar) {
+  const el = $('#indBanc'); if (!el) return;
+  let d = { itens: [] }; try { d = (await dados('ablista', 'ab_lista', null, forcar)) || d; } catch (e) {}
+  if (!el.isConnected) return;
+  const r = window.fceBancario ? window.fceBancario.resumo(d.itens || []) : null;
+  if (!r) { el.innerHTML = '<div class="pq mut">Abra a aba Bancário para carregar a carteira.</div>'; return; }
+  el.innerHTML = '<div class="ind-grid">' + kp('Clientes no bancário', num(r.clientes), num(r.contratos) + ' contrato(s)') + kp('Passivo sob gestão', brlc(r.passivo), 'saldo informado') +
+    kp('Provisão estimada', r.nProv ? brlc(r.provisao) : '—', 'no mínimo, pela curva do Anexo I') + kp('Malotes para reiterar', num(r.reiterar), 'prazo vencido ou resposta não técnica', r.reiterar ? 'var(--bad)' : '') +
+    kp('Casos parados', num(r.parados), 'sem mudança na esteira há +15 dias', r.parados ? '#B5470F' : '') + kp('Acordos fechados', num(r.acordos), 'etapa "Acordo e pagamento" feita') + '</div>' +
+    '<div class="pq mut" style="margin:8px 2px 0"><a href="#/bancario" style="color:var(--gold);font-weight:600">Abrir a Carteira completa ›</a></div>';
+}
 // ---------- quadro por fase (kanban) ----------
 const COR_ETAPA = { NOVO_LEAD: 'info', EM_ATENDIMENTO: 'info', EM_ANALISE: 'ouro', DECISAO_FABIO: 'warn', PROPOSTA_ENVIADA: 'ouro', CONTRATADO: 'ok', EM_EXECUCAO: 'ok', ACOMPANHAMENTO: 'ok', ENCERRADO: '', ENCERRADO_SEM_CONTRATO: '', FORA_DO_PERFIL: '' };
 function quadroCasos(l) {
@@ -3553,7 +3584,7 @@ async function calendarioPrazos(el, forcar) {
 <script src="teses.js?v=1"></script>
 <script src="prazos.js?v=1"></script>
 <script src="radar.js?v=1"></script>
-<script src="bancario.js?v=5"></script>
+<script src="bancario.js?v=6"></script>
 <script src="comercial.js?v=1"></script>
 <script>
 /* Efeito 3D: inclinação leve dos indicadores ao passar o mouse */
