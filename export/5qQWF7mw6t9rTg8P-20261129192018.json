@@ -1,0 +1,1035 @@
+{
+ "id": "5qQWF7mw6t9rTg8P",
+ "name": "FCE v2 | App | API",
+ "active": true,
+ "updatedAt": "2026-11-27T18:07:34.143Z",
+ "nodes": [
+  {
+   "id": "988f2444-2da7-4351-8ba3-1b0c7125c0ea",
+   "name": "Pedido do App",
+   "webhookId": "d85f1683-b192-485f-ac78-72b076883e85",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    200
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "fce-app-api",
+    "responseMode": "responseNode",
+    "options": {}
+   }
+  },
+  {
+   "id": "7cb5ba7a-3590-49e3-b13d-90f495dcc4c6",
+   "name": "Buscar Config",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "executeOnce": true,
+   "position": [
+    220,
+    200
+   ],
+   "parameters": {
+    "mode": "once",
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "2s4FcRcJPLqPyVTz",
+     "cachedResultName": "FCE v2 | Config"
+    },
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "caee1e74-21f1-41a4-9d80-eada3ad36d80",
+   "name": "É Login?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    440,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ ($('Pedido do App').first().json.body || {}).acao === 'login' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    }
+   }
+  },
+  {
+   "id": "7b1c8180-c66b-4513-b8bb-1b930cb25d98",
+   "name": "Google: Conferir Login",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    660,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "=https://oauth2.googleapis.com/tokeninfo?id_token={{ encodeURIComponent(String(($('Pedido do App').first().json.body || {}).credential || '')) }}",
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "d9ff4120-3369-40ee-9c61-56b4d3bdd840",
+   "name": "Validar Google",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const r = $input.first().json || {};\nconst t = r.body || {};\nconst email = String(t.email || '').toLowerCase();\nconst permitido = email.endsWith('@fceadvogados.com.br') || ['emerim@icloud.com'].includes(email);\nconst ok = r.statusCode === 200 && t.aud === '407324250092-bdlt0qv9gu6uhlu5uo2nondcv3qktunu.apps.googleusercontent.com' && String(t.email_verified) === 'true' && permitido;\nif (!ok) return [{ json: { ok: false, resposta: { ok: false, erro: permitido || !email ? 'Não foi possível confirmar o login com o Google.' : 'Esta conta (' + email + ') não tem acesso ao app do escritório.' }, status: 403 } }];\nreturn [{ json: { ok: true, email, nome: t.name || t.given_name || email, foto: t.picture || '' } }];"
+   }
+  },
+  {
+   "id": "8a2cfd50-d03d-4e98-b87c-092da059482b",
+   "name": "Login Válido?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1100,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ $json.ok === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    }
+   }
+  },
+  {
+   "id": "f58cab3d-3bc9-4d1d-9a97-7f972c0b5800",
+   "name": "Criar Sessão",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.7,
+   "position": [
+    1320,
+    -100
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH d AS (DELETE FROM public.app_sessoes WHERE expira_em < now() RETURNING 1)\nINSERT INTO public.app_sessoes (email, nome, foto) VALUES ($1, $2, $3) RETURNING jsonb_build_object('ok', true, 'dados', jsonb_build_object('token', token::text, 'email', email, 'nome', nome, 'foto', foto)) AS resposta;",
+    "options": {
+     "queryReplacement": "={{ [ $json.email, $json.nome, $json.foto ] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "e69dR5bVIx0QjVhJ",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "fcd54220-af57-47c3-a177-db30395de9ec",
+   "name": "Responder",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.5,
+   "position": [
+    1800,
+    300
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify($json.resposta) }}",
+    "options": {
+     "responseCode": "={{ $json.status || 200 }}",
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cd8f7c00-7344-4948-991e-fef5f14290a2",
+   "name": "Conferir Sessão",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.7,
+   "alwaysOutputData": true,
+   "position": [
+    660,
+    400
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE public.app_sessoes SET ultimo_uso = now() WHERE token::text = $1 AND expira_em > now() RETURNING email, nome, foto;",
+    "options": {
+     "queryReplacement": "={{ [ String(($('Pedido do App').first().json.headers || {})['x-fce-token'] || ($('Pedido do App').first().json.body || {}).token || '') ] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "e69dR5bVIx0QjVhJ",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "4a5f6a30-16df-45d4-9ffb-876620cf683b",
+   "name": "Planejar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    400
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// Decide o que fazer com o pedido do app: SQL (lista fechada), chamada a outra página do escritório, ou orquestrador.\nconst cfg = $('Config Final').first().json;\nconst b = $('Pedido do App').first().json.body || {};\nconst s = $input.first().json || {};\nconst acao = String(b.acao || '');\nconst P = (v, n) => String(v ?? '').trim().slice(0, n || 500);\nconst uuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '00000000-0000-0000-0000-000000000000';\nif (!s.email) return [{ json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } }];\nconst Q = {\n  pc: `WITH pc AS (\n  SELECT ca.id, ca.titulo, ca.resumo, ca.etapa, ca.etapa_atualizada_em, ca.perfil, ca.urgencia, ca.origem_canal, ca.created_at, ca.updated_at, ca.proxima_data_critica,\n    COALESCE(NULLIF(cl.nome,''), NULLIF(ct.nome,''), 'Sem nome') AS nome, ct.wa_phone AS telefone, cv.id AS conversa_id, cv.status AS conv_status, cv.last_message_at\n  FROM public.casos ca\n  LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n  LEFT JOIN LATERAL (SELECT c2.* FROM public.conversas c2 WHERE c2.caso_id = ca.id ORDER BY c2.updated_at DESC LIMIT 1) cv ON true\n  LEFT JOIN public.contatos ct ON ct.id = cv.contato_id\n  WHERE ca.deleted_at IS NULL\n), h AS (SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS d, date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date AS m)\n`,\n  painel: `SELECT jsonb_build_object(\n  'agora', to_char(now() AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD\"T\"HH24:MI'),\n  'kpis', jsonb_build_object(\n    'novos_7d', (SELECT count(*) FROM pc WHERE created_at > now() - interval '7 days'),\n    'novos_7d_ant', (SELECT count(*) FROM pc WHERE created_at BETWEEN now() - interval '14 days' AND now() - interval '7 days'),\n    'ativos', (SELECT count(*) FROM pc WHERE etapa NOT IN ('ENCERRADO','ENCERRADO_SEM_CONTRATO','FORA_DO_PERFIL')),\n    'consultas_mes', (SELECT count(*) FROM public.cobrancas co WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND (co.pago_em AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'contratos_mes', (SELECT count(*) FROM public.propostas p WHERE p.status IN ('ASSINADO','COBRANCA_ENVIADA') AND (p.updated_at AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'honorarios_mes', (SELECT COALESCE(sum(p.valor_total),0) FROM public.propostas p WHERE p.status IN ('ASSINADO','COBRANCA_ENVIADA') AND (p.updated_at AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'recebido_mes', (SELECT COALESCE(sum(COALESCE(co.valor_liquido, co.valor)),0) FROM public.cobrancas co WHERE co.status = 'PAGA' AND (co.pago_em AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'gasto_ads_mes', (SELECT COALESCE((SELECT sum(custo) FROM public.gabriel_metricas WHERE data >= (SELECT m FROM h)),0) + COALESCE((SELECT sum(custo) FROM public.marina_metricas WHERE data >= (SELECT m FROM h)),0))\n  ),\n  'atencao', (SELECT COALESCE(jsonb_agg(x ORDER BY x.ordem, x.quando NULLS LAST), '[]'::jsonb) FROM (\n      SELECT 1 AS ordem, 'prazo' AS tipo, CASE WHEN pr.data_hora < now() THEN 'vencido' WHEN pr.data_hora < now() + interval '3 days' THEN 'urgente' ELSE 'normal' END AS nivel,\n        pr.tipo || COALESCE(' · ' || pr.descricao, '') AS titulo, pc.nome AS sub, pc.id::text AS caso_id, pr.data_hora AS quando, pr.id::text AS ref\n      FROM public.prazos pr JOIN pc ON pc.id = pr.caso_id WHERE pr.status = 'ABERTO' AND pr.data_hora < now() + interval '7 days'\n      UNION ALL\n      SELECT 2, 'assinar', 'urgente', 'Contrato para você assinar', pc.nome, pc.id::text, p.updated_at, p.zapsign_url_fabio\n      FROM public.propostas p JOIN pc ON pc.id = p.caso_id WHERE p.status = 'ASSINADO_CLIENTE'\n      UNION ALL\n      SELECT 3, 'humano', 'urgente', 'Pediu atendimento humano', pc.nome, pc.id::text, pc.last_message_at, NULL\n      FROM pc WHERE pc.conv_status = 'ENCAMINHADA_HUMANO'\n      UNION ALL\n      SELECT 4, 'decisao', 'normal', a.tipo || ': ' || COALESCE(a.titulo, ''), COALESCE(pc.nome, ''), pc.id::text, a.created_at, a.id::text\n      FROM public.aprovacoes a LEFT JOIN pc ON pc.id = a.caso_id WHERE a.status = 'PENDENTE' AND a.exige_decisao AND a.created_at > now() - interval '30 days' AND a.tipo NOT IN ('CAMPANHA','CONTEUDO')\n      UNION ALL\n      SELECT 5, 'consulta_paga', 'normal', 'Consulta paga: registrar proposta', pc.nome, pc.id::text, co.pago_em, NULL\n      FROM public.cobrancas co JOIN pc ON pc.id = co.caso_id\n      WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND pc.etapa NOT IN ('PROPOSTA_ENVIADA','CONTRATADO','EM_EXECUCAO','ACOMPANHAMENTO','ENCERRADO','ENCERRADO_SEM_CONTRATO','FORA_DO_PERFIL')\n        AND NOT EXISTS (SELECT 1 FROM public.propostas pp WHERE pp.caso_id = co.caso_id AND pp.status NOT IN ('CANCELADA','FALHOU'))\n    ) x),\n  'aprovacoes', jsonb_build_object(\n    'anuncios', (SELECT count(*) FROM public.marina_criativos WHERE status = 'AGUARDANDO'),\n    'google', (SELECT count(*) FROM public.gabriel_sugestoes WHERE status = 'PENDENTE'),\n    'posts', (SELECT count(*) FROM public.beatriz_posts WHERE status = 'AGUARDANDO'),\n    'decisoes', (SELECT count(*) FROM public.aprovacoes WHERE status = 'PENDENTE' AND exige_decisao AND created_at > now() - interval '30 days' AND tipo NOT IN ('CAMPANHA','CONTEUDO'))),\n  'proximos', (SELECT COALESCE(jsonb_agg(x ORDER BY x.quando), '[]'::jsonb) FROM (\n      SELECT 'consulta' AS tipo, ag.inicio AS quando, 'Consulta com ' || pc.nome AS titulo, ag.meet_url AS link, pc.id::text AS caso_id\n      FROM public.agendamentos ag JOIN pc ON pc.id = ag.caso_id WHERE ag.inicio > now() AND ag.inicio < now() + interval '7 days' AND ag.status IN ('CONFIRMADO','REALIZADO','FALTOU')\n      UNION ALL\n      SELECT 'post', (b.data_publicacao + time '08:00') AT TIME ZONE 'America/Sao_Paulo', 'Post do LinkedIn: ' || COALESCE(b.tema, ''), NULL, NULL\n      FROM public.beatriz_posts b WHERE b.status NOT IN ('DESCARTADO','PUBLICADO') AND b.data_publicacao BETWEEN (SELECT d FROM h) AND (SELECT d FROM h) + 7\n    ) x),\n  'funil', (SELECT COALESCE(jsonb_object_agg(etapa, n), '{}'::jsonb) FROM (SELECT etapa, count(*) AS n FROM pc GROUP BY etapa) x),\n  'serie', (SELECT jsonb_agg(jsonb_build_object('dia', to_char(g.d, 'DD/MM'), 'n', (SELECT count(*) FROM pc WHERE (pc.created_at AT TIME ZONE 'America/Sao_Paulo')::date = g.d)) ORDER BY g.d)\n      FROM generate_series((SELECT d FROM h) - 13, (SELECT d FROM h), interval '1 day') AS g(d)),\n  'novos', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at DESC), '[]'::jsonb) FROM (SELECT id::text AS id, nome, perfil, etapa, origem_canal, created_at FROM pc ORDER BY created_at DESC LIMIT 6) x),\n  'agentes', jsonb_build_object(\n    'gabriel', (SELECT linha_resumo FROM public.gabriel_relatorios ORDER BY data DESC LIMIT 1),\n    'marina', (SELECT linha_resumo FROM public.marina_relatorios ORDER BY data DESC LIMIT 1),\n    'beatriz', (SELECT to_jsonb(b) FROM (SELECT tema, status, to_char(data_publicacao, 'DD/MM') AS dia FROM public.beatriz_posts WHERE status <> 'DESCARTADO' AND data_publicacao >= (SELECT d FROM h) ORDER BY data_publicacao LIMIT 1) b))\n) AS dados;\n`,\n  casos: `SELECT COALESCE(jsonb_agg(x ORDER BY x.ord DESC), '[]'::jsonb) AS dados FROM (\n  SELECT pc.id::text AS id, pc.nome, pc.telefone, pc.titulo, left(pc.resumo, 220) AS resumo, pc.etapa, pc.perfil, pc.urgencia, pc.origem_canal,\n    pc.created_at, pc.last_message_at, pc.proxima_data_critica, pc.conv_status, COALESCE(pc.last_message_at, pc.updated_at) AS ord\n  FROM pc\n  WHERE ($1 = '' OR pc.nome ILIKE '%' || $1 || '%' OR COALESCE(pc.titulo,'') ILIKE '%' || $1 || '%' OR COALESCE(pc.telefone,'') LIKE '%' || $1 || '%')\n    AND ($2 = '' OR pc.etapa = $2) AND ($3 = '' OR pc.perfil = $3)\n  ORDER BY COALESCE(pc.last_message_at, pc.updated_at) DESC LIMIT 300) x;\n`,\n  caso: `SELECT (SELECT to_jsonb(c) FROM (\n  SELECT pc.id::text AS id, pc.nome, pc.telefone, pc.titulo, pc.resumo, pc.etapa, pc.etapa_atualizada_em, pc.perfil, pc.urgencia, pc.origem_canal, pc.created_at, pc.last_message_at,\n    pc.proxima_data_critica, pc.conv_status, pc.conversa_id::text AS conversa_id,\n    (SELECT to_jsonb(a) FROM (SELECT versao, perfil, fase_procedimento, urgencia, nota_viabilidade, resumo_para_fabio, fatos, datas_relevantes, possiveis_vicios,\n       documentos_analisados, documentos_faltantes, perguntas_em_aberto, recomendacao, created_at FROM public.analises_juridicas WHERE caso_id = pc.id ORDER BY versao DESC LIMIT 1) a) AS analise,\n    (SELECT to_jsonb(f) FROM (SELECT resumo_fatos, objetivo_cliente, parte_contraria, existe_processo_judicial, numero_processo, comarca, observacoes FROM public.fatos_caso WHERE caso_id = pc.id) f) AS fatos,\n    (SELECT COALESCE(jsonb_agg(i), '[]'::jsonb) FROM (SELECT im.endereco, im.cidade, im.uf, im.matricula, im.cartorio, im.tipo_imovel, fl.instituicao_credora, fl.leiloeiro,\n       fl.consolidacao_realizada, fl.data_consolidacao, fl.data_primeiro_leilao, fl.data_segundo_leilao, fl.data_leilao, fl.imovel_residencia, fl.imovel_ocupado, fl.numero_processo\n       FROM public.caso_imoveis ci JOIN public.imoveis im ON im.id = ci.imovel_id LEFT JOIN public.fatos_leilao_imovel fl ON fl.caso_imovel_id = ci.id WHERE ci.caso_id = pc.id) i) AS imoveis,\n    (SELECT COALESCE(jsonb_agg(m ORDER BY m.t), '[]'::jsonb) FROM (SELECT direction AS dir, origem, tipo, COALESCE(texto, texto_ia) AS texto, COALESCE(wa_timestamp, created_at) AS t\n       FROM public.mensagens WHERE caso_id = pc.id OR conversa_id IN (SELECT id FROM public.conversas WHERE caso_id = pc.id) ORDER BY COALESCE(wa_timestamp, created_at) DESC LIMIT 400) m) AS mensagens,\n    (SELECT COALESCE(jsonb_agg(d ORDER BY d.recebido_em DESC), '[]'::jsonb) FROM (SELECT id::text AS id, COALESCE(nome_original, nome_arquivo) AS nome, mime_type, tipo_documento, tamanho_bytes,\n       recebido_em, left(texto_extraido, 600) AS trecho, dados_extraidos FROM public.documentos WHERE caso_id = pc.id) d) AS documentos,\n    (SELECT COALESCE(jsonb_agg(p ORDER BY p.data_hora), '[]'::jsonb) FROM (SELECT id::text AS id, tipo, data_hora, descricao, fonte, confirmado, status FROM public.prazos WHERE caso_id = pc.id) p) AS prazos,\n    (SELECT COALESCE(jsonb_agg(p ORDER BY p.inicio DESC), '[]'::jsonb) FROM (SELECT status, inicio, fim, meet_url FROM public.agendamentos WHERE caso_id = pc.id AND inicio IS NOT NULL) p) AS agendamentos,\n    (SELECT COALESCE(jsonb_agg(p ORDER BY p.created_at DESC), '[]'::jsonb) FROM (SELECT tipo, valor, status, link_url, forma_pagamento, enviada_em, pago_em, created_at,\n       jsonb_array_length(COALESCE(payload_criacao->'pagos','[]'::jsonb)) AS pagas, jsonb_array_length(COALESCE(payload_criacao->'payment_ids','[]'::jsonb)) AS parcelas FROM public.cobrancas WHERE caso_id = pc.id) p) AS cobrancas,\n    (SELECT COALESCE(jsonb_agg(p ORDER BY p.created_at DESC), '[]'::jsonb) FROM (SELECT modelo, objeto_servico, valor_total, valor_consulta, parcelas, percentual_exito, status, zapsign_url_fabio, created_at\n       FROM public.propostas WHERE caso_id = pc.id) p) AS propostas,\n    (SELECT COALESCE(jsonb_agg(p ORDER BY p.created_at DESC), '[]'::jsonb) FROM (SELECT tipo_documento, descricao, obrigatoria, status, created_at FROM public.pendencias_documentais WHERE caso_id = pc.id) p) AS pendencias,\n    (SELECT COALESCE(jsonb_agg(n ORDER BY n.created_at DESC), '[]'::jsonb) FROM (SELECT texto, autor, created_at FROM public.app_notas WHERE caso_id = pc.id) n) AS notas,\n    (SELECT COALESCE(jsonb_agg(e ORDER BY e.created_at DESC), '[]'::jsonb) FROM (SELECT tipo_evento, ator_tipo, ator_id, payload_antes, payload_depois, metadata->>'motivo' AS motivo, created_at\n       FROM public.eventos_auditoria WHERE caso_id = pc.id AND tipo_evento NOT IN ('MSG_RECEBIDA','MSG_ENVIADA') ORDER BY created_at DESC LIMIT 60) e) AS eventos,\n    (SELECT COALESCE(jsonb_agg(a ORDER BY a.created_at DESC), '[]'::jsonb) FROM (SELECT id::text AS id, tipo, titulo, resumo, status, exige_decisao, decisao_obs, created_at FROM public.aprovacoes WHERE caso_id = pc.id) a) AS aprovacoes\n  FROM pc WHERE pc.id::text = $1) c) AS dados;\n`,\n  aprovacoes: `SELECT jsonb_build_object(\n  'anuncios', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at), '[]'::jsonb) FROM (\n     SELECT token::text AS token, versao, formato, tema, angulo, texto_principal, titulo, descricao, pecas, html #>> '{}' AS html, created_at\n     FROM public.marina_criativos WHERE status = 'AGUARDANDO') x),\n  'google', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at), '[]'::jsonb) FROM (\n     SELECT id::text AS id, tipo, titulo, motivo, created_at FROM public.gabriel_sugestoes WHERE status = 'PENDENTE') x),\n  'posts', (SELECT COALESCE(jsonb_agg(x ORDER BY x.data_publicacao), '[]'::jsonb) FROM (\n     SELECT token::text AS token, versao, tema, publico, texto, html, data_publicacao, created_at FROM public.beatriz_posts WHERE status = 'AGUARDANDO') x),\n  'decisoes', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at DESC), '[]'::jsonb) FROM (\n     SELECT a.id::text AS id, a.tipo, a.titulo, a.resumo, a.created_at, pc.id::text AS caso_id, pc.nome, pc.perfil, pc.etapa\n     FROM public.aprovacoes a LEFT JOIN pc ON pc.id = a.caso_id\n     WHERE a.status = 'PENDENTE' AND a.exige_decisao AND a.created_at > now() - interval '30 days' AND a.tipo NOT IN ('CAMPANHA','CONTEUDO')) x),\n  'avisos', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at DESC), '[]'::jsonb) FROM (\n     SELECT a.id::text AS id, a.tipo, a.titulo, a.resumo, a.status, a.created_at, a.payload->>'origem' AS origem, pc.id::text AS caso_id, pc.nome\n     FROM public.aprovacoes a LEFT JOIN pc ON pc.id = a.caso_id\n     WHERE a.created_at > now() - interval '10 days' ORDER BY a.created_at DESC LIMIT 60) x)\n) AS dados;\n`,\n  agenda: `SELECT COALESCE(jsonb_agg(x ORDER BY x.quando), '[]'::jsonb) AS dados FROM (\n  SELECT 'consulta' AS tipo, ag.inicio AS quando, ag.fim, 'Consulta · ' || pc.nome AS titulo, ag.meet_url AS link, pc.id::text AS caso_id, NULL::text AS ref, ag.status\n  FROM public.agendamentos ag JOIN pc ON pc.id = ag.caso_id\n  WHERE ag.inicio BETWEEN now() - interval '7 days' AND now() + interval '60 days' AND ag.status IN ('CONFIRMADO','REALIZADO','FALTOU')\n  UNION ALL\n  SELECT 'prazo', pr.data_hora, NULL, pr.tipo || ' · ' || pc.nome || COALESCE(' — ' || pr.descricao, ''), NULL, pc.id::text, pr.id::text, CASE WHEN pr.confirmado THEN 'CONFIRMADO' ELSE 'A CONFIRMAR' END\n  FROM public.prazos pr JOIN pc ON pc.id = pr.caso_id WHERE pr.status = 'ABERTO' AND pr.data_hora < now() + interval '60 days'\n  UNION ALL\n  SELECT 'leilao', d.q, NULL, d.rotulo || ' · ' || pc.nome || COALESCE(' — ' || fl.instituicao_credora, ''), NULL, pc.id::text, NULL, NULL\n  FROM public.caso_imoveis ci JOIN pc ON pc.id = ci.caso_id JOIN public.fatos_leilao_imovel fl ON fl.caso_imovel_id = ci.id\n  CROSS JOIN LATERAL (VALUES (fl.data_primeiro_leilao, '1º leilão'), (fl.data_segundo_leilao, '2º leilão'), (fl.data_leilao, 'Leilão')) AS d(q, rotulo)\n  WHERE d.q BETWEEN now() - interval '7 days' AND now() + interval '60 days'\n  UNION ALL\n  SELECT 'post', (b.data_publicacao + time '08:00') AT TIME ZONE 'America/Sao_Paulo', NULL, 'LinkedIn · ' || COALESCE(b.tema, 'post'), NULL, NULL, b.token::text, b.status\n  FROM public.beatriz_posts b WHERE b.status <> 'DESCARTADO' AND b.data_publicacao BETWEEN (SELECT d FROM h) - 7 AND (SELECT d FROM h) + 60\n) x;\n`,\n  financeiro: `SELECT jsonb_build_object(\n  'mes', jsonb_build_object(\n    'recebido', (SELECT COALESCE(sum(COALESCE(valor_liquido, valor)),0) FROM public.cobrancas WHERE status = 'PAGA' AND (pago_em AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'consultas', (SELECT count(*) FROM public.cobrancas WHERE tipo = 'CONSULTA' AND status = 'PAGA' AND (pago_em AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'contratado', (SELECT COALESCE(sum(valor_total),0) FROM public.propostas WHERE status IN ('ASSINADO','COBRANCA_ENVIADA') AND (updated_at AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'gasto_ads', (SELECT COALESCE((SELECT sum(custo) FROM public.gabriel_metricas WHERE data >= (SELECT m FROM h)),0) + COALESCE((SELECT sum(custo) FROM public.marina_metricas WHERE data >= (SELECT m FROM h)),0))),\n  'meses', (SELECT jsonb_agg(jsonb_build_object('mes', to_char(g.m, 'MM/YY'),\n      'recebido', (SELECT COALESCE(sum(COALESCE(valor_liquido, valor)),0) FROM public.cobrancas WHERE status = 'PAGA' AND date_trunc('month', pago_em AT TIME ZONE 'America/Sao_Paulo') = g.m),\n      'contratado', (SELECT COALESCE(sum(valor_total),0) FROM public.propostas WHERE status IN ('ASSINADO','COBRANCA_ENVIADA') AND date_trunc('month', updated_at AT TIME ZONE 'America/Sao_Paulo') = g.m)) ORDER BY g.m)\n     FROM generate_series(date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') - interval '5 months', date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo'), interval '1 month') AS g(m)),\n  'propostas', (SELECT COALESCE(jsonb_agg(x ORDER BY x.updated_at DESC), '[]'::jsonb) FROM (\n     SELECT p.status, p.modelo, p.valor_total, p.parcelas, p.percentual_exito, p.zapsign_url_fabio, p.updated_at, pc.nome, pc.id::text AS caso_id\n     FROM public.propostas p JOIN pc ON pc.id = p.caso_id WHERE p.status NOT IN ('CANCELADA') ORDER BY p.updated_at DESC LIMIT 60) x),\n  'honorarios', (SELECT COALESCE(jsonb_agg(x ORDER BY x.nome), '[]'::jsonb) FROM (\n     SELECT pc.nome, pc.id::text AS caso_id, co.valor, co.status, co.link_url,\n       jsonb_array_length(COALESCE(co.payload_criacao->'pagos','[]'::jsonb)) AS pagas, jsonb_array_length(COALESCE(co.payload_criacao->'payment_ids','[]'::jsonb)) AS parcelas\n     FROM public.cobrancas co JOIN pc ON pc.id = co.caso_id WHERE co.tipo = 'HONORARIOS') x),\n  'consultas', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at DESC), '[]'::jsonb) FROM (\n     SELECT pc.nome, pc.id::text AS caso_id, co.valor, co.status, co.link_url, co.enviada_em, co.pago_em, co.created_at\n     FROM public.cobrancas co JOIN pc ON pc.id = co.caso_id WHERE co.tipo = 'CONSULTA' ORDER BY co.created_at DESC LIMIT 60) x)\n) AS dados;\n`,\n  marketing: `SELECT jsonb_build_object(\n  'canais', (SELECT COALESCE(jsonb_agg(x ORDER BY x.leads DESC), '[]'::jsonb) FROM (\n     SELECT COALESCE(c.origem_canal, 'SEM_REGISTRO') AS canal, count(*)::int AS leads,\n       count(*) FILTER (WHERE c.perfil IN ('DEVEDOR','ARREMATANTE','VEICULO') AND c.etapa NOT IN ('NOVO_LEAD','EM_ATENDIMENTO','FORA_DO_PERFIL'))::int AS qualificados,\n       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM public.cobrancas co WHERE co.caso_id = c.id AND co.tipo = 'CONSULTA' AND co.status = 'PAGA'))::int AS consultas,\n       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM public.propostas p WHERE p.caso_id = c.id AND p.status IN ('ASSINADO','COBRANCA_ENVIADA')))::int AS contratos,\n       COALESCE(sum((SELECT p.valor_total FROM public.propostas p WHERE p.caso_id = c.id AND p.status IN ('ASSINADO','COBRANCA_ENVIADA') ORDER BY p.created_at DESC LIMIT 1)), 0)::numeric AS honorarios\n     FROM public.casos c WHERE c.deleted_at IS NULL AND c.created_at > now() - ($1 || ' days')::interval GROUP BY 1) x),\n  'gasto', jsonb_build_object(\n     'GOOGLE_ADS', (SELECT COALESCE(sum(custo),0) FROM public.gabriel_metricas WHERE data > (SELECT d FROM h) - $1::int),\n     'META_ADS', (SELECT COALESCE(sum(custo),0) FROM public.marina_metricas WHERE data > (SELECT d FROM h) - $1::int)),\n  'google', jsonb_build_object('linha', (SELECT linha_resumo FROM public.gabriel_relatorios ORDER BY data DESC LIMIT 1),\n     'dias', (SELECT COALESCE(jsonb_agg(x ORDER BY x.data), '[]'::jsonb) FROM (SELECT data, to_char(data, 'DD/MM') AS dia, sum(custo) AS custo, sum(cliques) AS cliques, sum(impressoes) AS impressoes, sum(conversoes) AS conversoes\n        FROM public.gabriel_metricas WHERE data > (SELECT d FROM h) - 15 GROUP BY data) x),\n     'acoes', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at DESC), '[]'::jsonb) FROM (SELECT descricao, status, created_at FROM public.gabriel_acoes WHERE created_at > now() - interval '14 days' AND status IN ('FEITO','FALHOU') ORDER BY created_at DESC LIMIT 20) x)),\n  'meta', jsonb_build_object('linha', (SELECT linha_resumo FROM public.marina_relatorios ORDER BY data DESC LIMIT 1),\n     'dias', (SELECT COALESCE(jsonb_agg(x ORDER BY x.data), '[]'::jsonb) FROM (SELECT data, to_char(data, 'DD/MM') AS dia, sum(custo) AS custo, sum(cliques) AS cliques, sum(impressoes) AS impressoes, sum(conversas) AS conversas\n        FROM public.marina_metricas WHERE data > (SELECT d FROM h) - 15 GROUP BY data) x),\n     'criativos', (SELECT COALESCE(jsonb_object_agg(status, n), '{}'::jsonb) FROM (SELECT status, count(*) AS n FROM public.marina_criativos WHERE status NOT IN ('DESCARTADO','RASCUNHO') GROUP BY status) x),\n     'acoes', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at DESC), '[]'::jsonb) FROM (SELECT descricao, status, created_at FROM public.marina_acoes WHERE created_at > now() - interval '14 days' ORDER BY created_at DESC LIMIT 20) x)),\n  'beatriz', (SELECT COALESCE(jsonb_agg(x ORDER BY x.data_publicacao DESC), '[]'::jsonb) FROM (SELECT token::text AS token, tema, status, data_publicacao, linkedin_url FROM public.beatriz_posts WHERE status <> 'DESCARTADO' ORDER BY data_publicacao DESC LIMIT 12) x)\n) AS dados;\n`\n};\nconst base = 'https://emerim.app.n8n.cloud/webhook/';\nconst form = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(String(v ?? ''))).join('&');\nconst sql = (nome, params) => [{ json: { modo: 'SQL', sql: Q.pc + '\\n' + Q[nome], params: params || [] } }];\nconst ETAPAS = ['NOVO_LEAD','EM_ATENDIMENTO','EM_ANALISE','DECISAO_FABIO','PROPOSTA_ENVIADA','CONTRATADO','EM_EXECUCAO','ACOMPANHAMENTO','ENCERRADO','ENCERRADO_SEM_CONTRATO','FORA_DO_PERFIL'];\nswitch (acao) {\n  case 'eu': return [{ json: { modo: 'PRONTO', resposta: { ok: true, dados: { email: s.email, nome: s.nome, foto: s.foto } } } }];\n  case 'painel': return sql('painel');\n  case 'casos': return sql('casos', [P(b.q, 80), ETAPAS.includes(b.etapa) ? b.etapa : '', ['DEVEDOR','ARREMATANTE','VEICULO','FORA_DO_PERFIL'].includes(b.perfil) ? b.perfil : '']);\n  case 'caso': return sql('caso', [uuid(b.id)]);\n  case 'aprovacoes': return sql('aprovacoes');\n  case 'agenda': return sql('agenda');\n  case 'financeiro': return sql('financeiro');\n  case 'marketing': return sql('marketing', [String([7, 30, 90].includes(Number(b.dias)) ? Number(b.dias) : 30)]);\n  case 'nota':\n    if (P(b.texto, 4000).length < 2) break;\n    return [{ json: { modo: 'SQL', sql: \"INSERT INTO public.app_notas (caso_id, texto, autor) SELECT $1::uuid, $2, $3 WHERE EXISTS (SELECT 1 FROM public.casos WHERE id = $1::uuid) RETURNING jsonb_build_object('ok', true) AS dados;\", params: [uuid(b.id), P(b.texto, 4000), s.email] } }];\n  case 'prazo':\n    if (!['CUMPRIDO', 'CANCELADO', 'ABERTO'].includes(b.status)) break;\n    return [{ json: { modo: 'SQL', sql: \"UPDATE public.prazos SET status = $2, updated_at = now() WHERE id = $1::uuid RETURNING jsonb_build_object('ok', true, 'status', status) AS dados;\", params: [uuid(b.id), b.status] } }];\n  case 'consulta':\n    if (!['REALIZADO', 'FALTOU'].includes(b.status)) break;\n    return [{ json: { modo: 'SQL', sql: \"UPDATE public.agendamentos SET status = $2, updated_at = now() WHERE caso_id = $1::uuid AND status = 'CONFIRMADO' AND inicio < now() + interval '1 day' RETURNING jsonb_build_object('ok', true) AS dados;\", params: [uuid(b.id), b.status] } }];\n  case 'etapa':\n    if (!ETAPAS.includes(b.etapa)) break;\n    return [{ json: { modo: 'ETAPA', caso_id: uuid(b.id), nova_etapa: b.etapa, motivo: P(b.motivo, 300) || 'Alterado pelo app', ator: s.email } }];\n  case 'decidir': {\n    const t = String(b.tipo || ''), a = String(b.decisao || '');\n    if (t === 'anuncio' && ['aprovar', 'ajustar', 'descartar'].includes(a))\n      return [{ json: { modo: 'HTTP', url: base + 'fce-marina', corpo: form({ t: b.token, acao: a, ajuste: P(b.obs, 1500) }) } }];\n    if (t === 'post' && ['aprovar', 'ajustar', 'outro', 'descartar', 'manual'].includes(a))\n      return [{ json: { modo: 'HTTP', url: base + 'fce-beatriz', corpo: form({ t: b.token, acao: a, ajuste: P(b.obs, 1500), texto: b.texto ? P(b.texto, 2900) : '' }) } }];\n    if (t === 'google' && ['aprovar', 'recusar'].includes(a))\n      return [{ json: { modo: 'HTTP', url: base + 'fce-gabriel', corpo: form({ c: cfg.codigo_acesso_fabio, id: uuid(b.id), acao: a }) } }];\n    if (t === 'marina_novo')\n      return [{ json: { modo: 'HTTP', url: base + 'fce-marina', corpo: form({ c: cfg.codigo_acesso_fabio, acao: 'novo', ajuste: P(b.obs, 1500), formato: ['IMAGEM', 'CARROSSEL'].includes(b.formato) ? b.formato : '' }) } }];\n    if (t === 'aprovacao' && ['APROVADO', 'RECUSADO', 'CIENTE', 'MAIS_INFORMACOES'].includes(a))\n      return [{ json: { modo: 'SQL', sql: \"WITH u AS (UPDATE public.aprovacoes SET status = $2, decisao_obs = NULLIF($3, ''), decidido_em = now(), updated_at = now() WHERE id = $1::uuid AND status = 'PENDENTE' RETURNING id, caso_id, tipo),\\nau AS (INSERT INTO public.eventos_auditoria (tipo_evento, caso_id, ator_tipo, ator_id, metadata) SELECT 'DECISAO_FABIO', caso_id, 'SISTEMA', 'Dr. Fábio (app) ' || $4, jsonb_build_object('aprovacao_id', id, 'tipo', tipo, 'decisao', $2, 'obs', $3, 'via', 'app') FROM u RETURNING id)\\nSELECT jsonb_build_object('ok', (SELECT count(*) FROM u) > 0) AS dados;\", params: [uuid(b.id), a, P(b.obs, 1500), s.email] } }];\n    if (t === 'ciente_todos')\n      return [{ json: { modo: 'SQL', sql: \"WITH u AS (UPDATE public.aprovacoes SET status = 'CIENTE', decidido_em = now(), updated_at = now() WHERE status = 'PENDENTE' AND NOT exige_decisao RETURNING 1) SELECT jsonb_build_object('ok', true, 'n', (SELECT count(*) FROM u)) AS dados;\", params: [] } }];\n    break;\n  }\n  case 'sair':\n    return [{ json: { modo: 'SQL', sql: \"DELETE FROM public.app_sessoes WHERE token::text = $1 RETURNING jsonb_build_object('ok', true) AS dados;\", params: [String(b.token || '')] } }];\n}\nreturn [{ json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'pedido invalido' } } }];\n"
+   }
+  },
+  {
+   "id": "983c7555-10f9-4d0a-84c0-743688be4b31",
+   "name": "Modo",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1100,
+    400
+   ],
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "outputKey": "SQL",
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict"
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.modo }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "SQL"
+         }
+        ],
+        "combinator": "and"
+       }
+      },
+      {
+       "outputKey": "HTTP",
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict"
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.modo }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "HTTP"
+         }
+        ],
+        "combinator": "and"
+       }
+      },
+      {
+       "outputKey": "ETAPA",
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict"
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.modo }}",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "rightValue": "ETAPA"
+         }
+        ],
+        "combinator": "and"
+       }
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": "Pronto"
+    }
+   }
+  },
+  {
+   "id": "6c577681-cb3d-480c-8da6-e85d17492c55",
+   "name": "Executar SQL",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.7,
+   "alwaysOutputData": true,
+   "onError": "continueErrorOutput",
+   "position": [
+    1320,
+    250
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "={{ $json.sql }}",
+    "options": {
+     "queryReplacement": "={{ $json.params }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "e69dR5bVIx0QjVhJ",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "51427337-4069-41c3-bc93-e60eafcae961",
+   "name": "Chamar Página do Agente",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    1320,
+    450
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $json.url }}",
+    "sendBody": true,
+    "contentType": "raw",
+    "rawContentType": "application/x-www-form-urlencoded",
+    "body": "={{ $json.corpo }}",
+    "options": {
+     "response": {
+      "response": {
+       "neverError": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "66e83193-75c8-4d45-99ae-2071f634b296",
+   "name": "Resultado da Página",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    450
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const r = $input.first().json || {};\nconst html = typeof r === 'string' ? r : String(r.data ?? r.body ?? (typeof r.message === 'string' ? r.message : '') ?? '');\nconst erro = /m=erro|Não deu certo|Link inválido|Acesso negado|Acesso não autorizado/.test(html) ? ((html.match(/<p[^>]*>([^<]{5,300})<\\/p>/) || [])[1] || 'Não deu certo.').replace(/^Não deu certo:\\s*/, '') : '';\nconst st = Number(r.statusCode || 200);\nconst mensagem = erro ? '' : ((html.match(/<p[^>]*>([^<]{3,600})<\\/p>/) || [])[1] || '');\nreturn [{ json: { resposta: { ok: st < 400 && !erro, erro, dados: { mensagem } }, status: 200 } }];"
+   }
+  },
+  {
+   "id": "d350bd65-4eb3-4b58-a89a-2df81f3c96f6",
+   "name": "Orquestrador: Mudar Etapa",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "onError": "continueRegularOutput",
+   "position": [
+    1320,
+    600
+   ],
+   "parameters": {
+    "mode": "once",
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "t7Bnyo3oECgOj0U5",
+     "cachedResultName": "FCE v2 | Orquestrador"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "caso_id": "={{ $json.caso_id }}",
+      "nova_etapa": "={{ $json.nova_etapa }}",
+      "ator_tipo": "SISTEMA",
+      "ator_id": "={{ 'Dr. Fábio (app) ' + $json.ator }}",
+      "motivo": "={{ $json.motivo }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "caso_id",
+       "displayName": "caso_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "nova_etapa",
+       "displayName": "nova_etapa",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "ator_tipo",
+       "displayName": "ator_tipo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "ator_id",
+       "displayName": "ator_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "motivo",
+       "displayName": "motivo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "4778f2ea-1db6-4f56-8d76-0c059e1e3e27",
+   "name": "Resultado da Etapa",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    600
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const r = $input.first().json || {};\nreturn [{ json: { resposta: { ok: !r.error, erro: r.error ? String(r.error.message || r.error).slice(0, 200) : '' }, status: 200 } }];"
+   }
+  },
+  {
+   "id": "fecf8822-67f3-44d1-b672-af4ae79aa84d",
+   "name": "Formatar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    200
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const r = $input.all().map(i => i.json).find(j => j && j.dados !== undefined);\nreturn [{ json: { resposta: { ok: true, dados: r ? r.dados : null }, status: 200 } }];"
+   }
+  },
+  {
+   "id": "fd840fef-0151-4f6f-9bb8-774cd5977a20",
+   "name": "Erro SQL",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    330
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const e = $input.first().json.error || {};\nreturn [{ json: { resposta: { ok: false, erro: String(e.message || e || 'erro no banco').slice(0, 300) }, status: 500 } }];"
+   }
+  },
+  {
+   "id": "e6294566-ec10-4804-9cfe-8db0b861b8dd",
+   "name": "Ignorar Casos Excluídos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    990,
+    520
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// Ajustes depois do Planejar: (1) totais contam só casos ativos; (2) ações de despesas do escritório;\n// (3) conteúdo: calendário por canal (conteudo_itens: sites de terceiros, Instagram, LinkedIn) e sugestões das notícias.\nconst b = $('Pedido do App').first().json.body || {};\nconst acao = String(b.acao || '');\nconst P = (v, n) => String(v ?? '').trim().slice(0, n || 300);\nconst uuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '';\nconst CATS = ['FERRAMENTAS', 'MARKETING', 'IMPOSTOS', 'PROFISSIONAIS', 'TELEFONIA', 'SITE', 'FINANCEIRO', 'ESCRITORIO', 'OUTROS'];\nconst PER = ['MENSAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL', 'UNICA', 'VARIAVEL'];\nconst IG_AGUARDANDO = \"(SELECT COALESCE(jsonb_agg(x ORDER BY x.data_publicacao), '[]'::jsonb) FROM (SELECT token::text AS token, versao, tema, formato, publico, legenda, html, data_publicacao, noticia_url, created_at FROM public.marina_posts WHERE status = 'AGUARDANDO') x)\";\nconst IG_LISTA = \"(SELECT COALESCE(jsonb_agg(x ORDER BY x.data_publicacao DESC), '[]'::jsonb) FROM (SELECT token::text AS token, tema, formato, status, data_publicacao, ig_url, erro FROM public.marina_posts WHERE status <> 'DESCARTADO' ORDER BY data_publicacao DESC LIMIT 12) x)\";\nconst NOTICIAS = \"(SELECT COALESCE(jsonb_agg(x ORDER BY x.relevancia DESC, x.created_at DESC), '[]'::jsonb) FROM (SELECT titulo, fonte, url, resumo, publico, relevancia, publicada_em, created_at, usada_por FROM public.noticias WHERE created_at > now() - interval '14 days' ORDER BY relevancia DESC, created_at DESC LIMIT 12) x)\";\nreturn $input.all().map((it) => {\n  const j = Object.assign({}, it.json);\n  if (j.modo === 'SQL' && typeof j.sql === 'string' && j.sql.includes('WITH pc AS')) {\n    j.sql = j.sql\n      .replace(/FROM public\\.(cobrancas|propostas) WHERE (status|tipo)/g, 'FROM public.$1 WHERE caso_id IN (SELECT id FROM pc) AND $2')\n      .replace(/FROM public\\.(cobrancas co|propostas p) WHERE (co|p)\\.(status|tipo)/g, 'FROM public.$1 WHERE $2.caso_id IN (SELECT id FROM pc) AND $2.$3');\n    if (acao === 'aprovacoes') j.sql = j.sql.replace(\"'decisoes', (SELECT\", \"'insta', \" + IG_AGUARDANDO + \",\\n  'decisoes', (SELECT\");\n    if (acao === 'painel') {\n      j.sql = j.sql.replace(\"'posts', (SELECT count(*) FROM public.beatriz_posts WHERE status = 'AGUARDANDO')\", \"'posts', (SELECT count(*) FROM public.beatriz_posts WHERE status = 'AGUARDANDO') + (SELECT count(*) FROM public.marina_posts WHERE status = 'AGUARDANDO')\");\n      j.sql = j.sql.replace(\"\\n    ) x),\\n  'funil'\", \"\\n      UNION ALL\\n      SELECT 'post', (m.data_publicacao + time '12:00') AT TIME ZONE 'America/Sao_Paulo', 'Post do Instagram: ' || COALESCE(m.tema, ''), NULL, NULL\\n      FROM public.marina_posts m WHERE m.status NOT IN ('DESCARTADO','PUBLICADO') AND m.data_publicacao BETWEEN (SELECT d FROM h) AND (SELECT d FROM h) + 7\\n    ) x),\\n  'funil'\");\n    }\n    if (acao === 'agenda') j.sql = j.sql.replace(/\\n\\) x;\\s*$/, \"\\n  UNION ALL\\n  SELECT 'insta', (m.data_publicacao + time '12:00') AT TIME ZONE 'America/Sao_Paulo', NULL, 'Instagram · ' || COALESCE(m.tema, 'post'), m.ig_url, NULL, m.token::text, m.status\\n  FROM public.marina_posts m WHERE m.status <> 'DESCARTADO' AND m.data_publicacao BETWEEN (SELECT d FROM h) - 7 AND (SELECT d FROM h) + 60\\n) x;\\n\");\n    if (acao === 'marketing') j.sql = j.sql.replace(\"'beatriz', (SELECT COALESCE\", \"'insta', \" + IG_LISTA + \",\\n  'noticias', \" + NOTICIAS + \",\\n  'beatriz', (SELECT COALESCE\");\n  }\n  // ações novas: o Planejar devolve 400 (ação desconhecida) com sessão válida\n  if (j.modo === 'NEGADO' && j.status === 400) {\n    let email = '';\n    try { email = String($('Conferir Sessão').first().json.email || ''); } catch (e) {}\n    const novas = acao.startsWith('despesa') || acao === 'conteudo' || acao === 'conteudo_salvar' || (acao === 'decidir' && String(b.tipo || '') === 'insta');\n    if (novas && !email) return { json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } };\n    if (acao === 'conteudo') {\n      return { json: { modo: 'SQL', params: [], sql: `WITH h AS (SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS d)\nSELECT jsonb_build_object(\n  'hoje', to_char((SELECT d FROM h), 'YYYY-MM-DD'),\n  'itens', (SELECT COALESCE(jsonb_agg(x ORDER BY x.data, x.canal, x.formato, x.posicao), '[]'::jsonb) FROM (\n     SELECT id::text AS id, to_char(data, 'YYYY-MM-DD') AS data, canal, formato, posicao, veiculo, tema, descricao, material_url, noticia_url, status, publicado_url, obs, updated_at\n     FROM public.conteudo_itens WHERE status <> 'CANCELADO' AND data BETWEEN (SELECT d FROM h) - 14 AND (SELECT d FROM h) + 75) x),\n  'noticias', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at DESC, x.relevancia DESC), '[]'::jsonb) FROM (\n     SELECT titulo, fonte, url, resumo, publico, relevancia, publicada_em, created_at, sugestoes,\n       EXISTS (SELECT 1 FROM public.conteudo_itens ci WHERE ci.noticia_url = n.url AND ci.status <> 'CANCELADO') AS no_calendario\n     FROM public.noticias n WHERE created_at > now() - interval '10 days' ORDER BY created_at DESC, relevancia DESC LIMIT 20) x)\n) AS dados;` } };\n    }\n    if (acao === 'conteudo_salvar') {\n      const CANAIS = { TERCEIROS: ['ARTIGO'], INSTAGRAM: ['CARROSSEL', 'REELS', 'STORY', 'POST'], LINKEDIN: ['POST', 'CARROSSEL', 'ARTIGO'] };\n      const STS = ['IDEIA', 'EM_PRODUCAO', 'PRONTO', 'APROVADO', 'PUBLICADO', 'CANCELADO'];\n      const canal = String(b.canal || ''), formato = String(b.formato || ''), data = String(b.data || '');\n      const url = (v) => /^https?:\\/\\/\\S+$/i.test(String(v || '').trim()) ? String(v).trim().slice(0, 600) : '';\n      if (!CANAIS[canal] || !CANAIS[canal].includes(formato) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data))\n        return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Canal, formato ou data inválidos.' } } };\n      const pos = Math.max(1, Math.min(9, Math.floor(Number(b.posicao) || 1)));\n      const veic = canal === 'TERCEIROS' && ['JUSBRASIL', 'CONJUR', 'MIGALHAS'].includes(b.veiculo) ? b.veiculo : '';\n      const st = STS.includes(b.status) ? b.status : 'IDEIA';\n      const tema = P(b.tema, 300);\n      if (st !== 'CANCELADO' && tema.length < 2) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Escreva ao menos o tema.' } } };\n      return { json: { modo: 'SQL', params: [uuid(b.id), data, canal, formato, String(pos), veic, tema, P(b.descricao, 6000), url(b.material_url), url(b.noticia_url), st, url(b.publicado_url), P(b.obs, 1500), email],\n        sql: `WITH up AS (\n  UPDATE public.conteudo_itens SET data = $2::date, canal = $3, formato = $4, posicao = $5::int, veiculo = NULLIF($6,''), tema = NULLIF($7,''), descricao = NULLIF($8,''),\n    material_url = NULLIF($9,''), noticia_url = NULLIF($10,''), status = $11, publicado_url = NULLIF($12,''), obs = NULLIF($13,''), updated_at = now()\n  WHERE NULLIF($1,'') IS NOT NULL AND id = NULLIF($1,'')::uuid RETURNING id\n), ins AS (\n  INSERT INTO public.conteudo_itens (data, canal, formato, posicao, veiculo, tema, descricao, material_url, noticia_url, status, publicado_url, obs, criado_por)\n  SELECT $2::date, $3, $4, $5::int, NULLIF($6,''), NULLIF($7,''), NULLIF($8,''), NULLIF($9,''), NULLIF($10,''), $11, NULLIF($12,''), NULLIF($13,''), $14\n  WHERE NULLIF($1,'') IS NULL\n  ON CONFLICT (data, canal, formato, posicao) WHERE status <> 'CANCELADO' DO UPDATE SET\n    veiculo = EXCLUDED.veiculo, tema = EXCLUDED.tema, descricao = EXCLUDED.descricao, material_url = EXCLUDED.material_url, noticia_url = EXCLUDED.noticia_url,\n    status = EXCLUDED.status, publicado_url = EXCLUDED.publicado_url, obs = EXCLUDED.obs, updated_at = now()\n  RETURNING id\n)\nSELECT jsonb_build_object('ok', true, 'id', COALESCE((SELECT id FROM up), (SELECT id FROM ins))::text) AS dados;` } };\n    }\n    if (acao === 'decidir' && String(b.tipo || '') === 'insta') {\n      const a = String(b.decisao || '');\n      if (!['aprovar', 'ajustar', 'outro', 'descartar'].includes(a) || !uuid(b.token)) return { json: j };\n      const cfg = $('Config Final').first().json;\n      const form = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(String(v ?? ''))).join('&');\n      return { json: { modo: 'HTTP', url: 'https://emerim.app.n8n.cloud/webhook/fce-marina-post', corpo: form({ c: cfg.codigo_acesso_fabio, t: uuid(b.token), acao: a, ajuste: P(b.obs, 1500), texto: b.texto ? P(b.texto, 2200) : '' }) } };\n    }\n    if (acao === 'despesas') {\n      return { json: { modo: 'SQL', params: [], sql: `WITH h AS (SELECT date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date AS m)\nSELECT jsonb_build_object(\n  'itens', (SELECT COALESCE(jsonb_agg(to_jsonb(d) ORDER BY d.categoria, d.nome), '[]'::jsonb) FROM (\n     SELECT id::text AS id, nome, categoria, valor, periodicidade, vencimento_dia, obs, updated_at FROM public.app_despesas WHERE ativo) d),\n  'ads_mes', jsonb_build_object(\n     'google', (SELECT COALESCE(sum(custo),0) FROM public.gabriel_metricas WHERE data >= (SELECT m FROM h)),\n     'meta', (SELECT COALESCE(sum(custo),0) FROM public.marina_metricas WHERE data >= (SELECT m FROM h))),\n  'recebido_mes', (SELECT COALESCE(sum(COALESCE(co.valor_liquido, co.valor)),0) FROM public.cobrancas co JOIN public.casos ca ON ca.id = co.caso_id AND ca.deleted_at IS NULL\n     WHERE co.status = 'PAGA' AND (co.pago_em AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h))\n) AS dados;` } };\n    }\n    if (acao === 'despesa_salvar') {\n      const nome = P(b.nome, 120);\n      if (nome.length < 2) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Informe o nome da despesa.' } } };\n      const raw = b.valor;\n      let valor = '';\n      if (!(raw === '' || raw == null)) {\n        const n = typeof raw === 'number' ? raw : (String(raw).includes(',') ? Number(String(raw).replace(/\\./g, '').replace(',', '.')) : Number(raw));\n        if (!(n >= 0)) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Valor inválido.' } } };\n        valor = String(Math.round(n * 100) / 100);\n      }\n      const dia = Number(b.vencimento_dia) >= 1 && Number(b.vencimento_dia) <= 31 ? String(Math.floor(Number(b.vencimento_dia))) : '';\n      return { json: { modo: 'SQL', params: [uuid(b.id), nome, CATS.includes(b.categoria) ? b.categoria : 'OUTROS', valor, PER.includes(b.periodicidade) ? b.periodicidade : 'MENSAL', dia, P(b.obs, 400), email],\n        sql: `WITH up AS (\n  UPDATE public.app_despesas SET nome = $2, categoria = $3, valor = NULLIF($4,'')::numeric, periodicidade = $5, vencimento_dia = NULLIF($6,'')::int, obs = NULLIF($7,''), updated_at = now()\n  WHERE NULLIF($1,'') IS NOT NULL AND id = NULLIF($1,'')::uuid RETURNING id\n), ins AS (\n  INSERT INTO public.app_despesas (nome, categoria, valor, periodicidade, vencimento_dia, obs, criado_por)\n  SELECT $2, $3, NULLIF($4,'')::numeric, $5, NULLIF($6,'')::int, NULLIF($7,''), $8 WHERE NULLIF($1,'') IS NULL RETURNING id\n)\nSELECT jsonb_build_object('ok', true, 'id', COALESCE((SELECT id FROM up), (SELECT id FROM ins))::text) AS dados;` } };\n    }\n    if (acao === 'despesa_excluir' && uuid(b.id)) {\n      return { json: { modo: 'SQL', params: [uuid(b.id)], sql: \"UPDATE public.app_despesas SET ativo = false, updated_at = now() WHERE id = $1::uuid RETURNING jsonb_build_object('ok', true) AS dados;\" } };\n    }\n  }\n  return { json: j };\n});"
+   }
+  },
+  {
+   "id": "d9c972cf-c774-4891-abe5-a6c353b7df9f",
+   "name": "Ações da Conversa",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1040,
+    640
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// Conversa com o cliente pelo app: mostra quem escreveu cada mensagem, envia/devolve a conversa,\n// lista as mensagens novas de clientes nas conversas que estão com o Dr. Fábio (notificações do app),\n// entrega ao app (só com login) os links já liberados das páginas protegidas por código\n// e gera links temporários para ver/baixar os documentos originais.\nconst b = $('Pedido do App').first().json.body || {};\nconst acao = String(b.acao || '');\nconst uuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '';\nconst P = (v, n) => String(v ?? '').trim().slice(0, n);\nreturn $input.all().map((it) => {\n  const j = Object.assign({}, it.json);\n  if (acao === 'caso' && j.modo === 'SQL' && typeof j.sql === 'string') {\n    j.sql = j.sql.replace('SELECT direction AS dir, origem,', \"SELECT direction AS dir, payload->>'autor' AS autor, origem,\");\n    // áudio: mostra a transcrição em vez de \"[ÁUDIO]\"\n    j.sql = j.sql.replace(\"tipo, COALESCE(texto, texto_ia) AS texto, COALESCE(wa_timestamp, created_at) AS t\", \"tipo, CASE WHEN tipo = 'audio' AND NULLIF(texto_ia, '') IS NOT NULL THEN texto_ia ELSE COALESCE(texto, texto_ia) END AS texto, COALESCE(wa_timestamp, created_at) AS t\");\n    // origem do lead (canal, campanha/anúncio, página) e orientações privadas à Helena\n    j.sql = j.sql.replace('pc.conv_status, pc.conversa_id::text AS conversa_id,', \"pc.conv_status, pc.conversa_id::text AS conversa_id, (SELECT COALESCE(ca2.origem_detalhe, '{}'::jsonb) - 'gclid' - 'gbraid' - 'wbraid' - 'fbclid' - 'referer' || jsonb_build_object('tem_gclid', (ca2.origem_detalhe->>'gclid') IS NOT NULL) FROM public.casos ca2 WHERE ca2.id = pc.id) AS origem_detalhe, (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', ho.id::text, 'texto', ho.texto, 'licao', ho.permanente, 'regra', ho.regra_geral, 'ativa', ho.ativa, 'resultado', ho.resultado, 't', ho.created_at) ORDER BY ho.created_at), '[]'::jsonb) FROM public.helena_orientacoes ho WHERE ho.caso_id = pc.id) AS orientacoes,\");\n    j.sql = j.sql.replace('SELECT id::text AS id, COALESCE(nome_original, nome_arquivo) AS nome, mime_type,', 'SELECT id::text AS id, COALESCE(nome_original, nome_arquivo) AS nome, mime_type, EXISTS (SELECT 1 FROM public.documentos_arquivos da WHERE da.documento_id = documentos.id) AS tem_arquivo,');\n  }\n  if (['responder', 'devolver', 'orientar', 'assumir', 'orientacoes', 'licao', 'encaixar', 'notificacoes', 'links', 'doc_link'].includes(acao) && j.modo === 'NEGADO' && j.status === 400) {\n    let email = '';\n    try { email = String($('Conferir Sessão').first().json.email || ''); } catch (e) {}\n    if (!email) return { json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } };\n    const cfg = $('Config Final').first().json;\n    if (acao === 'doc_link') {\n      if (!uuid(b.id)) return { json: j };\n      return { json: { modo: 'SQL', params: [uuid(b.id), b.baixar ? 'true' : 'false', email], sql: \"WITH d AS (DELETE FROM public.app_doc_tickets WHERE expira_em < now() - interval '1 day' RETURNING 1),\\nt AS (INSERT INTO public.app_doc_tickets (documento_id, baixar, criado_por) SELECT $1::uuid, $2::boolean, $3 WHERE EXISTS (SELECT 1 FROM public.documentos_arquivos WHERE documento_id = $1::uuid) RETURNING token)\\nSELECT CASE WHEN EXISTS (SELECT 1 FROM t) THEN jsonb_build_object('url', 'https://emerim.app.n8n.cloud/webhook/fce-doc?k=' || (SELECT token FROM t)::text) ELSE jsonb_build_object('url', '') END AS dados;\" } };\n    }\n    // Lições da Helena (orientações que o Dr. Fábio marcou para valer em todos os atendimentos)\n    if (acao === 'orientacoes') {\n      return { json: { modo: 'SQL', params: [], sql: \"SELECT jsonb_build_object('licoes', (SELECT COALESCE(jsonb_agg(x ORDER BY x.t DESC), '[]'::jsonb) FROM (SELECT ho.id::text AS id, ho.texto, ho.regra_geral AS regra, ho.created_at AS t, ho.caso_id::text AS caso_id, COALESCE(NULLIF(cl.nome,''), ca.titulo, '') AS cliente FROM public.helena_orientacoes ho LEFT JOIN public.casos ca ON ca.id = ho.caso_id LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id WHERE ho.permanente AND ho.ativa ORDER BY ho.created_at DESC LIMIT 100) x)) AS dados;\" } };\n    }\n    if (acao === 'licao') {\n      if (!uuid(b.id)) return { json: j };\n      const op = String(b.op || '');\n      if (op === 'remover_licao') return { json: { modo: 'SQL', params: [uuid(b.id)], sql: \"WITH u AS (UPDATE public.helena_orientacoes SET permanente = false, desativada_em = now() WHERE id = $1::uuid RETURNING 1) SELECT jsonb_build_object('ok', (SELECT count(*) FROM u) > 0) AS dados;\" } };\n      if (op === 'desativar') return { json: { modo: 'SQL', params: [uuid(b.id)], sql: \"WITH u AS (UPDATE public.helena_orientacoes SET ativa = false, permanente = false, desativada_em = now() WHERE id = $1::uuid RETURNING 1) SELECT jsonb_build_object('ok', (SELECT count(*) FROM u) > 0) AS dados;\" } };\n      if (op === 'virar_licao') return { json: { modo: 'SQL', params: [uuid(b.id), String(b.regra || '').trim().slice(0, 600)], sql: \"WITH u AS (UPDATE public.helena_orientacoes SET permanente = true, ativa = true, regra_geral = COALESCE(NULLIF($2,''), regra_geral), desativada_em = NULL WHERE id = $1::uuid RETURNING 1) SELECT jsonb_build_object('ok', (SELECT count(*) FROM u) > 0) AS dados;\" } };\n      return { json: j };\n    }\n    if (acao === 'links') {\n      const c = encodeURIComponent(String(cfg.codigo_acesso_fabio || ''));\n      return { json: { modo: 'PRONTO', resposta: { ok: true, dados: {\n        proposta: cfg.url_form_proposta + '?codigo=' + c,\n        gabriel: cfg.url_gabriel + '?c=' + c,\n        marina: cfg.url_marina + '?c=' + c,\n        painel: cfg.url_painel + '?c=' + c\n      } } } };\n    }\n    if (acao === 'notificacoes') {\n      const lista = `SELECT COALESCE(jsonb_agg(x ORDER BY x.t DESC), '[]'::jsonb) FROM (\n  SELECT ca.id::text AS caso_id, COALESCE(NULLIF(cl.nome,''), NULLIF(ct.nome,''), 'Cliente') AS nome, left(CASE WHEN m.tipo = 'audio' AND NULLIF(m.texto_ia, '') IS NOT NULL THEN m.texto_ia ELSE COALESCE(m.texto, m.texto_ia, '[' || m.tipo || ']') END, 300) AS texto, COALESCE(m.wa_timestamp, m.created_at) AS t\n  FROM public.conversas cv\n  JOIN public.casos ca ON ca.id = cv.caso_id AND ca.deleted_at IS NULL\n  LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n  LEFT JOIN public.contatos ct ON ct.id = cv.contato_id\n  JOIN LATERAL (SELECT m1.* FROM public.mensagens m1 WHERE m1.conversa_id = cv.id ORDER BY COALESCE(m1.wa_timestamp, m1.created_at) DESC LIMIT 1) m ON m.direction = 'INBOUND'\n  WHERE cv.status = 'ENCAMINHADA_HUMANO'\n) x`;\n      // Com o caso aberto no app: devolve também a \"assinatura\" da conversa (quantas mensagens, a última e o status),\n      // para o app saber se chegou mensagem nova e redesenhar a conversa sozinho.\n      const caso = uuid(b.caso);\n      if (!caso) return { json: { modo: 'SQL', params: [], sql: 'SELECT (' + lista + ') AS dados;' } };\n      return { json: { modo: 'SQL', params: [caso], sql: \"SELECT jsonb_build_object('lista', (\" + lista + \"), 'conv', (SELECT jsonb_build_object('n', count(*), 't', max(z.t), 's', (SELECT c3.status FROM public.conversas c3 WHERE c3.caso_id = $1::uuid ORDER BY c3.updated_at DESC LIMIT 1)) FROM (SELECT COALESCE(wa_timestamp, created_at) AS t FROM public.mensagens WHERE caso_id = $1::uuid OR conversa_id IN (SELECT id FROM public.conversas WHERE caso_id = $1::uuid) ORDER BY 1 DESC LIMIT 400) z)) AS dados;\" } };\n    }\n    // Encaixar horário: o Dr. Fábio escolhe dia e hora; o fluxo da agenda cria a reserva/consulta e avisa o cliente.\n    if (acao === 'encaixar') {\n      if (!uuid(b.id)) return { json: j };\n      const f2 = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(String(v ?? ''))).join('&');\n      return { json: { modo: 'HTTP', url: 'https://emerim.app.n8n.cloud/webhook/fce-app-encaixe', corpo: f2({ c: cfg.codigo_acesso_fabio, caso_id: uuid(b.id), data: P(b.data, 10), hora: P(b.hora, 5), modalidade: P(b.modalidade, 20), forcar: b.forcar ? '1' : '', email }) } };\n    }\n    if (!uuid(b.id)) return { json: j };\n    const form = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(String(v ?? ''))).join('&');\n    return { json: { modo: 'HTTP', url: 'https://emerim.app.n8n.cloud/webhook/fce-app-msg', corpo: form({ c: cfg.codigo_acesso_fabio, acao: acao === 'responder' ? 'enviar' : (['orientar', 'assumir'].includes(acao) ? acao : 'devolver'), caso_id: uuid(b.id), texto: P(b.texto, 3500), email, aprender: b.aprender ? '1' : '', agir: b.agir ? '1' : '' }) } };\n  }\n  return { json: j };\n});"
+   }
+  },
+  {
+   "id": "e72820f0-3436-48c0-ae88-3b618964955e",
+   "name": "Ações de Processos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1040,
+    820
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// Processos judiciais (TJRS, TRF4, TJSP, TRF2, STJ, STF): lista, cadastro/edição, andamentos e exclusão.\nconst b = $('Pedido do App').first().json.body || {};\nconst acao = String(b.acao || '');\nconst P = (v, n) => String(v ?? '').trim().slice(0, n || 300);\nconst uuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '';\nconst TRIB = ['TJRS', 'TRF4', 'TJSP', 'TRF2', 'STJ', 'STF'];\nconst ST = ['A_AJUIZAR', 'AJUIZADO', 'EM_ANDAMENTO', 'SUSPENSO', 'SENTENCIADO', 'EM_RECURSO', 'ENCERRADO'];\nconst LIM = ['NAO_PEDIDA', 'PEDIDA', 'DEFERIDA', 'INDEFERIDA'];\nconst RES = ['PROCEDENTE', 'PARCIALMENTE_PROCEDENTE', 'IMPROCEDENTE'];\nconst pct = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return String(v ?? '').trim() === '' || !(n >= 0 && n <= 100) ? '' : String(n); };\nconst data = (v) => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v || '')) ? String(v) : '';\nconst valor = (raw) => {\n  if (raw === '' || raw == null) return '';\n  const n = typeof raw === 'number' ? raw : (String(raw).includes(',') ? Number(String(raw).replace(/[^\\d,.-]/g, '').replace(/\\./g, '').replace(',', '.')) : Number(String(raw).replace(/[^\\d.-]/g, '')));\n  return n >= 0 ? String(Math.round(n * 100) / 100) : '';\n};\nconst cnj = (v) => {\n  const d = String(v || '').replace(/\\D/g, '');\n  if (d.length === 20) return d.slice(0, 7) + '-' + d.slice(7, 9) + '.' + d.slice(9, 13) + '.' + d.slice(13, 14) + '.' + d.slice(14, 16) + '.' + d.slice(16);\n  return P(v, 40);\n};\nreturn $input.all().map((it) => {\n  const j = Object.assign({}, it.json);\n  if (!acao.startsWith('processo') || !(j.modo === 'NEGADO' && j.status === 400)) return { json: j };\n  let email = '';\n  try { email = String($('Conferir Sessão').first().json.email || ''); } catch (e) {}\n  if (!email) return { json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } };\n  if (acao === 'processos') {\n    return { json: { modo: 'SQL', params: [], sql: `SELECT jsonb_build_object(\n  'hoje', to_char((now() AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD'),\n  'itens', (SELECT COALESCE(jsonb_agg(x ORDER BY x.ordem, x.proxima_data NULLS LAST, x.updated_at DESC), '[]'::jsonb) FROM (\n    SELECT p.id::text AS id, p.tribunal, p.status, p.numero, p.caso_id::text AS caso_id, p.cliente, p.parte_contraria, p.polo, p.classe, p.orgao,\n      p.valor_causa, p.data_ajuizamento, p.meta_ajuizamento, p.proxima_data, p.proxima_acao, p.link, p.obs, p.created_at, p.updated_at,\n      p.liminar, p.liminar_data, p.resultado, p.resultado_tipo, p.resultado_data, p.transito_julgado, p.transito_data, p.perc_liminar, p.perc_exito, p.base_exito, p.valor_proveito,\n      (SELECT jsonb_build_object('percentual_liminar', pr.percentual_liminar, 'percentual_exito', pr.percentual_exito, 'base_exito', pr.base_exito, 'status', pr.status) FROM public.propostas pr\n         WHERE pr.caso_id = p.caso_id AND pr.status <> 'CANCELADA' ORDER BY (pr.status IN ('ASSINADO','COBRANCA_ENVIADA','ASSINADO_CLIENTE')) DESC, pr.created_at DESC LIMIT 1) AS contrato,\n      CASE p.status WHEN 'A_AJUIZAR' THEN 1 WHEN 'ENCERRADO' THEN 3 ELSE 2 END AS ordem,\n      EXISTS (SELECT 1 FROM public.conversas cv JOIN public.contatos ct ON ct.id = cv.contato_id WHERE cv.caso_id = p.caso_id AND COALESCE(ct.wa_phone, '') <> '') AS tem_whatsapp,\n      (SELECT COALESCE(jsonb_agg(a ORDER BY a.data DESC, a.created_at DESC), '[]'::jsonb) FROM (\n         SELECT id::text AS id, data, texto, autor, created_at FROM public.processos_andamentos WHERE processo_id = p.id ORDER BY data DESC, created_at DESC LIMIT 30) a) AS andamentos\n    FROM public.processos p WHERE p.ativo) x),\n  'exito', (SELECT COALESCE(jsonb_agg(e ORDER BY e.status = 'PENDENTE' DESC, e.created_at DESC), '[]'::jsonb) FROM (\n    SELECT h.id::text AS id, h.processo_id::text AS processo_id, h.gatilho, h.percentual, h.base_valor, h.base_texto, h.valor_estimado, h.data_evento, h.status, h.obs, h.avisado_em, h.decidido_em, h.created_at,\n      p.cliente, p.tribunal, p.numero\n    FROM public.honorarios_exito h JOIN public.processos p ON p.id = h.processo_id AND p.ativo\n    WHERE h.status = 'PENDENTE' OR h.decidido_em > now() - interval '90 days') e),\n  'comunicados', (SELECT COALESCE(jsonb_agg(k ORDER BY k.status IN ('REDIGINDO','RASCUNHO','FALHOU') DESC, k.created_at DESC), '[]'::jsonb) FROM (\n    SELECT pc.id::text AS id, pc.processo_id::text AS processo_id, pc.origem, pc.referencia, pc.status, pc.texto, pc.canal, pc.erro, pc.created_at, pc.enviado_em,\n      CASE WHEN pc.origem = 'ANDAMENTO' THEN pc.referencia END AS andamento_id, p.cliente, p.tribunal, p.numero\n    FROM public.processos_comunicados pc JOIN public.processos p ON p.id = pc.processo_id AND p.ativo\n    WHERE pc.status IN ('REDIGINDO','RASCUNHO','FALHOU') OR pc.created_at > now() - interval '120 days') k),\n  'casos', (SELECT COALESCE(jsonb_agg(c ORDER BY c.nome), '[]'::jsonb) FROM (\n    SELECT ca.id::text AS id, COALESCE(NULLIF(cl.nome,''), NULLIF(ca.titulo,''), 'Sem nome') AS nome, ca.etapa\n    FROM public.casos ca LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n    WHERE ca.deleted_at IS NULL AND ca.etapa NOT IN ('ENCERRADO_SEM_CONTRATO','FORA_DO_PERFIL')\n    ORDER BY ca.updated_at DESC LIMIT 300) c)\n) AS dados;` } };\n  }\n  if (acao === 'processo_salvar') {\n    const cliente = P(b.cliente, 160);\n    if (!TRIB.includes(b.tribunal)) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Escolha o tribunal.' } } };\n    if (cliente.length < 2) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Informe o cliente.' } } };\n    const params = [uuid(b.id), b.tribunal, ST.includes(b.status) ? b.status : 'A_AJUIZAR', cnj(b.numero), uuid(b.caso_id), cliente, P(b.parte_contraria, 200),\n      ['ATIVO', 'PASSIVO'].includes(b.polo) ? b.polo : '', P(b.classe, 160), P(b.orgao, 200), valor(b.valor_causa), data(b.data_ajuizamento), data(b.meta_ajuizamento),\n      data(b.proxima_data), P(b.proxima_acao, 300), /^https?:\\/\\//i.test(P(b.link, 500)) ? P(b.link, 500) : '', P(b.obs, 2000), email,\n      LIM.includes(b.liminar) ? b.liminar : 'NAO_PEDIDA', data(b.liminar_data), RES.includes(b.resultado) ? b.resultado : '', ['SENTENCA', 'ACORDAO'].includes(b.resultado_tipo) ? b.resultado_tipo : '', data(b.resultado_data),\n      b.transito_julgado === true || b.transito_julgado === 'true' ? 'true' : 'false', data(b.transito_data), pct(b.perc_liminar), pct(b.perc_exito), P(b.base_exito, 600), valor(b.valor_proveito)];\n    return { json: { modo: 'SQL', params, sql: `WITH up AS (\n  UPDATE public.processos SET tribunal = $2, status = $3, numero = NULLIF($4,''), caso_id = NULLIF($5,'')::uuid, cliente = $6, parte_contraria = NULLIF($7,''),\n    polo = NULLIF($8,''), classe = NULLIF($9,''), orgao = NULLIF($10,''), valor_causa = NULLIF($11,'')::numeric, data_ajuizamento = NULLIF($12,'')::date,\n    meta_ajuizamento = NULLIF($13,'')::date, proxima_data = NULLIF($14,'')::date, proxima_acao = NULLIF($15,''), link = NULLIF($16,''), obs = NULLIF($17,''),\n    liminar = $19, liminar_data = NULLIF($20,'')::date, resultado = NULLIF($21,''), resultado_tipo = NULLIF($22,''), resultado_data = NULLIF($23,'')::date,\n    transito_julgado = $24::boolean, transito_data = NULLIF($25,'')::date, perc_liminar = NULLIF($26,'')::numeric, perc_exito = NULLIF($27,'')::numeric,\n    base_exito = NULLIF($28,''), valor_proveito = NULLIF($29,'')::numeric, updated_at = now()\n  WHERE NULLIF($1,'') IS NOT NULL AND id = NULLIF($1,'')::uuid AND ativo RETURNING id\n), ins AS (\n  INSERT INTO public.processos (tribunal, status, numero, caso_id, cliente, parte_contraria, polo, classe, orgao, valor_causa, data_ajuizamento, meta_ajuizamento, proxima_data, proxima_acao, link, obs, criado_por,\n    liminar, liminar_data, resultado, resultado_tipo, resultado_data, transito_julgado, transito_data, perc_liminar, perc_exito, base_exito, valor_proveito)\n  SELECT $2, $3, NULLIF($4,''), NULLIF($5,'')::uuid, $6, NULLIF($7,''), NULLIF($8,''), NULLIF($9,''), NULLIF($10,''), NULLIF($11,'')::numeric, NULLIF($12,'')::date,\n    NULLIF($13,'')::date, NULLIF($14,'')::date, NULLIF($15,''), NULLIF($16,''), NULLIF($17,''), $18,\n    $19, NULLIF($20,'')::date, NULLIF($21,''), NULLIF($22,''), NULLIF($23,'')::date, $24::boolean, NULLIF($25,'')::date, NULLIF($26,'')::numeric, NULLIF($27,'')::numeric, NULLIF($28,''), NULLIF($29,'')::numeric\n  WHERE NULLIF($1,'') IS NULL RETURNING id\n), alvo AS (SELECT id FROM up UNION ALL SELECT id FROM ins),\nk AS (SELECT pr.percentual_liminar, pr.percentual_exito, pr.base_exito FROM public.propostas pr\n  WHERE NULLIF($5,'') IS NOT NULL AND pr.caso_id = NULLIF($5,'')::uuid AND pr.status <> 'CANCELADA'\n  ORDER BY (pr.status IN ('ASSINADO','COBRANCA_ENVIADA','ASSINADO_CLIENTE')) DESC, pr.created_at DESC LIMIT 1),\ng AS (\n  SELECT 'LIMINAR' AS gatilho, COALESCE(NULLIF($26,'')::numeric, (SELECT percentual_liminar FROM k)) AS perc, NULLIF($20,'')::date AS dt WHERE $19 = 'DEFERIDA' AND COALESCE(NULLIF($8,''), 'ATIVO') <> 'PASSIVO'\n  UNION ALL\n  SELECT 'EXITO', COALESCE(NULLIF($27,'')::numeric, (SELECT percentual_exito FROM k)), COALESCE(NULLIF($25,'')::date, NULLIF($23,'')::date)\n  WHERE (CASE WHEN NULLIF($8,'') = 'PASSIVO' THEN $21 = 'IMPROCEDENTE' ELSE $21 IN ('PROCEDENTE','PARCIALMENTE_PROCEDENTE') END) AND $24::boolean\n), hx AS (\n  INSERT INTO public.honorarios_exito (processo_id, caso_id, gatilho, percentual, base_valor, base_texto, valor_estimado, data_evento)\n  SELECT a.id, NULLIF($5,'')::uuid, g.gatilho, g.perc, COALESCE(NULLIF($29,'')::numeric, NULLIF($11,'')::numeric),\n    COALESCE(NULLIF($28,''), (SELECT base_exito FROM k)),\n    CASE WHEN g.perc IS NOT NULL AND COALESCE(NULLIF($29,'')::numeric, NULLIF($11,'')::numeric) IS NOT NULL\n      THEN round(COALESCE(NULLIF($29,'')::numeric, NULLIF($11,'')::numeric) * g.perc / 100, 2) END,\n    COALESCE(g.dt, (now() AT TIME ZONE 'America/Sao_Paulo')::date)\n  FROM alvo a CROSS JOIN g WHERE COALESCE(g.perc, -1) <> 0\n  ON CONFLICT (processo_id, gatilho) DO NOTHING\n  RETURNING gatilho\n)\nSELECT jsonb_build_object('ok', true, 'id', (SELECT id FROM alvo LIMIT 1)::text, 'otavio', (SELECT COALESCE(jsonb_agg(gatilho), '[]'::jsonb) FROM hx)) AS dados;` } };\n  }\n  if (acao === 'processo_andamento') {\n    const texto = P(b.texto, 3000);\n    if (!uuid(b.id) || texto.length < 2) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Escreva o andamento.' } } };\n    return { json: { modo: 'SQL', params: [uuid(b.id), data(b.data), texto, email], sql: `WITH a AS (\n  INSERT INTO public.processos_andamentos (processo_id, data, texto, autor)\n  SELECT $1::uuid, COALESCE(NULLIF($2,'')::date, (now() AT TIME ZONE 'America/Sao_Paulo')::date), $3, $4 WHERE EXISTS (SELECT 1 FROM public.processos WHERE id = $1::uuid AND ativo) RETURNING id\n), u AS (UPDATE public.processos SET updated_at = now() WHERE id = $1::uuid AND EXISTS (SELECT 1 FROM a) RETURNING id)\nSELECT jsonb_build_object('ok', EXISTS (SELECT 1 FROM a)) AS dados;` } };\n  }\n  if (acao === 'processo_andamento_excluir' && uuid(b.id)) {\n    return { json: { modo: 'SQL', params: [uuid(b.id)], sql: \"DELETE FROM public.processos_andamentos WHERE id = $1::uuid RETURNING jsonb_build_object('ok', true) AS dados;\" } };\n  }\n  if (acao === 'processo_exito' && uuid(b.id) && ['COBRADO', 'DISPENSADO', 'PENDENTE'].includes(b.status)) {\n    return { json: { modo: 'SQL', params: [uuid(b.id), b.status, P(b.obs, 600), email], sql: \"UPDATE public.honorarios_exito SET status = $2, obs = COALESCE(NULLIF($3,''), obs), decidido_em = CASE WHEN $2 = 'PENDENTE' THEN NULL ELSE now() END, decidido_por = $4, updated_at = now() WHERE id = $1::uuid RETURNING jsonb_build_object('ok', true) AS dados;\" } };\n  }\n  if (acao === 'processo_comunicar' && uuid(b.processo_id)) {\n    const andamento = uuid(b.andamento_id), texto = P(b.texto, 2000);\n    if (!andamento && texto.length < 5) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Escreva o recado para o cliente.' } } };\n    return { json: { modo: 'SQL', params: [uuid(b.processo_id), andamento, texto, email], sql: `WITH alvo AS (\n  SELECT p.id, p.caso_id, CASE WHEN $2 <> '' THEN 'ANDAMENTO' ELSE 'MANUAL' END AS origem,\n    CASE WHEN $2 <> '' THEN $2 ELSE gen_random_uuid()::text END AS referencia,\n    CASE WHEN $2 <> '' THEN (SELECT to_char(a.data, 'DD/MM/YYYY') || ': ' || a.texto FROM public.processos_andamentos a WHERE a.id = $2::uuid AND a.processo_id = p.id) ELSE $3 END AS base\n  FROM public.processos p WHERE p.id = $1::uuid AND p.ativo AND p.caso_id IS NOT NULL\n), ins AS (\n  INSERT INTO public.processos_comunicados AS t (processo_id, caso_id, origem, referencia, base, criado_por)\n  SELECT id, caso_id, origem, referencia, base, $4 FROM alvo WHERE base IS NOT NULL\n  ON CONFLICT (processo_id, origem, referencia) DO UPDATE SET status = 'REDIGINDO', base = EXCLUDED.base, tentativas = 0, erro = NULL, updated_at = now()\n    WHERE t.status <> 'ENVIADO'\n  RETURNING id\n)\nSELECT CASE WHEN EXISTS (SELECT 1 FROM ins) THEN jsonb_build_object('ok', true, 'id', (SELECT id FROM ins)::text)\n  WHEN NOT EXISTS (SELECT 1 FROM alvo) THEN jsonb_build_object('ok', false, 'erro', 'Vincule este processo a um caso do app (com WhatsApp do cliente) para poder avisá-lo.')\n  ELSE jsonb_build_object('ok', false, 'erro', 'Este andamento já foi comunicado ao cliente.') END AS dados;` } };\n  }\n  if (['processo_redigir', 'processo_enviar'].includes(acao) && uuid(b.id)) {\n    const cfg = $('Config Final').first().json;\n    const form = (o) => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(String(v ?? ''))).join('&');\n    return { json: { modo: 'HTTP', url: 'https://emerim.app.n8n.cloud/webhook/fce-processo-cliente', corpo: form({ c: cfg.codigo_acesso_fabio, acao: acao === 'processo_redigir' ? 'redigir' : 'enviar', id: uuid(b.id), texto: acao === 'processo_enviar' ? P(b.texto, 3000) : '' }) } };\n  }\n  if (acao === 'processo_descartar' && uuid(b.id)) {\n    return { json: { modo: 'SQL', params: [uuid(b.id), email], sql: \"UPDATE public.processos_comunicados SET status = 'DESCARTADO', decidido_por = $2, updated_at = now() WHERE id = $1::uuid AND status <> 'ENVIADO' RETURNING jsonb_build_object('ok', true) AS dados;\" } };\n  }\n  if (acao === 'processo_excluir' && uuid(b.id)) {\n    return { json: { modo: 'SQL', params: [uuid(b.id)], sql: \"UPDATE public.processos SET ativo = false, updated_at = now() WHERE id = $1::uuid RETURNING jsonb_build_object('ok', true) AS dados;\" } };\n  }\n  return { json: j };\n});\n"
+   }
+  },
+  {
+   "id": "94c54bef-854b-4cff-a4d9-9113d274ff8b",
+   "name": "Ações de Casos e Documentos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1040,
+    1000
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// Casos e documentos: processos dentro do caso, documentos para assinar pelo gov.br e compromissos do calendário.\nconst b = $('Pedido do App').first().json.body || {};\nconst acao = String(b.acao || '');\nconst P = (v, n) => String(v ?? '').trim().slice(0, n || 300);\nconst uuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '';\nconst data = (v) => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v || '')) ? String(v) : '';\nconst COMP = \"  'compromissos', (SELECT COALESCE(jsonb_agg(k ORDER BY k.data, k.hora NULLS FIRST), '[]'::jsonb) FROM (\\n    SELECT c.id::text AS id, c.processo_id::text AS processo_id, c.tipo, c.data, to_char(c.hora, 'HH24:MI') AS hora, c.titulo, c.local, c.obs, c.concluido, c.etapa, c.etapa_em, p.cliente, p.tribunal, p.numero, p.orgao, p.classe, p.parte_contraria\\n    FROM public.processos_compromissos c JOIN public.processos p ON p.id = c.processo_id AND p.ativo\\n    WHERE c.data BETWEEN current_date - 60 AND current_date + 400 OR (NOT c.concluido AND c.data < current_date)) k),\\n\";\nreturn $input.all().map((it) => {\n  const j = Object.assign({}, it.json);\n  if (acao === 'processos' && j.modo === 'SQL' && typeof j.sql === 'string' && !j.sql.includes(\"'compromissos'\")) {\n    j.sql = j.sql.replace(\"  'casos', (SELECT COALESCE(jsonb_agg(c ORDER BY c.nome)\", COMP + \"  'casos', (SELECT COALESCE(jsonb_agg(c ORDER BY c.nome)\");\n    return { json: j };\n  }\n  if (!acao.startsWith('processo') || !(j.modo === 'NEGADO' && j.status === 400)) return { json: j };\n  let email = '';\n  try { email = String($('Conferir Sessão').first().json.email || ''); } catch (e) {}\n  if (!email) return { json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } };\n  if (acao === 'processos_do_caso' && uuid(b.caso_id)) {\n    return { json: { modo: 'SQL', params: [uuid(b.caso_id)], sql: `SELECT jsonb_build_object(\n  'hoje', to_char((now() AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD'),\n  'processos', (SELECT COALESCE(jsonb_agg(x ORDER BY x.created_at DESC), '[]'::jsonb) FROM (\n    SELECT p.id::text AS id, p.tribunal, p.status, p.numero, p.classe, p.orgao, p.parte_contraria, p.liminar, p.resultado, p.transito_julgado, p.proxima_data, p.proxima_acao, p.meta_ajuizamento, p.created_at,\n      (SELECT COALESCE(jsonb_agg(a ORDER BY a.data DESC, a.created_at DESC), '[]'::jsonb) FROM (SELECT id::text AS id, data, texto, created_at FROM public.processos_andamentos WHERE processo_id = p.id ORDER BY data DESC, created_at DESC LIMIT 8) a) AS andamentos,\n      (SELECT COALESCE(jsonb_agg(c ORDER BY c.data, c.hora), '[]'::jsonb) FROM (SELECT id::text AS id, tipo, data, to_char(hora, 'HH24:MI') AS hora, titulo, local, concluido FROM public.processos_compromissos WHERE processo_id = p.id AND data >= current_date - 7 ORDER BY data, hora LIMIT 10) c) AS compromissos\n    FROM public.processos p WHERE p.caso_id = $1::uuid AND p.ativo) x),\n  'assinaturas', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', d.id::text, 'tipo', d.tipo, 'status', d.status, 'erro', d.erro, 'enviado_em', d.enviado_em, 'assinado_em', d.assinado_em, 'convite_em', d.convite_em,\n      'sem_assinatura_em', d.sem_assinatura_em, 'assinatura_govbr', d.assinatura_govbr, 'gerado_id', d.documento_gerado_id::text, 'assinado_id', d.documento_assinado_id::text) ORDER BY d.tipo DESC), '[]'::jsonb)\n    FROM public.documentos_assinatura d WHERE d.caso_id = $1::uuid AND d.status <> 'CANCELADO'),\n  'tem_dados_contrato', EXISTS (SELECT 1 FROM public.propostas pr WHERE pr.caso_id = $1::uuid AND pr.status <> 'CANCELADA' AND pr.dados_cliente IS NOT NULL)\n) AS dados;` } };\n  }\n  if (acao === 'processo_doc_pedir' && uuid(b.caso_id) && ['PROCURACAO', 'HIPOSSUFICIENCIA'].includes(b.tipo)) {\n    return { json: { modo: 'SQL', params: [uuid(b.caso_id), b.tipo, b.reenviar ? 'true' : 'false', email], sql: `WITH up AS (\n  UPDATE public.documentos_assinatura SET status = 'GERAR', documento_gerado_id = NULL, convite_em = NULL, enviado_em = NULL, lembrete_em = NULL, aviso_fabio_em = NULL, erro = NULL, updated_at = now()\n  WHERE caso_id = $1::uuid AND tipo = $2 AND status NOT IN ('CANCELADO', 'ASSINADO') AND $3 = 'true' RETURNING id\n), ins AS (\n  INSERT INTO public.documentos_assinatura (caso_id, tipo, criado_por)\n  SELECT $1::uuid, $2, $4 WHERE NOT EXISTS (SELECT 1 FROM public.documentos_assinatura WHERE caso_id = $1::uuid AND tipo = $2 AND status <> 'CANCELADO') RETURNING id\n)\nSELECT CASE WHEN EXISTS (SELECT 1 FROM up) OR EXISTS (SELECT 1 FROM ins) THEN jsonb_build_object('ok', true)\n  ELSE jsonb_build_object('ok', false, 'erro', CASE WHEN EXISTS (SELECT 1 FROM public.documentos_assinatura WHERE caso_id = $1::uuid AND tipo = $2 AND status = 'ASSINADO') THEN 'Este documento já foi assinado pelo cliente.' ELSE 'Este documento já está em andamento para o caso.' END) END AS dados;` } };\n  }\n  if (acao === 'processo_doc_cancelar' && uuid(b.id)) {\n    return { json: { modo: 'SQL', params: [uuid(b.id)], sql: \"UPDATE public.documentos_assinatura SET status = 'CANCELADO', updated_at = now() WHERE id = $1::uuid AND status <> 'ASSINADO' RETURNING jsonb_build_object('ok', true) AS dados;\" } };\n  }\n  if (acao === 'processo_doc_processar') {\n    return { json: { modo: 'HTTP', url: 'https://emerim.app.n8n.cloud/webhook/fce-docs-govbr', corpo: 'agora=1' } };\n  }\n  if (acao === 'processo_compromisso_salvar') {\n    const TIPOS = ['AUDIENCIA', 'PERICIA', 'PRAZO', 'JULGAMENTO', 'DILIGENCIA', 'REUNIAO', 'OUTRO'];\n    const titulo = P(b.titulo, 200);\n    if (!data(b.data) || titulo.length < 2 || (!uuid(b.id) && !uuid(b.processo_id))) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Informe a data e a descrição do compromisso.' } } };\n    const hora = /^\\d{2}:\\d{2}$/.test(String(b.hora || '')) ? String(b.hora) : '';\n    return { json: { modo: 'SQL', params: [uuid(b.id), uuid(b.processo_id), TIPOS.includes(b.tipo) ? b.tipo : 'OUTRO', data(b.data), hora, titulo, P(b.local, 300), P(b.obs, 1000), b.concluido === true || b.concluido === 'true' ? 'true' : 'false', email], sql: `WITH up AS (\n  UPDATE public.processos_compromissos SET tipo = $3, data = $4::date, hora = NULLIF($5, '')::time, titulo = $6, local = NULLIF($7, ''), obs = NULLIF($8, ''), concluido = $9::boolean,\n    etapa = CASE WHEN $9::boolean THEN 'PROTOCOLADO' WHEN etapa = 'PROTOCOLADO' THEN 'PRONTO' ELSE etapa END,\n    etapa_em = CASE WHEN concluido IS DISTINCT FROM $9::boolean THEN now() ELSE etapa_em END, updated_at = now()\n  WHERE NULLIF($1, '') IS NOT NULL AND id = NULLIF($1, '')::uuid RETURNING id\n), ins AS (\n  INSERT INTO public.processos_compromissos (processo_id, tipo, data, hora, titulo, local, obs, concluido, criado_por)\n  SELECT $2::uuid, $3, $4::date, NULLIF($5, '')::time, $6, NULLIF($7, ''), NULLIF($8, ''), $9::boolean, $10\n  WHERE NULLIF($1, '') IS NULL AND EXISTS (SELECT 1 FROM public.processos WHERE id = NULLIF($2, '')::uuid AND ativo) RETURNING id\n)\nSELECT jsonb_build_object('ok', true, 'id', COALESCE((SELECT id FROM up), (SELECT id FROM ins))::text) AS dados;` } };\n  }\n  if (acao === 'processo_prazo_etapa' && uuid(b.id) && ['A_FAZER', 'ELABORANDO', 'REVISAO', 'PRONTO', 'PROTOCOLADO'].includes(b.etapa)) {\n    return { json: { modo: 'SQL', params: [uuid(b.id), b.etapa], sql: \"UPDATE public.processos_compromissos SET etapa = $2, etapa_em = now(), concluido = ($2 = 'PROTOCOLADO'), updated_at = now() WHERE id = $1::uuid RETURNING jsonb_build_object('ok', true, 'etapa', etapa) AS dados;\" } };\n  }\n  if (acao === 'processo_compromisso_excluir' && uuid(b.id)) {\n    return { json: { modo: 'SQL', params: [uuid(b.id)], sql: \"DELETE FROM public.processos_compromissos WHERE id = $1::uuid RETURNING jsonb_build_object('ok', true) AS dados;\" } };\n  }\n  return { json: j };\n});\n"
+   }
+  },
+  {
+   "id": "36722b08-e738-4391-90b4-de0d392e8d03",
+   "name": "Ações do Diagnóstico",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1260,
+    1000
+   ],
+   "parameters": {
+    "jsCode": "// Diagnóstico da consulta: lista, abre (com o que a Helena já levantou), salva e exclui o roteiro de diagnóstico.\nconst b = $('Pedido do App').first().json.body || {};\nconst acao = String(b.acao || '');\nconst uuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '';\nconst P = (v, n) => String(v ?? '').trim().slice(0, n || 300);\nconst num = (v) => { const n = Number(v); return isFinite(n) ? String(n) : ''; };\nconst CASO = `(SELECT jsonb_build_object('id', ca.id::text, 'nome', COALESCE(NULLIF(cl.nome,''), NULLIF(ct.nome,''), 'Sem nome'), 'perfil', ca.perfil, 'etapa', ca.etapa, 'urgencia', ca.urgencia,\n    'resumo', ca.resumo, 'telefone', ct.wa_phone, 'resumo_fatos', fc.resumo_fatos, 'helena', COALESCE(fc.dados_adicionais->'helena', '{}'::jsonb))\n  FROM public.casos ca\n  LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n  LEFT JOIN LATERAL (SELECT c2.* FROM public.conversas c2 WHERE c2.caso_id = ca.id ORDER BY c2.updated_at DESC LIMIT 1) cv ON true\n  LEFT JOIN public.contatos ct ON ct.id = cv.contato_id\n  LEFT JOIN public.fatos_caso fc ON fc.caso_id = ca.id\n  WHERE ca.id = __ID__ AND ca.deleted_at IS NULL)`;\nreturn $input.all().map((it) => {\n  const j = Object.assign({}, it.json);\n  if (!acao.startsWith('diag_')) return { json: j };\n  let email = '';\n  try { email = String($('Conferir Sessão').first().json.email || ''); } catch (e) {}\n  if (!email) return { json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } };\n  if (acao === 'diag_lista') {\n    return { json: { modo: 'SQL', params: [], sql: `SELECT jsonb_build_object(\n  'diagnosticos', (SELECT COALESCE(jsonb_agg(x ORDER BY x.updated_at DESC), '[]'::jsonb) FROM (\n    SELECT d.id::text AS id, d.caso_id::text AS caso_id, d.nome, d.area, d.total_em_jogo, d.honorario, d.status, d.updated_at\n    FROM public.diagnosticos d WHERE d.deleted_at IS NULL ORDER BY d.updated_at DESC LIMIT 60) x),\n  'casos', (SELECT COALESCE(jsonb_agg(x ORDER BY x.updated_at DESC), '[]'::jsonb) FROM (\n    SELECT ca.id::text AS id, COALESCE(NULLIF(cl.nome,''), NULLIF(ct.nome,''), 'Sem nome') AS nome, ca.etapa, ca.perfil, ca.updated_at\n    FROM public.casos ca\n    LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n    LEFT JOIN LATERAL (SELECT c2.* FROM public.conversas c2 WHERE c2.caso_id = ca.id ORDER BY c2.updated_at DESC LIMIT 1) cv ON true\n    LEFT JOIN public.contatos ct ON ct.id = cv.contato_id\n    WHERE ca.deleted_at IS NULL AND ca.etapa NOT IN ('ENCERRADO','ENCERRADO_SEM_CONTRATO','FORA_DO_PERFIL')\n    ORDER BY ca.updated_at DESC LIMIT 60) x)\n) AS dados;` } };\n  }\n  if (acao === 'diag_abrir') {\n    const id = uuid(b.id), caso = uuid(b.caso_id);\n    if (!id && !caso) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Informe o diagnóstico ou o caso.' } } };\n    return { json: { modo: 'SQL', params: [id, caso], sql: `WITH d AS (\n  SELECT * FROM public.diagnosticos\n  WHERE deleted_at IS NULL AND ((NULLIF($1,'') IS NOT NULL AND id = NULLIF($1,'')::uuid) OR (NULLIF($1,'') IS NULL AND caso_id = NULLIF($2,'')::uuid))\n  ORDER BY updated_at DESC LIMIT 1\n)\nSELECT jsonb_build_object(\n  'diag', (SELECT jsonb_build_object('id', d.id::text, 'caso_id', d.caso_id::text, 'nome', d.nome, 'area', d.area, 'respostas', d.respostas, 'transcricao', d.transcricao, 'ia', d.ia, 'status', d.status, 'updated_at', d.updated_at) FROM d),\n  'caso', ${CASO.replace('__ID__', \"COALESCE((SELECT caso_id FROM d), NULLIF($2,'')::uuid)\")}\n) AS dados;` } };\n  }\n  if (acao === 'diag_salvar') {\n    const r = (b.respostas && typeof b.respostas === 'object') ? JSON.stringify(b.respostas).slice(0, 60000) : '{}';\n    const ia = (b.ia && typeof b.ia === 'object') ? JSON.stringify(b.ia).slice(0, 60000) : '{}';\n    const status = ['RASCUNHO', 'CONCLUIDO'].includes(b.status) ? b.status : 'RASCUNHO';\n    return { json: { modo: 'SQL', params: [uuid(b.id), uuid(b.caso_id), P(b.nome, 200), P(b.area, 30), r, P(b.transcricao, 50000), ia, num(b.total_em_jogo), num(b.honorario), status, email], sql: `WITH up AS (\n  UPDATE public.diagnosticos SET caso_id = COALESCE(NULLIF($2,'')::uuid, caso_id), nome = NULLIF($3,''), area = NULLIF($4,''), respostas = $5::jsonb, transcricao = NULLIF($6,''), ia = $7::jsonb,\n    total_em_jogo = NULLIF($8,'')::numeric, honorario = NULLIF($9,'')::numeric, status = $10, updated_at = now()\n  WHERE NULLIF($1,'') IS NOT NULL AND id = NULLIF($1,'')::uuid AND deleted_at IS NULL RETURNING id\n), ins AS (\n  INSERT INTO public.diagnosticos (caso_id, nome, area, respostas, transcricao, ia, total_em_jogo, honorario, status, criado_por)\n  SELECT NULLIF($2,'')::uuid, NULLIF($3,''), NULLIF($4,''), $5::jsonb, NULLIF($6,''), $7::jsonb, NULLIF($8,'')::numeric, NULLIF($9,'')::numeric, $10, $11\n  WHERE NULLIF($1,'') IS NULL RETURNING id\n)\nSELECT jsonb_build_object('ok', true, 'id', COALESCE((SELECT id FROM up), (SELECT id FROM ins))::text, 'salvo_em', to_char(now() AT TIME ZONE 'America/Sao_Paulo', 'HH24:MI')) AS dados;` } };\n  }\n  if (acao === 'diag_excluir' && uuid(b.id)) {\n    return { json: { modo: 'SQL', params: [uuid(b.id)], sql: \"UPDATE public.diagnosticos SET deleted_at = now() WHERE id = $1::uuid RETURNING jsonb_build_object('ok', true) AS dados;\" } };\n  }\n  return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'pedido invalido' } } };\n});\n",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "b915de0b-06f0-466b-a41e-672bf918b1d4",
+   "name": "Ações do Painel",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1480,
+    1000
+   ],
+   "parameters": {
+    "jsCode": "// Painel do dia (fases WhatsApp / Em análise / Clientes com subcategorias), indicadores do escritório, metas e situação manual do caso (12/11/2026).\nconst b = $('Pedido do App').first().json.body || {};\nconst acao = String(b.acao || '');\nconst ACOES = ['fases', 'indicadores', 'metas_salvar', 'situacao'];\nconst SUBS = ['wa_helena','wa_humano','wa_pagamento','wa_documentos','wa_sem_resposta','an_agendado','an_documentos','an_segunda','an_proposta','an_assinatura','an_preparo','cl_documentos','cl_execucao','cl_protocolado','cl_liminar'];\nconst uuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '';\nconst dia = (v) => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v || '')) ? String(v) : '';\nconst FASES_SQL = `WITH base AS (\n  SELECT ca.id, ca.etapa, ca.perfil, ca.urgencia, ca.origem_canal, ca.created_at, ca.situacao_manual, ca.proxima_data_critica,\n    COALESCE(NULLIF(cl.nome,''), NULLIF(ct.nome,''), 'Sem nome') AS nome,\n    cv.id AS conversa_id, cv.status AS conv_status,\n    COALESCE(fc.dados_adicionais->'helena'->>'cidade_uf', '') AS cidade,\n    COALESCE(NULLIF(fc.dados_adicionais->'helena'->>'veiculo', ''), '') AS veiculo,\n    (SELECT max(m.created_at) FROM public.mensagens m WHERE m.conversa_id = cv.id AND m.direction = 'INBOUND') AS ult_in,\n    (SELECT max(m.created_at) FROM public.mensagens m WHERE m.conversa_id = cv.id AND m.direction = 'OUTBOUND') AS ult_out,\n    (SELECT jsonb_build_object('t', left(COALESCE(NULLIF(m.texto_ia,''), m.texto), 160), 'd', m.direction, 'em', m.created_at)\n       FROM public.mensagens m WHERE m.conversa_id = cv.id AND COALESCE(NULLIF(m.texto_ia,''), m.texto, '') <> '' ORDER BY m.created_at DESC LIMIT 1) AS ult_msg,\n    EXISTS (SELECT 1 FROM public.cobrancas co WHERE co.caso_id = ca.id AND co.tipo = 'CONSULTA' AND co.status = 'PAGA') AS paga,\n    EXISTS (SELECT 1 FROM public.cobrancas co WHERE co.caso_id = ca.id AND co.tipo = 'CONSULTA' AND co.status IN ('CRIADA','ENVIADA')) AS cobranca_aberta,\n    EXISTS (SELECT 1 FROM public.agendamentos a WHERE a.caso_id = ca.id AND a.status = 'RESERVADO' AND a.inicio > now()) AS reservado,\n    (SELECT min(a.inicio) FROM public.agendamentos a WHERE a.caso_id = ca.id AND a.status IN ('CONFIRMADO','RESERVADO') AND a.inicio > now()) AS prox_consulta,\n    EXISTS (SELECT 1 FROM public.agendamentos a WHERE a.caso_id = ca.id AND a.status = 'REALIZADO') AS realizada,\n    (SELECT p.status FROM public.propostas p WHERE p.caso_id = ca.id AND p.status NOT IN ('CANCELADA','FALHOU') ORDER BY p.created_at DESC LIMIT 1) AS prop_status,\n    EXISTS (SELECT 1 FROM public.pendencias_documentais pd WHERE pd.caso_id = ca.id AND pd.recebido_em IS NULL AND pd.dispensado_em IS NULL AND COALESCE(pd.status,'PENDENTE') NOT IN ('RECEBIDO','DISPENSADO','CANCELADO')) AS pend_docs,\n    EXISTS (SELECT 1 FROM public.documentos_assinatura d WHERE d.caso_id = ca.id AND d.status NOT IN ('ASSINADO','CANCELADO')) AS docs_ass,\n    (SELECT jsonb_build_object('status', pr.status, 'liminar', pr.liminar, 'numero', pr.numero) FROM public.processos pr WHERE pr.caso_id = ca.id AND pr.ativo ORDER BY pr.created_at DESC LIMIT 1) AS proc\n  FROM public.casos ca\n  LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n  LEFT JOIN LATERAL (SELECT c2.* FROM public.conversas c2 WHERE c2.caso_id = ca.id ORDER BY c2.updated_at DESC LIMIT 1) cv ON true\n  LEFT JOIN public.contatos ct ON ct.id = cv.contato_id\n  LEFT JOIN public.fatos_caso fc ON fc.caso_id = ca.id\n  WHERE ca.deleted_at IS NULL AND ca.etapa NOT IN ('ENCERRADO','ENCERRADO_SEM_CONTRATO','FORA_DO_PERFIL')\n), f AS (\n  SELECT b.*, CASE\n    WHEN b.etapa IN ('CONTRATADO','EM_EXECUCAO','ACOMPANHAMENTO') OR b.prop_status IN ('ASSINADO','COBRANCA_ENVIADA') THEN 'clientes'\n    WHEN b.paga OR b.prop_status IS NOT NULL OR b.etapa = 'PROPOSTA_ENVIADA' THEN 'analise'\n    ELSE 'whatsapp' END AS fase\n  FROM base b\n), g AS (\n  SELECT f.*, CASE f.fase\n    WHEN 'whatsapp' THEN CASE\n      WHEN f.conv_status = 'ENCAMINHADA_HUMANO' THEN 'wa_humano'\n      WHEN f.cobranca_aberta OR f.reservado THEN 'wa_pagamento'\n      WHEN f.pend_docs THEN 'wa_documentos'\n      WHEN f.ult_in IS NOT NULL AND f.ult_out > f.ult_in AND f.ult_in < now() - interval '24 hours' THEN 'wa_sem_resposta'\n      ELSE 'wa_helena' END\n    WHEN 'analise' THEN CASE\n      WHEN f.prop_status IN ('DADOS_RECEBIDOS','CONTRATO_ENVIADO','ASSINADO_CLIENTE') THEN 'an_assinatura'\n      WHEN f.prop_status = 'AGUARDANDO_DADOS' THEN 'an_proposta'\n      WHEN f.pend_docs THEN 'an_documentos'\n      WHEN f.prox_consulta IS NOT NULL AND f.realizada THEN 'an_segunda'\n      WHEN f.prox_consulta IS NOT NULL THEN 'an_agendado'\n      ELSE 'an_preparo' END\n    ELSE CASE\n      WHEN f.docs_ass OR f.pend_docs THEN 'cl_documentos'\n      WHEN f.proc->>'liminar' = 'PEDIDA' THEN 'cl_liminar'\n      WHEN f.proc->>'status' IN ('AJUIZADO','EM_ANDAMENTO','SUSPENSO','SENTENCIADO','EM_RECURSO') THEN 'cl_protocolado'\n      ELSE 'cl_execucao' END\n  END AS auto_sub\n  FROM f\n), h AS (SELECT date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date AS m)\nSELECT jsonb_build_object(\n  'agora', to_char(now() AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD\"T\"HH24:MI'),\n  'casos', (SELECT COALESCE(jsonb_agg(jsonb_build_object(\n      'id', g.id::text, 'nome', g.nome, 'perfil', g.perfil, 'etapa', g.etapa, 'urgencia', g.urgencia, 'cidade', g.cidade, 'veiculo', g.veiculo <> '',\n      'fase', g.fase, 'auto', g.auto_sub, 'manual', CASE WHEN g.situacao_manual LIKE (left(g.auto_sub, 3) || '%') THEN g.situacao_manual END,\n      'sub', CASE WHEN g.situacao_manual LIKE (left(g.auto_sub, 3) || '%') THEN g.situacao_manual ELSE g.auto_sub END,\n      'ult', g.ult_msg, 'ult_in', g.ult_in, 'prox_consulta', g.prox_consulta, 'proposta', g.prop_status, 'processo', g.proc,\n      'critica', g.proxima_data_critica, 'origem', g.origem_canal, 'criado', g.created_at\n    ) ORDER BY COALESCE(g.ult_in, g.created_at) DESC), '[]'::jsonb) FROM g),\n  'agenda', (SELECT COALESCE(jsonb_agg(x ORDER BY x.inicio), '[]'::jsonb) FROM (\n      SELECT a.inicio, a.status, COALESCE(a.modalidade, 'ONLINE') AS modalidade, a.caso_id::text AS caso_id,\n        COALESCE(NULLIF(cl.nome,''), NULLIF(ct.nome,''), 'Sem nome') AS nome,\n        (SELECT count(*) FROM public.agendamentos a2 WHERE a2.caso_id = a.caso_id AND a2.status = 'REALIZADO' AND a2.inicio < a.inicio) + 1 AS numero\n      FROM public.agendamentos a\n      JOIN public.casos ca ON ca.id = a.caso_id AND ca.deleted_at IS NULL\n      LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n      LEFT JOIN LATERAL (SELECT c2.* FROM public.conversas c2 WHERE c2.caso_id = ca.id ORDER BY c2.updated_at DESC LIMIT 1) cv ON true\n      LEFT JOIN public.contatos ct ON ct.id = cv.contato_id\n      WHERE a.status IN ('CONFIRMADO','RESERVADO') AND a.inicio > now() - interval '1 hour'\n        AND (a.inicio AT TIME ZONE 'America/Sao_Paulo')::date <= (now() AT TIME ZONE 'America/Sao_Paulo')::date + 7\n      ORDER BY a.inicio LIMIT 8) x),\n  'mes', jsonb_build_object(\n    'novos', (SELECT count(*) FROM public.casos ca WHERE ca.deleted_at IS NULL AND (ca.created_at AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'consultas', (SELECT count(*) FROM public.cobrancas co WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND (co.pago_em AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'contratos', (SELECT count(*) FROM public.propostas p WHERE p.status IN ('ASSINADO','COBRANCA_ENVIADA') AND (p.updated_at AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h)),\n    'recebido', (SELECT COALESCE(sum(v), 0) FROM (\n        SELECT DISTINCT ON (e.payment_id) COALESCE(NULLIF(e.payload->'payment'->>'netValue','')::numeric, NULLIF(e.payload->'payment'->>'value','')::numeric, 0) AS v, e.created_at\n        FROM public.asaas_eventos e WHERE e.evento IN ('PAYMENT_RECEIVED','PAYMENT_CONFIRMED') AND e.payment_id IS NOT NULL\n        ORDER BY e.payment_id, e.created_at) y WHERE (y.created_at AT TIME ZONE 'America/Sao_Paulo')::date >= (SELECT m FROM h))\n  ),\n  'metas', (SELECT COALESCE(jsonb_object_agg(chave, valor), '{}'::jsonb) FROM public.app_metas)\n) AS dados;\n`;\nconst IND_SQL = `WITH per AS (SELECT $1::date AS de, $2::date AS ate, NULLIF($3, '') AS serv),\npp AS (\n  SELECT 'atual' AS k, de, ate FROM per\n  UNION ALL SELECT 'anterior', de - (ate - de + 1), de - 1 FROM per\n),\ncs AS (\n  SELECT ca.id, ca.perfil, ca.etapa, ca.created_at, COALESCE(NULLIF(ca.origem_canal, ''), 'DIRETO') AS origem,\n    COALESCE(fc.dados_adicionais, '{}'::jsonb) AS da,\n    (ca.created_at AT TIME ZONE 'America/Sao_Paulo')::date AS dia\n  FROM public.casos ca\n  LEFT JOIN public.fatos_caso fc ON fc.caso_id = ca.id\n  WHERE ca.deleted_at IS NULL\n    AND ((SELECT serv FROM per) IS NULL\n      OR ((SELECT serv FROM per) = 'investidor' AND ca.perfil = 'ARREMATANTE')\n      OR ((SELECT serv FROM per) = 'veiculo' AND (ca.perfil = 'VEICULO' OR COALESCE(fc.dados_adicionais->'helena'->>'veiculo', '') <> '' OR COALESCE(fc.dados_adicionais->'helena'->>'tipo_operacao', '') ILIKE '%ve_culo%'))\n      OR ((SELECT serv FROM per) = 'imovel' AND ca.perfil = 'DEVEDOR' AND COALESCE(fc.dados_adicionais->'helena'->>'veiculo', '') = '' AND COALESCE(fc.dados_adicionais->'helena'->>'tipo_operacao', '') NOT ILIKE '%ve_culo%'))\n),\nresp AS (\n  SELECT (mi.created_at AT TIME ZONE 'America/Sao_Paulo')::date AS dia, nx.autor, extract(epoch FROM nx.created_at - mi.created_at) AS seg\n  FROM public.mensagens mi\n  JOIN LATERAL (SELECT mo.created_at, COALESCE(mo.payload->>'autor', 'helena') AS autor FROM public.mensagens mo\n    WHERE mo.conversa_id = mi.conversa_id AND mo.direction = 'OUTBOUND' AND mo.created_at > mi.created_at ORDER BY mo.created_at LIMIT 1) nx ON true\n  WHERE mi.direction = 'INBOUND' AND mi.caso_id IN (SELECT id FROM cs)\n    AND (mi.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN (SELECT de FROM pp WHERE k = 'anterior') AND (SELECT ate FROM per)\n    AND NOT EXISTS (SELECT 1 FROM public.mensagens m2 WHERE m2.conversa_id = mi.conversa_id AND m2.direction = 'INBOUND' AND m2.created_at > mi.created_at AND m2.created_at < nx.created_at)\n),\nreceb AS (\n  SELECT y.v, (y.created_at AT TIME ZONE 'America/Sao_Paulo')::date AS dia FROM (\n    SELECT DISTINCT ON (e.payment_id) COALESCE(NULLIF(e.payload->'payment'->>'netValue','')::numeric, NULLIF(e.payload->'payment'->>'value','')::numeric, 0) AS v, e.created_at\n    FROM public.asaas_eventos e WHERE e.evento IN ('PAYMENT_RECEIVED','PAYMENT_CONFIRMED') AND e.payment_id IS NOT NULL\n    ORDER BY e.payment_id, e.created_at) y\n),\nads AS (\n  SELECT data AS dia, 'google' AS canal, COALESCE(custo, 0) AS custo FROM public.gabriel_metricas\n  UNION ALL SELECT data, 'meta', COALESCE(custo, 0) FROM public.marina_metricas\n),\ncontr AS (\n  SELECT p.caso_id, p.valor_total, p.valor_imovel,\n    COALESCE((SELECT (h->>'em')::timestamptz FROM jsonb_array_elements(COALESCE(p.historico, '[]'::jsonb)) h WHERE h->>'evento' = 'assinado_por_todos' LIMIT 1), p.updated_at) AS em\n  FROM public.propostas p WHERE p.status IN ('ASSINADO','COBRANCA_ENVIADA') AND p.caso_id IN (SELECT id FROM cs)\n),\nparc AS (\n  SELECT (e->>'valor')::numeric AS valor, (e->>'vencimento')::date AS venc\n  FROM public.cobrancas co, jsonb_array_elements(COALESCE(co.payload_criacao->'pagamentos', '[]'::jsonb)) e\n  WHERE co.tipo = 'HONORARIOS' AND co.status NOT IN ('CANCELADA','ESTORNADA')\n    AND NOT (COALESCE(co.payload_criacao->'pagos', '[]'::jsonb) ? (e->>'id'))\n),\ndesp_mes AS (\n  SELECT COALESCE(sum(CASE upper(periodicidade) WHEN 'MENSAL' THEN valor WHEN 'ANUAL' THEN valor / 12 WHEN 'SEMESTRAL' THEN valor / 6 WHEN 'TRIMESTRAL' THEN valor / 3 WHEN 'VARIAVEL' THEN valor ELSE 0 END), 0) AS v\n  FROM public.app_despesas WHERE ativo\n),\nm AS (\n  SELECT pp.k,\n    (SELECT count(*) FROM cs WHERE cs.dia BETWEEN pp.de AND pp.ate) AS novos,\n    (SELECT count(*) FROM cs WHERE cs.dia BETWEEN pp.de AND pp.ate AND (cs.perfil = 'FORA_DO_PERFIL' OR cs.etapa = 'FORA_DO_PERFIL')) AS fora,\n    (SELECT count(*) FROM public.mensagens mm WHERE mm.direction = 'INBOUND' AND mm.caso_id IN (SELECT id FROM cs) AND (mm.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS msgs,\n    (SELECT round(avg(seg)) FROM resp WHERE resp.dia BETWEEN pp.de AND pp.ate AND autor <> 'fabio' AND seg < 7200) AS resp_helena,\n    (SELECT round(avg(seg)) FROM resp WHERE resp.dia BETWEEN pp.de AND pp.ate AND autor = 'fabio' AND seg < 172800) AS resp_fabio,\n    (SELECT count(*) FROM public.aprovacoes a WHERE a.tipo = 'PEDIDO_HUMANO' AND a.caso_id IN (SELECT id FROM cs) AND (a.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS humano,\n    (SELECT count(DISTINCT t.caso_id) FROM public.comercial_toques t WHERE t.cadencia = 'SEMRESPOSTA' AND t.passo = 1 AND t.caso_id IN (SELECT id FROM cs) AND (t.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS sumiram,\n    (SELECT count(*) FROM public.cobrancas co WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND co.caso_id IN (SELECT id FROM cs) AND (co.pago_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS consultas,\n    (SELECT COALESCE(sum(co.valor), 0) FROM public.cobrancas co WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND co.caso_id IN (SELECT id FROM cs) AND (co.pago_em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS consultas_valor,\n    (SELECT count(*) FROM public.agendamentos a WHERE a.status = 'REALIZADO' AND a.caso_id IN (SELECT id FROM cs) AND (a.inicio AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS realizadas,\n    (SELECT count(*) FROM public.agendamentos a WHERE a.status = 'FALTOU' AND a.caso_id IN (SELECT id FROM cs) AND (a.inicio AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS faltas,\n    (SELECT count(*) FROM contr WHERE (contr.em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS contratos,\n    (SELECT COALESCE(sum(contr.valor_total), 0) FROM contr WHERE (contr.em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS contratos_valor,\n    (SELECT round(avg(extract(epoch FROM contr.em - ca.created_at) / 86400)) FROM contr JOIN public.casos ca ON ca.id = contr.caso_id WHERE (contr.em AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN pp.de AND pp.ate) AS dias_contratar,\n    (SELECT COALESCE(sum(v), 0) FROM receb WHERE receb.dia BETWEEN pp.de AND pp.ate) AS recebido,\n    (SELECT COALESCE(sum(custo), 0) FROM ads WHERE ads.dia BETWEEN pp.de AND pp.ate AND canal = 'google') AS ads_google,\n    (SELECT COALESCE(sum(custo), 0) FROM ads WHERE ads.dia BETWEEN pp.de AND pp.ate AND canal = 'meta') AS ads_meta,\n    round((SELECT v FROM desp_mes) * (pp.ate - pp.de + 1) / 30.4, 2) AS despesas_fixas,\n    (SELECT count(*) FROM public.processos pr WHERE pr.data_ajuizamento BETWEEN pp.de AND pp.ate AND (pr.caso_id IS NULL OR pr.caso_id IN (SELECT id FROM cs))) AS protocolados\n  FROM pp\n),\ncoorte AS (SELECT * FROM cs WHERE cs.dia BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per))\nSELECT jsonb_build_object(\n  'de', (SELECT de FROM per), 'ate', (SELECT ate FROM per),\n  'atual', (SELECT to_jsonb(m) FROM m WHERE k = 'atual'),\n  'anterior', (SELECT to_jsonb(m) FROM m WHERE k = 'anterior'),\n  'agora', jsonb_build_object(\n    'a_receber_30', (SELECT COALESCE(sum(valor), 0) FROM parc WHERE venc BETWEEN (now() AT TIME ZONE 'America/Sao_Paulo')::date AND (now() AT TIME ZONE 'America/Sao_Paulo')::date + 30),\n    'a_receber_parcelas', (SELECT count(*) FROM parc WHERE venc BETWEEN (now() AT TIME ZONE 'America/Sao_Paulo')::date AND (now() AT TIME ZONE 'America/Sao_Paulo')::date + 30),\n    'atraso', (SELECT COALESCE(sum(valor), 0) FROM parc WHERE venc < (now() AT TIME ZONE 'America/Sao_Paulo')::date),\n    'atraso_parcelas', (SELECT count(*) FROM parc WHERE venc < (now() AT TIME ZONE 'America/Sao_Paulo')::date),\n    'exito_previsto', (SELECT COALESCE(sum(valor_estimado), 0) FROM public.honorarios_exito WHERE status = 'PENDENTE'),\n    'processos_ativos', (SELECT count(*) FROM public.processos WHERE ativo AND COALESCE(status, '') <> 'ENCERRADO'),\n    'liminares_pedidas', (SELECT count(*) FROM public.processos WHERE ativo AND liminar = 'PEDIDA'),\n    'prazos_7d', (SELECT count(*) FROM public.prazos WHERE status = 'ABERTO' AND data_hora BETWEEN now() - interval '1 day' AND now() + interval '7 days'),\n    'prazos_3d', (SELECT count(*) FROM public.prazos WHERE status = 'ABERTO' AND data_hora BETWEEN now() - interval '1 day' AND now() + interval '3 days'),\n    'patrimonio', (SELECT COALESCE(sum(valor_imovel), 0) FROM contr),\n    'clientes', (SELECT count(DISTINCT caso_id) FROM contr),\n    'despesas_mes', (SELECT v FROM desp_mes)\n  ),\n  'funil', jsonb_build_object(\n    'novos', (SELECT count(*) FROM coorte),\n    'qualificados', (SELECT count(*) FROM coorte WHERE COALESCE(perfil, '') NOT IN ('', 'FORA_DO_PERFIL') AND etapa <> 'FORA_DO_PERFIL'),\n    'consulta', (SELECT count(*) FROM coorte WHERE EXISTS (SELECT 1 FROM public.cobrancas co WHERE co.caso_id = coorte.id AND co.tipo = 'CONSULTA' AND co.status = 'PAGA')),\n    'segunda', (SELECT count(*) FROM coorte WHERE (SELECT count(*) FROM public.agendamentos a WHERE a.caso_id = coorte.id AND a.status IN ('REALIZADO','CONFIRMADO')) >= 2 OR EXISTS (SELECT 1 FROM public.propostas p WHERE p.caso_id = coorte.id AND p.status NOT IN ('CANCELADA','FALHOU'))),\n    'contrato', (SELECT count(*) FROM coorte WHERE coorte.id IN (SELECT caso_id FROM contr))\n  ),\n  'origens', (SELECT COALESCE(jsonb_agg(jsonb_build_object('origem', origem, 'n', n) ORDER BY n DESC), '[]'::jsonb) FROM (SELECT origem, count(*) AS n FROM coorte GROUP BY 1) o),\n  'perdas', (SELECT COALESCE(jsonb_agg(jsonb_build_object('motivo', mo, 'n', n) ORDER BY n DESC), '[]'::jsonb) FROM (\n      SELECT cs.da->>'motivo_perda' AS mo, count(*) AS n FROM cs\n      WHERE COALESCE(cs.da->>'motivo_perda', '') <> ''\n        AND (COALESCE(NULLIF(cs.da->>'motivo_perda_em', '')::timestamptz, cs.created_at) AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per)\n      GROUP BY 1) p),\n  'meses', (SELECT jsonb_agg(jsonb_build_object('mes', to_char(mm, 'YYYY-MM'),\n      'recebido', (SELECT COALESCE(sum(v), 0) FROM receb WHERE date_trunc('month', receb.dia) = mm),\n      'novos', (SELECT count(*) FROM cs WHERE date_trunc('month', cs.dia) = mm),\n      'consultas', (SELECT count(*) FROM public.cobrancas co WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND co.caso_id IN (SELECT id FROM cs) AND date_trunc('month', (co.pago_em AT TIME ZONE 'America/Sao_Paulo')::date) = mm),\n      'contratos', (SELECT count(*) FROM contr WHERE date_trunc('month', (contr.em AT TIME ZONE 'America/Sao_Paulo')::date) = mm),\n      'ads', (SELECT COALESCE(sum(custo), 0) FROM ads WHERE date_trunc('month', ads.dia) = mm)\n    ) ORDER BY mm) FROM generate_series(date_trunc('month', (now() AT TIME ZONE 'America/Sao_Paulo')::date) - interval '11 months', date_trunc('month', (now() AT TIME ZONE 'America/Sao_Paulo')::date), interval '1 month') AS mm),\n  'semanas', (SELECT jsonb_agg(jsonb_build_object('ini', to_char(ws, 'DD/MM'),\n      'novos', (SELECT count(*) FROM cs WHERE cs.dia >= ws::date AND cs.dia < ws::date + 7),\n      'msgs', (SELECT count(*) FROM public.mensagens mm WHERE mm.direction = 'INBOUND' AND mm.caso_id IN (SELECT id FROM cs) AND (mm.created_at AT TIME ZONE 'America/Sao_Paulo')::date >= ws::date AND (mm.created_at AT TIME ZONE 'America/Sao_Paulo')::date < ws::date + 7)\n    ) ORDER BY ws) FROM generate_series(date_trunc('week', (now() AT TIME ZONE 'America/Sao_Paulo')::date) - interval '11 weeks', date_trunc('week', (now() AT TIME ZONE 'America/Sao_Paulo')::date), interval '1 week') AS ws),\n  'metas', (SELECT COALESCE(jsonb_object_agg(chave, valor), '{}'::jsonb) FROM public.app_metas)\n) AS dados;\n`;\nreturn $input.all().map((it) => {\n  const j = Object.assign({}, it.json);\n  if (!ACOES.includes(acao)) return { json: j };\n  let email = '';\n  try { email = String($('Conferir Sessão').first().json.email || ''); } catch (e) {}\n  if (!email) return { json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } };\n  if (acao === 'fases') return { json: { modo: 'SQL', params: [], sql: FASES_SQL } };\n  if (acao === 'indicadores') {\n    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());\n    let de = dia(b.de) || (hoje.slice(0, 8) + '01'), ate = dia(b.ate) || hoje;\n    if (de > ate) { const t = de; de = ate; ate = t; }\n    const serv = ['imovel', 'veiculo', 'investidor'].includes(String(b.servico || '')) ? String(b.servico) : '';\n    return { json: { modo: 'SQL', params: [de, ate, serv], sql: IND_SQL } };\n  }\n  if (acao === 'metas_salvar') {\n    const r = Number(b.recebido_mes), c = Number(b.contratos_mes);\n    if (!(r > 0 && r < 10000000) || !(c >= 0 && c < 1000)) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Informe valores válidos para as metas.' } } };\n    return { json: { modo: 'SQL', params: [String(r), String(Math.round(c)), email], sql: `WITH u AS (\n  INSERT INTO public.app_metas (chave, valor, atualizado_em, atualizado_por) VALUES ('recebido_mes', $1::numeric, now(), $3), ('contratos_mes', $2::numeric, now(), $3)\n  ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor, atualizado_em = now(), atualizado_por = EXCLUDED.atualizado_por RETURNING chave, valor\n)\nSELECT (SELECT jsonb_object_agg(chave, valor) FROM u) AS dados;` } };\n  }\n  // situacao: o Dr. Fábio corrige a subcategoria do caso (vazio = volta ao automático)\n  const id = uuid(b.id), sub = String(b.sub || '');\n  if (!id || (sub && !SUBS.includes(sub))) return { json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Situação inválida.' } } };\n  return { json: { modo: 'SQL', params: [id, sub, email], sql: `WITH u AS (\n  UPDATE public.casos SET situacao_manual = NULLIF($2,''), situacao_manual_em = now(), updated_at = now() WHERE id = $1::uuid AND deleted_at IS NULL RETURNING id\n), a AS (\n  INSERT INTO public.eventos_auditoria (tipo_evento, caso_id, ator_tipo, ator_id, metadata)\n  SELECT 'DECISAO_FABIO', u.id, 'HUMANO', 'Dr. Fábio (app) ' || $3, jsonb_build_object('acao', 'situacao_manual', 'situacao', NULLIF($2,'')) FROM u RETURNING id\n)\nSELECT jsonb_build_object('ok', EXISTS (SELECT 1 FROM u), 'situacao', NULLIF($2,'')) AS dados;` } };\n});\n",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "faedb788-2d62-44b8-9c70-fed775ca7c92",
+   "name": "Ações do Cadastro e Listas",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3200,
+    520
+   ],
+   "parameters": {
+    "jsCode": "// Listas por trás dos números dos Indicadores, follow-up dos leads antes do diagnóstico e cadastro do cliente (12/11/2026).\nconst b = $('Pedido do App').first().json.body || {};\nconst acao = String(b.acao || '');\nconst ACOES = ['ind_lista', 'followup', 'cadastro', 'cadastro_salvar', 'cadastros'];\nconst uuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '';\nconst dia = (v) => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v || '')) ? String(v) : '';\nconst TZ = `AT TIME ZONE 'America/Sao_Paulo'`;\n\n// nome do caso: cliente, senão contato da conversa mais recente\nconst NOME = `COALESCE(NULLIF(cl.nome,''), (SELECT NULLIF(ct.nome,'') FROM public.conversas cv JOIN public.contatos ct ON ct.id = cv.contato_id WHERE cv.caso_id = ca.id ORDER BY cv.updated_at DESC LIMIT 1), 'Sem nome')`;\nconst BASE = `WITH per AS (SELECT $1::date AS de, $2::date AS ate, NULLIF($3, '') AS serv),\ncs AS (\n  SELECT ca.id, ca.perfil, ca.etapa, ca.created_at, COALESCE(NULLIF(ca.origem_canal, ''), 'DIRETO') AS origem,\n    COALESCE(fc.dados_adicionais, '{}'::jsonb) AS da, (ca.created_at ${TZ})::date AS dia, ${NOME} AS nome\n  FROM public.casos ca\n  LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n  LEFT JOIN public.fatos_caso fc ON fc.caso_id = ca.id\n  WHERE ca.deleted_at IS NULL\n    AND ((SELECT serv FROM per) IS NULL\n      OR ((SELECT serv FROM per) = 'investidor' AND ca.perfil = 'ARREMATANTE')\n      OR ((SELECT serv FROM per) = 'veiculo' AND (COALESCE(fc.dados_adicionais->'helena'->>'veiculo', '') <> '' OR COALESCE(fc.dados_adicionais->'helena'->>'tipo_operacao', '') ILIKE '%ve_culo%'))\n      OR ((SELECT serv FROM per) = 'imovel' AND ca.perfil = 'DEVEDOR' AND COALESCE(fc.dados_adicionais->'helena'->>'veiculo', '') = '' AND COALESCE(fc.dados_adicionais->'helena'->>'tipo_operacao', '') NOT ILIKE '%ve_culo%'))\n),\ncontr AS (\n  SELECT p.caso_id, p.valor_total, p.valor_imovel,\n    COALESCE((SELECT (h->>'em')::timestamptz FROM jsonb_array_elements(COALESCE(p.historico, '[]'::jsonb)) h WHERE h->>'evento' = 'assinado_por_todos' LIMIT 1), p.updated_at) AS em\n  FROM public.propostas p WHERE p.status IN ('ASSINADO','COBRANCA_ENVIADA') AND p.caso_id IN (SELECT id FROM cs)\n),\nparc AS (\n  SELECT co.caso_id, (e->>'valor')::numeric AS valor, (e->>'vencimento')::date AS venc\n  FROM public.cobrancas co, jsonb_array_elements(COALESCE(co.payload_criacao->'pagamentos', '[]'::jsonb)) e\n  WHERE co.tipo = 'HONORARIOS' AND co.status NOT IN ('CANCELADA','ESTORNADA')\n    AND NOT (COALESCE(co.payload_criacao->'pagos', '[]'::jsonb) ? (e->>'id'))\n),\nhoje AS (SELECT (now() ${TZ})::date AS d),\ncoorte AS (SELECT * FROM cs WHERE cs.dia BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per)),\npagou AS (SELECT DISTINCT co.caso_id FROM public.cobrancas co WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA'),\nx(id, nome, info, quando, valor, tipo) AS (`;\n// cada métrica: id do caso (ou do processo), nome, informação curta, data e valor\nconst NOVO_INFO = `concat_ws(' · ', CASE cs.perfil WHEN 'DEVEDOR' THEN 'Devedor' WHEN 'ARREMATANTE' THEN 'Investidor' WHEN 'VEICULO' THEN 'Veículo' WHEN 'FORA_DO_PERFIL' THEN 'Fora do perfil' END, initcap(replace(lower(cs.origem), '_', ' ')))`;\nconst ENTRE = (col) => `(${col} ${TZ})::date BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per)`;\nconst M = {\n  novos: `SELECT cs.id, cs.nome, ${NOVO_INFO} AS info, cs.created_at AS quando, NULL::numeric AS valor, 'caso' AS tipo FROM cs WHERE cs.dia BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per)`,\n  fora: `SELECT cs.id, cs.nome, COALESCE(NULLIF(cs.da->'helena'->>'area_fora_do_perfil', ''), 'Fora do perfil'), cs.created_at, NULL::numeric, 'caso' FROM cs WHERE cs.dia BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per) AND (cs.perfil = 'FORA_DO_PERFIL' OR cs.etapa = 'FORA_DO_PERFIL')`,\n  msgs: `SELECT cs.id, cs.nome, count(*)::text || ' mensagem(ns) recebida(s)', max(mm.created_at), count(*)::numeric, 'caso' FROM public.mensagens mm JOIN cs ON cs.id = mm.caso_id WHERE mm.direction = 'INBOUND' AND ${ENTRE('mm.created_at')} GROUP BY cs.id, cs.nome`,\n  humano: `SELECT cs.id, cs.nome, COALESCE(NULLIF(a.titulo, ''), 'Pediu para falar com o advogado'), a.created_at, NULL::numeric, 'caso' FROM public.aprovacoes a JOIN cs ON cs.id = a.caso_id WHERE a.tipo = 'PEDIDO_HUMANO' AND ${ENTRE('a.created_at')}`,\n  sumiram: `SELECT cs.id, cs.nome, 'Parou de responder', min(t.created_at), NULL::numeric, 'caso' FROM public.comercial_toques t JOIN cs ON cs.id = t.caso_id WHERE t.cadencia = 'SEMRESPOSTA' AND t.passo = 1 AND ${ENTRE('t.created_at')} GROUP BY cs.id, cs.nome`,\n  consultas: `SELECT cs.id, cs.nome, 'Consulta paga', co.pago_em, co.valor, 'caso' FROM public.cobrancas co JOIN cs ON cs.id = co.caso_id WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND ${ENTRE('co.pago_em')}`,\n  realizadas: `SELECT cs.id, cs.nome, 'Consulta realizada', a.inicio, NULL::numeric, 'caso' FROM public.agendamentos a JOIN cs ON cs.id = a.caso_id WHERE a.status = 'REALIZADO' AND ${ENTRE('a.inicio')}`,\n  faltas: `SELECT cs.id, cs.nome, 'Faltou à consulta', a.inicio, NULL::numeric, 'caso' FROM public.agendamentos a JOIN cs ON cs.id = a.caso_id WHERE a.status = 'FALTOU' AND ${ENTRE('a.inicio')}`,\n  comparecimento: `SELECT cs.id, cs.nome, CASE a.status WHEN 'REALIZADO' THEN 'Compareceu' ELSE 'Faltou' END, a.inicio, NULL::numeric, 'caso' FROM public.agendamentos a JOIN cs ON cs.id = a.caso_id WHERE a.status IN ('REALIZADO','FALTOU') AND ${ENTRE('a.inicio')}`,\n  lead_consulta: `SELECT c.id, c.nome, CASE WHEN c.id IN (SELECT caso_id FROM pagou) THEN 'Pagou a consulta' ELSE 'Ainda não pagou' END, c.created_at, NULL::numeric, 'caso' FROM coorte c`,\n  consulta_contrato: `SELECT cs.id, cs.nome, CASE WHEN cs.id IN (SELECT caso_id FROM contr) THEN 'Assinou contrato' ELSE 'Sem contrato ainda' END, co.pago_em, NULL::numeric, 'caso' FROM public.cobrancas co JOIN cs ON cs.id = co.caso_id WHERE co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND ${ENTRE('co.pago_em')}`,\n  contratos: `SELECT cs.id, cs.nome, 'Contrato assinado', contr.em, contr.valor_total, 'caso' FROM contr JOIN cs ON cs.id = contr.caso_id WHERE ${ENTRE('contr.em')}`,\n  dias_contratar: `SELECT cs.id, cs.nome, round(extract(epoch FROM contr.em - cs.created_at) / 86400)::text || ' dias do 1º contato à assinatura', contr.em, NULL::numeric, 'caso' FROM contr JOIN cs ON cs.id = contr.caso_id WHERE ${ENTRE('contr.em')}`,\n  recebido: `SELECT cs.id, COALESCE(cs.nome, 'Pagamento sem caso vinculado'), CASE co.tipo WHEN 'CONSULTA' THEN 'Consulta' WHEN 'HONORARIOS' THEN 'Honorários' ELSE initcap(lower(COALESCE(co.tipo, 'Pagamento'))) END, y.created_at, y.v, 'caso'\n    FROM (SELECT DISTINCT ON (e.payment_id) e.payment_id, e.payment_link_id, COALESCE(NULLIF(e.payload->'payment'->>'netValue','')::numeric, NULLIF(e.payload->'payment'->>'value','')::numeric, 0) AS v, e.created_at,\n            e.payload->'payment'->>'paymentLink' AS plink\n          FROM public.asaas_eventos e WHERE e.evento IN ('PAYMENT_RECEIVED','PAYMENT_CONFIRMED') AND e.payment_id IS NOT NULL ORDER BY e.payment_id, e.created_at) y\n    LEFT JOIN LATERAL (SELECT co.* FROM public.cobrancas co WHERE co.asaas_payment_id = y.payment_id OR (COALESCE(y.payment_link_id, y.plink) IS NOT NULL AND co.asaas_payment_link_id = COALESCE(y.payment_link_id, y.plink)) LIMIT 1) co ON true\n    LEFT JOIN cs ON cs.id = co.caso_id\n    WHERE ${ENTRE('y.created_at')}`,\n  a_receber_30: `SELECT cs.id, cs.nome, 'Parcela vence em ' || to_char(parc.venc, 'DD/MM'), parc.venc::timestamptz, parc.valor, 'caso' FROM parc JOIN cs ON cs.id = parc.caso_id WHERE parc.venc BETWEEN (SELECT d FROM hoje) AND (SELECT d FROM hoje) + 30`,\n  atraso: `SELECT cs.id, cs.nome, 'Venceu em ' || to_char(parc.venc, 'DD/MM/YYYY'), parc.venc::timestamptz, parc.valor, 'caso' FROM parc JOIN cs ON cs.id = parc.caso_id WHERE parc.venc < (SELECT d FROM hoje)`,\n  prazos_7d: `SELECT COALESCE(cs.id, pz.caso_id), COALESCE(cs.nome, 'Sem caso'), COALESCE(NULLIF(pz.descricao, ''), pz.tipo), pz.data_hora, NULL::numeric, 'caso' FROM public.prazos pz LEFT JOIN cs ON cs.id = pz.caso_id WHERE pz.status = 'ABERTO' AND pz.data_hora BETWEEN now() - interval '1 day' AND now() + interval '7 days'`,\n  processos_ativos: `SELECT pr.id, COALESCE(NULLIF(pr.cliente, ''), 'Processo'), concat_ws(' · ', pr.numero, pr.tribunal, CASE WHEN pr.liminar = 'PEDIDA' THEN 'liminar pedida' END), pr.created_at, pr.valor_causa, 'processo' FROM public.processos pr WHERE pr.ativo AND COALESCE(pr.status, '') <> 'ENCERRADO'`,\n  protocolados: `SELECT pr.id, COALESCE(NULLIF(pr.cliente, ''), 'Processo'), concat_ws(' · ', pr.numero, pr.tribunal), pr.data_ajuizamento::timestamptz, pr.valor_causa, 'processo' FROM public.processos pr WHERE pr.data_ajuizamento BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per) AND (pr.caso_id IS NULL OR pr.caso_id IN (SELECT id FROM cs))`,\n  patrimonio: `SELECT cs.id, cs.nome, 'Imóvel/bem defendido', contr.em, contr.valor_imovel, 'caso' FROM contr JOIN cs ON cs.id = contr.caso_id`,\n  exito: `SELECT he.caso_id, COALESCE(cs.nome, 'Caso'), COALESCE(NULLIF(he.gatilho, ''), 'Êxito'), he.data_evento::timestamptz, he.valor_estimado, 'caso' FROM public.honorarios_exito he LEFT JOIN cs ON cs.id = he.caso_id WHERE he.status = 'PENDENTE'`,\n  // funil, origem e motivos de perda (barras clicáveis)\n  f_qualificados: `SELECT c.id, c.nome, ${NOVO_INFO.replace(/cs\\./g, 'c.')}, c.created_at, NULL::numeric, 'caso' FROM coorte c WHERE COALESCE(c.perfil, '') NOT IN ('', 'FORA_DO_PERFIL') AND c.etapa <> 'FORA_DO_PERFIL'`,\n  f_consulta: `SELECT c.id, c.nome, 'Pagou a consulta', c.created_at, NULL::numeric, 'caso' FROM coorte c WHERE c.id IN (SELECT caso_id FROM pagou)`,\n  f_segunda: `SELECT c.id, c.nome, 'Segunda consulta ou proposta', c.created_at, NULL::numeric, 'caso' FROM coorte c WHERE (SELECT count(*) FROM public.agendamentos a WHERE a.caso_id = c.id AND a.status IN ('REALIZADO','CONFIRMADO')) >= 2 OR EXISTS (SELECT 1 FROM public.propostas p WHERE p.caso_id = c.id AND p.status NOT IN ('CANCELADA','FALHOU'))`,\n  f_contrato: `SELECT c.id, c.nome, 'Contrato assinado', c.created_at, NULL::numeric, 'caso' FROM coorte c WHERE c.id IN (SELECT caso_id FROM contr)`,\n  origem: `SELECT c.id, c.nome, ${NOVO_INFO.replace(/cs\\./g, 'c.')}, c.created_at, NULL::numeric, 'caso' FROM coorte c WHERE c.origem = $4`,\n  perda: `SELECT cs.id, cs.nome, COALESCE(NULLIF(cs.da->>'motivo_perda_obs', ''), replace(lower(cs.da->>'motivo_perda'), '_', ' ')), COALESCE(NULLIF(cs.da->>'motivo_perda_em', '')::timestamptz, cs.created_at), NULL::numeric, 'caso' FROM cs\n    WHERE cs.da->>'motivo_perda' = $4 AND (COALESCE(NULLIF(cs.da->>'motivo_perda_em', '')::timestamptz, cs.created_at) ${TZ})::date BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per)`\n};\nM.consultas_valor = M.consultas; M.contratos_valor = M.contratos; M.clientes = M.patrimonio; M.f_novos = M.novos;\nM.liminares = M.processos_ativos.replace(\"AND COALESCE(pr.status, '') <> 'ENCERRADO'\", \"AND pr.liminar = 'PEDIDA'\");\nconst FIM = `)\nSELECT COALESCE(jsonb_agg(jsonb_build_object('id', x.id::text, 'nome', x.nome, 'info', x.info, 'quando', x.quando, 'valor', x.valor, 'tipo', x.tipo) ORDER BY x.quando DESC NULLS LAST), '[]'::jsonb) AS dados FROM (SELECT * FROM x LIMIT 300) x;`;\n\n// Follow-up: leads que ainda não chegaram ao diagnóstico (não pagaram a consulta, sem proposta, não encerrados)\nconst FOLLOW_SQL = `WITH per AS (SELECT $1::date AS de, $2::date AS ate),\nl AS (\n  SELECT ca.id, ${NOME} AS nome, ca.perfil, ca.created_at, ca.etapa,\n    (SELECT cv.status FROM public.conversas cv WHERE cv.caso_id = ca.id ORDER BY cv.updated_at DESC LIMIT 1) AS conv_status,\n    (SELECT max(m.created_at) FROM public.mensagens m WHERE m.caso_id = ca.id AND m.direction = 'INBOUND') AS ult_in,\n    (SELECT max(m.created_at) FROM public.mensagens m WHERE m.caso_id = ca.id AND m.direction = 'OUTBOUND') AS ult_out,\n    (SELECT count(*) FROM public.comercial_toques t WHERE t.caso_id = ca.id AND t.status = 'ENVIADO') AS toques,\n    (SELECT max(t.created_at) FROM public.comercial_toques t WHERE t.caso_id = ca.id AND t.status = 'ENVIADO') AS ult_toque,\n    EXISTS (SELECT 1 FROM public.cobrancas co WHERE co.caso_id = ca.id AND co.tipo = 'CONSULTA' AND co.status IN ('CRIADA','ENVIADA')) AS link_pagamento\n  FROM public.casos ca LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n  WHERE ca.deleted_at IS NULL AND ca.etapa NOT IN ('ENCERRADO','ENCERRADO_SEM_CONTRATO','FORA_DO_PERFIL','CONTRATADO','EM_EXECUCAO','ACOMPANHAMENTO','PROPOSTA_ENVIADA')\n    AND COALESCE(ca.perfil, '') <> 'FORA_DO_PERFIL'\n    AND NOT EXISTS (SELECT 1 FROM public.cobrancas co WHERE co.caso_id = ca.id AND co.tipo = 'CONSULTA' AND co.status = 'PAGA')\n    AND NOT EXISTS (SELECT 1 FROM public.propostas p WHERE p.caso_id = ca.id AND p.status NOT IN ('CANCELADA','FALHOU'))\n),\ntoq AS (\n  SELECT t.caso_id, t.created_at,\n    EXISTS (SELECT 1 FROM public.mensagens m WHERE m.caso_id = t.caso_id AND m.direction = 'INBOUND' AND m.created_at > t.created_at AND m.created_at < t.created_at + interval '72 hours') AS respondeu,\n    EXISTS (SELECT 1 FROM public.cobrancas co WHERE co.caso_id = t.caso_id AND co.tipo = 'CONSULTA' AND co.status = 'PAGA' AND co.pago_em > t.created_at) AS pagou\n  FROM public.comercial_toques t\n  WHERE t.status = 'ENVIADO' AND t.cadencia IN ('SEMRESPOSTA','RETOMADA','REABRIR','REGUA') AND (t.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN (SELECT de FROM per) AND (SELECT ate FROM per)\n)\nSELECT jsonb_build_object(\n  'leads', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', l.id::text, 'nome', l.nome, 'perfil', l.perfil, 'criado', l.created_at, 'ult_in', l.ult_in, 'ult_out', l.ult_out,\n      'toques', l.toques, 'ult_toque', l.ult_toque, 'humano', l.conv_status = 'ENCAMINHADA_HUMANO', 'link', l.link_pagamento,\n      'espera', CASE WHEN l.ult_in IS NOT NULL AND (l.ult_out IS NULL OR l.ult_in > l.ult_out) THEN 'nos' ELSE 'lead' END,\n      'dias', floor(extract(epoch FROM now() - COALESCE(GREATEST(l.ult_in, l.ult_out), l.created_at)) / 86400)::int,\n      'dias_lead', floor(extract(epoch FROM now() - COALESCE(l.ult_in, l.created_at)) / 86400)::int\n    ) ORDER BY COALESCE(l.ult_in, l.created_at) DESC), '[]'::jsonb) FROM l),\n  'enviados', (SELECT count(*) FROM toq),\n  'leads_tocados', (SELECT count(DISTINCT caso_id) FROM toq),\n  'responderam', (SELECT count(DISTINCT caso_id) FROM toq WHERE respondeu),\n  'pagaram', (SELECT count(DISTINCT caso_id) FROM toq WHERE pagou),\n  'lista_tocados', (SELECT COALESCE(jsonb_agg(DISTINCT jsonb_build_object('id', t.caso_id::text, 'respondeu', t.respondeu, 'pagou', t.pagou)), '[]'::jsonb) FROM (SELECT caso_id, bool_or(respondeu) AS respondeu, bool_or(pagou) AS pagou FROM toq GROUP BY caso_id) t)\n) AS dados;`;\n\n// Cadastro do cliente: dados guardados + sugestão (dados do contrato e da conversa) + documentos e processos do caso\nconst CAD_SQL = `WITH ca AS (SELECT * FROM public.casos WHERE id = $1::uuid AND deleted_at IS NULL),\ncl AS (SELECT c.* FROM public.clientes c JOIN ca ON ca.cliente_id = c.id),\npr AS (SELECT p.dados_cliente FROM public.propostas p WHERE p.caso_id = $1::uuid AND jsonb_typeof(p.dados_cliente) = 'object' ORDER BY p.updated_at DESC LIMIT 1),\nct AS (SELECT ct.nome, ct.wa_phone, ct.email FROM public.conversas cv JOIN public.contatos ct ON ct.id = cv.contato_id WHERE cv.caso_id = $1::uuid ORDER BY cv.updated_at DESC LIMIT 1),\nfc AS (SELECT COALESCE(dados_adicionais->'helena', '{}'::jsonb) AS h, numero_processo, comarca FROM public.fatos_caso WHERE caso_id = $1::uuid)\nSELECT jsonb_build_object(\n  'caso', (SELECT jsonb_build_object('id', ca.id::text, 'etapa', ca.etapa, 'perfil', ca.perfil) FROM ca),\n  'cliente', (SELECT jsonb_build_object('id', cl.id::text, 'nome', cl.nome, 'cpf', cl.cpf, 'cnpj', cl.cnpj, 'tipo_pessoa', cl.tipo_pessoa, 'email', cl.email, 'telefone', cl.telefone, 'status', cl.status,\n      'cadastro', cl.cadastro, 'cadastro_em', cl.cadastro_em, 'cadastro_por', cl.cadastro_por) FROM cl),\n  'sugestao', jsonb_strip_nulls(jsonb_build_object(\n      'nome', COALESCE((SELECT NULLIF(dados_cliente->>'nome', '') FROM pr), (SELECT NULLIF(nome, '') FROM ct), (SELECT NULLIF(h->>'nome', '') FROM fc)),\n      'cpf', (SELECT NULLIF(regexp_replace(COALESCE(dados_cliente->>'cpf', ''), '\\\\D', '', 'g'), '') FROM pr),\n      'email', COALESCE((SELECT NULLIF(dados_cliente->>'email', '') FROM pr), (SELECT NULLIF(email, '') FROM ct)),\n      'telefone', COALESCE((SELECT NULLIF(dados_cliente->>'telefone', '') FROM pr), (SELECT NULLIF(wa_phone, '') FROM ct)),\n      'estado_civil', (SELECT NULLIF(dados_cliente->>'estado_civil', '') FROM pr),\n      'nacionalidade', (SELECT NULLIF(dados_cliente->>'nacionalidade', '') FROM pr),\n      'profissao', (SELECT NULLIF(dados_cliente->>'profissao', '') FROM pr),\n      'endereco', (SELECT CASE WHEN jsonb_typeof(dados_cliente->'endereco') = 'string' THEN dados_cliente->>'endereco' WHEN jsonb_typeof(dados_cliente->'endereco') = 'object' THEN concat_ws(', ', dados_cliente->'endereco'->>'logradouro', dados_cliente->'endereco'->>'numero', dados_cliente->'endereco'->>'complemento', dados_cliente->'endereco'->>'bairro', dados_cliente->'endereco'->>'cidade', dados_cliente->'endereco'->>'uf', dados_cliente->'endereco'->>'cep') END FROM pr),\n      'cidade_uf', (SELECT NULLIF(h->>'cidade_uf', '') FROM fc),\n      'credor', (SELECT NULLIF(h->>'credor', '') FROM fc)\n  )),\n  'documentos', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', d.id::text, 'tipo', d.tipo_documento, 'nome', COALESCE(NULLIF(d.nome_original, ''), d.nome_arquivo), 'em', COALESCE(d.recebido_em, d.created_at),\n      'tem_arquivo', d.storage_path IS NOT NULL OR EXISTS (SELECT 1 FROM public.documentos_arquivos a WHERE a.documento_id = d.id)) ORDER BY COALESCE(d.recebido_em, d.created_at) DESC), '[]'::jsonb) FROM public.documentos d WHERE d.caso_id = $1::uuid),\n  'pendencias', (SELECT COALESCE(jsonb_agg(jsonb_build_object('tipo', pd.tipo_documento, 'descricao', pd.descricao, 'status', pd.status, 'obrigatoria', pd.obrigatoria)), '[]'::jsonb) FROM public.pendencias_documentais pd WHERE pd.caso_id = $1::uuid AND pd.recebido_em IS NULL AND pd.dispensado_em IS NULL AND COALESCE(pd.status, 'PENDENTE') NOT IN ('RECEBIDO','DISPENSADO','CANCELADO')),\n  'processos', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', p.id::text, 'numero', p.numero, 'tribunal', p.tribunal, 'status', p.status, 'classe', p.classe, 'orgao', p.orgao, 'link', p.link, 'ativo', p.ativo) ORDER BY p.created_at DESC), '[]'::jsonb) FROM public.processos p WHERE p.caso_id = $1::uuid),\n  'processo_informado', (SELECT NULLIF(numero_processo, '') FROM fc)\n) AS dados;`;\n\n// Lista de cadastros: casos com proposta, consulta paga ou contrato\nconst CADS_SQL = `SELECT COALESCE(jsonb_agg(x ORDER BY x.cliente DESC, x.nome), '[]'::jsonb) AS dados FROM (\n  SELECT ca.id::text AS id, ${NOME} AS nome, ca.etapa, ca.perfil,\n    (ca.etapa IN ('CONTRATADO','EM_EXECUCAO','ACOMPANHAMENTO') OR EXISTS (SELECT 1 FROM public.propostas p WHERE p.caso_id = ca.id AND p.status IN ('ASSINADO','COBRANCA_ENVIADA'))) AS cliente,\n    (cl.cpf IS NOT NULL OR cl.cnpj IS NOT NULL) AS tem_doc, NULLIF(cl.email, '') IS NOT NULL AS tem_email,\n    (COALESCE(cl.cadastro->>'endereco', '') <> '') AS tem_end, (COALESCE(cl.cadastro->>'estado_civil', '') <> '') AS tem_civil, (COALESCE(cl.cadastro->>'profissao', '') <> '') AS tem_prof, (COALESCE(cl.cadastro->>'rg', '') <> '') AS tem_rg,\n    cl.cadastro_em, cl.cpf, COALESCE(NULLIF(cl.telefone, ''), (SELECT NULLIF(ct.wa_phone, '') FROM public.conversas cv JOIN public.contatos ct ON ct.id = cv.contato_id WHERE cv.caso_id = ca.id ORDER BY cv.updated_at DESC LIMIT 1)) AS telefone,\n    COALESCE(NULLIF(cl.cadastro->>'cidade', ''), split_part((SELECT COALESCE(fc.dados_adicionais->'helena'->>'cidade_uf', '') FROM public.fatos_caso fc WHERE fc.caso_id = ca.id), '/', 1)) AS cidade, NULLIF(cl.cadastro->>'uf', '') AS uf,\n    (SELECT count(*) FROM public.documentos d WHERE d.caso_id = ca.id) AS docs,\n    (SELECT count(*) FROM public.processos p WHERE p.caso_id = ca.id) AS processos\n  FROM public.casos ca LEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\n  WHERE ca.deleted_at IS NULL AND ca.etapa NOT IN ('FORA_DO_PERFIL')\n    AND (ca.etapa IN ('CONTRATADO','EM_EXECUCAO','ACOMPANHAMENTO','PROPOSTA_ENVIADA','ENCERRADO')\n      OR EXISTS (SELECT 1 FROM public.propostas p WHERE p.caso_id = ca.id AND p.status NOT IN ('CANCELADA','FALHOU'))\n      OR EXISTS (SELECT 1 FROM public.cobrancas co WHERE co.caso_id = ca.id AND co.tipo = 'CONSULTA' AND co.status = 'PAGA')\n      OR cl.cadastro_em IS NOT NULL)\n) x;`;\n\nconst CAMPOS = ['rg', 'orgao_rg', 'nascimento', 'nacionalidade', 'estado_civil', 'regime_bens', 'profissao', 'conjuge_nome', 'conjuge_cpf', 'cep', 'endereco', 'numero', 'complemento', 'bairro', 'cidade', 'uf', 'telefone2', 'gov_br', 'banco', 'obs'];\n\nreturn $input.all().map((it) => {\n  const j = Object.assign({}, it.json);\n  if (!ACOES.includes(acao)) return { json: j };\n  let email = '';\n  try { email = String($('Conferir Sessão').first().json.email || ''); } catch (e) {}\n  if (!email) return { json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } };\n  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());\n  let de = dia(b.de) || (hoje.slice(0, 8) + '01'), ate = dia(b.ate) || hoje;\n  if (de > ate) { const t = de; de = ate; ate = t; }\n  const serv = ['imovel', 'veiculo', 'investidor'].includes(String(b.servico || '')) ? String(b.servico) : '';\n  const nega = (m) => ({ json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: m } } });\n\n  if (acao === 'ind_lista') {\n    const met = String(b.metrica || '');\n    if (!M[met]) return nega('Este número não tem lista.');\n    const params = [de, ate, serv];\n    if (met === 'origem' || met === 'perda') params.push(String(b.chave || '').slice(0, 80));\n    return { json: { modo: 'SQL', params, sql: BASE + M[met] + FIM } };\n  }\n  if (acao === 'followup') return { json: { modo: 'SQL', params: [de, ate], sql: FOLLOW_SQL } };\n  if (acao === 'cadastros') return { json: { modo: 'SQL', params: [], sql: CADS_SQL } };\n  const id = uuid(b.caso_id);\n  if (!id) return nega('Caso inválido.');\n  if (acao === 'cadastro') return { json: { modo: 'SQL', params: [id], sql: CAD_SQL } };\n\n  // cadastro_salvar\n  const d = b.dados || {};\n  const txt = (v, n) => String(v == null ? '' : v).replace(/[\\u0000-\\u001f]/g, ' ').trim().slice(0, n || 200);\n  const nome = txt(d.nome, 160);\n  if (!nome) return nega('Informe o nome do cliente.');\n  const so = (v) => String(v || '').replace(/\\D/g, '');\n  const cpf = so(d.cpf), cnpj = so(d.cnpj);\n  if (cpf && cpf.length !== 11) return nega('O CPF precisa ter 11 números.');\n  if (cnpj && cnpj.length !== 14) return nega('O CNPJ precisa ter 14 números.');\n  const em = txt(d.email, 160);\n  if (em && !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)) return nega('E-mail inválido.');\n  const cad = {};\n  CAMPOS.forEach((k) => { const v = txt(d[k], k === 'obs' ? 1500 : 200); if (v) cad[k] = v; });\n  if (cad.nascimento && !/^\\d{4}-\\d{2}-\\d{2}$/.test(cad.nascimento)) return nega('Data de nascimento inválida.');\n  const tp = cnpj && !cpf ? 'PJ' : 'PF';\n  return { json: { modo: 'SQL', params: [id, nome, cpf, cnpj, em, txt(d.telefone, 40), tp, JSON.stringify(cad), email], sql: `WITH u AS (\n  UPDATE public.clientes c SET nome = $2, cpf = NULLIF($3, ''), cnpj = NULLIF($4, ''), email = NULLIF($5, ''), telefone = COALESCE(NULLIF($6, ''), c.telefone), tipo_pessoa = $7,\n    cadastro = $8::jsonb, cadastro_em = now(), cadastro_por = $9, updated_at = now()\n  FROM public.casos ca WHERE ca.id = $1::uuid AND ca.cliente_id = c.id AND ca.deleted_at IS NULL RETURNING c.id\n), a AS (\n  INSERT INTO public.eventos_auditoria (tipo_evento, caso_id, ator_tipo, ator_id, metadata)\n  SELECT 'ATUALIZACAO_FATOS', $1::uuid, 'HUMANO', 'Dr. Fábio (app) ' || $9, jsonb_build_object('acao', 'cadastro_cliente') FROM u RETURNING id\n)\nSELECT jsonb_build_object('ok', EXISTS (SELECT 1 FROM u)) AS dados;` } };\n});\n"
+   }
+  },
+  {
+   "id": "9decea58-bf58-4007-aa86-4b5d0cddb7b1",
+   "name": "Ações de Notícias e Preparo",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3420,
+    520
+   ],
+   "parameters": {
+    "jsCode": "// Notícias (Início e noticiário), extras do Início (saúde do sistema, agenda, indicadores) e preparo da consulta (12/11/2026).\nconst b = $('Pedido do App').first().json.body || {};\nconst acao = String(b.acao || '');\nif (!['noticias', 'preparar', 'inicio_extra', 'radar'].includes(acao) && !acao.startsWith('ab_')) return $input.all();\nlet email = '';\ntry { email = String($('Conferir Sessão').first().json.email || ''); } catch (e) {}\nif (!email) return [{ json: { modo: 'NEGADO', status: 401, resposta: { ok: false, erro: 'sessao' } } }];\nif (acao === 'inicio_extra') return [{ json: { modo: 'SQL', params: [], sql: `WITH conv AS (\n  SELECT cv.id, cv.status,\n    (SELECT max(m.created_at) FROM public.mensagens m WHERE m.conversa_id = cv.id AND m.direction = 'INBOUND') AS li,\n    (SELECT max(m.created_at) FROM public.mensagens m WHERE m.conversa_id = cv.id AND m.direction = 'OUTBOUND') AS lo\n  FROM public.conversas cv WHERE cv.last_message_at > now() - interval '24 hours'\n)\nSELECT jsonb_build_object(\n  'saude', jsonb_build_object(\n    'whats_ult_in', (SELECT max(created_at) FROM public.mensagens WHERE direction = 'INBOUND'),\n    'helena_ult_out', (SELECT max(created_at) FROM public.mensagens WHERE direction = 'OUTBOUND' AND COALESCE(payload->>'autor', 'helena') <> 'fabio'),\n    'sem_resposta', (SELECT count(*) FROM conv WHERE COALESCE(status, '') <> 'ENCAMINHADA_HUMANO' AND li IS NOT NULL AND li > COALESCE(lo, 'epoch'::timestamptz) AND li < now() - interval '10 minutes'),\n    'com_voce', (SELECT count(*) FROM conv WHERE status = 'ENCAMINHADA_HUMANO' AND li IS NOT NULL AND li > COALESCE(lo, 'epoch'::timestamptz)),\n    'erros_24h', (SELECT count(*) FROM public.aprovacoes WHERE tipo = 'ERRO_TECNICO' AND created_at > now() - interval '24 hours'),\n    'ult_erro', (SELECT jsonb_build_object('titulo', titulo, 'resumo', left(resumo, 200), 'em', created_at) FROM public.aprovacoes WHERE tipo = 'ERRO_TECNICO' AND created_at > now() - interval '24 hours' ORDER BY created_at DESC LIMIT 1),\n    'asaas_ult', (SELECT max(created_at) FROM public.asaas_eventos),\n    'zapsign_ult', (SELECT max(created_at) FROM public.zapsign_eventos),\n    'noticias_ult', (SELECT max(created_at) FROM public.noticias),\n    'indicadores_ult', (SELECT max(atualizado_em) FROM public.app_indicadores),\n    'google_ult', (SELECT max(data) FROM public.gabriel_metricas),\n    'meta_ult', (SELECT max(data) FROM public.marina_metricas)\n  ),\n  'eventos', (SELECT COALESCE(jsonb_agg(jsonb_build_object('data', e.data, 'titulo', e.titulo, 'tema', e.tema, 'url', e.url, 'fonte', regexp_replace(COALESCE(e.fonte, ''), '^www\\\\.', '')) ORDER BY e.data), '[]'::jsonb)\n    FROM (SELECT * FROM public.app_eventos_mercado WHERE data >= (now() AT TIME ZONE 'America/Sao_Paulo')::date ORDER BY data LIMIT 8) e),\n  'indicadores', (SELECT COALESCE(jsonb_agg(to_jsonb(i) ORDER BY array_position(ARRAY['selic','ipca12','dolar','inad_pf','inad_pj'], i.chave)), '[]'::jsonb) FROM public.app_indicadores i)\n) AS dados;` } }];\n// Atendimento bancário (22/11/2026): formulário do curso ABM, um por caso (tabela app_atend_bancario)\nif (acao.startsWith('ab_')) {\n  const TB = \"CREATE TABLE IF NOT EXISTS public.app_atend_bancario (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), caso_id uuid, nome text, dados jsonb NOT NULL DEFAULT '{}'::jsonb, criado_por text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());\\n\";\n  const uu = (v) => /^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : '';\n  if (acao === 'ab_lista') return [{ json: { modo: 'SQL', params: [], sql: TB + \"SELECT jsonb_build_object('itens', COALESCE((SELECT jsonb_agg(x ORDER BY x.updated_at DESC) FROM (SELECT a.id::text AS id, a.caso_id::text AS caso_id, a.nome, a.dados->>'tipo' AS tipo, a.updated_at, (SELECT string_agg(DISTINCT NULLIF(CASE WHEN d->>'banco' = 'Outro' THEN d->>'banco_outro' ELSE d->>'banco' END, ''), ', ') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.dados->'dividas') = 'array' THEN a.dados->'dividas' ELSE '[]'::jsonb END) d) AS bancos FROM public.app_atend_bancario a ORDER BY a.updated_at DESC LIMIT 100) x), '[]'::jsonb)) AS dados;\" } }];\n  if (acao === 'ab_abrir') return [{ json: { modo: 'SQL', params: [uu(b.id), uu(b.caso_id)], sql: TB + \"SELECT COALESCE((SELECT jsonb_build_object('id', a.id::text, 'caso_id', a.caso_id::text, 'dados', a.dados) FROM public.app_atend_bancario a WHERE ($1 <> '' AND a.id = NULLIF($1, '')::uuid) OR ($1 = '' AND $2 <> '' AND a.caso_id = NULLIF($2, '')::uuid) ORDER BY a.updated_at DESC LIMIT 1), '{}'::jsonb) AS dados;\" } }];\n  if (acao === 'ab_salvar') {\n    let dd = '{}'; try { dd = JSON.stringify(b.dados && typeof b.dados === 'object' ? b.dados : {}); } catch (e) {}\n    if (dd.length > 300000) return [{ json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Formulário grande demais.' } } }];\n    return [{ json: { modo: 'SQL', params: [uu(b.id), uu(b.caso_id), String(b.nome || '').slice(0, 200), dd, email], sql: TB + \"WITH up AS (UPDATE public.app_atend_bancario SET dados = $4::jsonb, nome = NULLIF($3, ''), caso_id = COALESCE(NULLIF($2, '')::uuid, caso_id), updated_at = now() WHERE $1 <> '' AND id = NULLIF($1, '')::uuid RETURNING id), ins AS (INSERT INTO public.app_atend_bancario (caso_id, nome, dados, criado_por) SELECT NULLIF($2, '')::uuid, NULLIF($3, ''), $4::jsonb, NULLIF($5, '') WHERE NOT EXISTS (SELECT 1 FROM up) RETURNING id) SELECT jsonb_build_object('id', COALESCE((SELECT id FROM up), (SELECT id FROM ins))::text) AS dados;\" } }];\n  }\n  // Análise de contrato com IA (22/11/2026): o fluxo Diagnóstico IA grava o resultado em app_ia_jobs; o app consulta aqui até ficar pronto.\n  if (acao === 'ab_job') return [{ json: { modo: 'SQL', params: [String(b.job || '').replace(/[^a-z0-9-]/gi, '').slice(0, 80), email], sql: \"CREATE TABLE IF NOT EXISTS public.app_ia_jobs (id text PRIMARY KEY, email text, tipo text, status text NOT NULL DEFAULT 'rodando', texto text, cortado boolean NOT NULL DEFAULT false, erro text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());\\nSELECT COALESCE((SELECT jsonb_build_object('status', j.status, 'texto', j.texto, 'cortado', j.cortado, 'erro', j.erro) FROM public.app_ia_jobs j WHERE j.id = $1 AND (j.email = $2 OR $2 = '' OR j.email = '')), jsonb_build_object('status', 'rodando')) AS dados;\" } }];\n  return [{ json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Ação desconhecida.' } } }];\n}\n// Radar bancário (22/11/2026): último retrato gravado pelo fluxo Pautas | Noticias (BACEN SGS, IF.data, CVM IPE)\nif (acao === 'radar') return [{ json: { modo: 'SQL', params: [], sql: `SELECT (SELECT dados FROM public.app_radar_bancos ORDER BY gerado_em DESC LIMIT 1) AS dados;` } }];\nif (acao === 'noticias') {\n  const tema = ['IMOBILIARIO', 'BANCARIO', 'AGRO', 'ECONOMIA', 'BACEN', 'TRIBUNAIS'].includes(String(b.tema || '')) ? String(b.tema) : '';\n  return [{ json: { modo: 'SQL', params: [tema], sql: `SELECT COALESCE(jsonb_agg(x ORDER BY x.dia DESC, x.relevancia DESC, x.em DESC), '[]'::jsonb) AS dados FROM (\n  SELECT n.id::text AS id, n.url, n.titulo, regexp_replace(COALESCE(n.fonte, ''), '^www\\\\.', '') AS fonte, n.resumo, n.impacto, COALESCE(n.tema, 'ECONOMIA') AS tema, n.publico, n.relevancia,\n    NULLIF(n.imagem, '-') AS imagem, n.sugestoes,\n    COALESCE(n.publicada_em, n.created_at) AS em, (COALESCE(n.publicada_em, n.created_at) AT TIME ZONE 'America/Sao_Paulo')::date AS dia,\n    jsonb_array_length(COALESCE(n.sugestoes, '[]'::jsonb)) AS n_sug\n  FROM public.noticias n\n  WHERE n.created_at > now() - interval '10 days' AND ($1 = '' OR n.tema = $1)\n    AND COALESCE(n.fonte, '') !~* '(advogad|advocacia|\\\\.adv\\\\.br|escritorio|blog\\\\.mege|meucurso)'\n  ORDER BY COALESCE(n.publicada_em, n.created_at) DESC LIMIT 80) x;` } }];\n}\nconst id = /^[0-9a-f-]{36}$/i.test(String(b.caso_id || '')) ? String(b.caso_id) : '';\nif (!id) return [{ json: { modo: 'NEGADO', status: 400, resposta: { ok: false, erro: 'Caso inválido.' } } }];\nreturn [{ json: { modo: 'SQL', params: [id], sql: `SELECT jsonb_build_object(\n  'consulta', (SELECT jsonb_build_object('id', a.id::text, 'inicio', a.inicio, 'fim', a.fim, 'status', a.status, 'meet', a.meet_url, 'modalidade', COALESCE(a.modalidade, 'ONLINE'),\n      'numero', (SELECT count(*) FROM public.agendamentos a2 WHERE a2.caso_id = a.caso_id AND a2.status = 'REALIZADO' AND a2.inicio < a.inicio) + 1)\n    FROM public.agendamentos a WHERE a.caso_id = $1::uuid AND a.status IN ('CONFIRMADO','RESERVADO','REALIZADO') AND a.inicio > now() - interval '6 hours' ORDER BY a.inicio LIMIT 1),\n  'documentos', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', d.id::text, 'tipo', d.tipo_documento, 'nome', COALESCE(NULLIF(d.nome_original, ''), d.nome_arquivo), 'mime', d.mime_type,\n      'em', COALESCE(d.recebido_em, d.created_at), 'lido', d.analisado_em IS NOT NULL OR d.dados_extraidos IS NOT NULL, 'dados', d.dados_extraidos, 'texto', left(COALESCE(d.texto_extraido, ''), 1500),\n      'tem_arquivo', d.storage_path IS NOT NULL OR EXISTS (SELECT 1 FROM public.documentos_arquivos x WHERE x.documento_id = d.id)) ORDER BY COALESCE(d.recebido_em, d.created_at) DESC), '[]'::jsonb)\n    FROM public.documentos d WHERE d.caso_id = $1::uuid),\n  'pendencias', (SELECT COALESCE(jsonb_agg(jsonb_build_object('tipo', pd.tipo_documento, 'descricao', pd.descricao, 'obrigatoria', pd.obrigatoria, 'pedido', pd.solicitado_em)), '[]'::jsonb)\n    FROM public.pendencias_documentais pd WHERE pd.caso_id = $1::uuid AND pd.recebido_em IS NULL AND pd.dispensado_em IS NULL AND COALESCE(pd.status, 'PENDENTE') NOT IN ('RECEBIDO','DISPENSADO','CANCELADO'))\n) AS dados;` } }];\n"
+   }
+  },
+  {
+   "id": "768a5fc1-6bae-4dbd-9565-5953aa5bdc9c",
+   "name": "Ler Cache",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    110,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const sd = $getWorkflowStaticData('global');\nconst vivo = sd.cfg && sd.cfgT && (Date.now() - Number(sd.cfgT)) < 600000;\nreturn [{ json: vivo ? { __cache: true, cfg: sd.cfg } : { __cache: false } }];",
+    "mode": "runOnceForAllItems"
+   }
+  },
+  {
+   "id": "4e1b12b6-7fb7-4b77-b0b7-377ed98e1d77",
+   "name": "Em Cache?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "combinator": "and",
+     "conditions": [
+      {
+       "leftValue": "={{ $json.__cache === true }}",
+       "operator": {
+        "operation": "true",
+        "singleValue": true,
+        "type": "boolean"
+       },
+       "rightValue": ""
+      }
+     ],
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "6980ffba-eb98-430b-ba28-63162d89f1b2",
+   "name": "Config Final",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    330,
+    100
+   ],
+   "parameters": {
+    "jsCode": "const sd = $getWorkflowStaticData('global');\nconst j = $input.first().json || {};\nif (j.__cache === true && j.cfg) return [{ json: j.cfg }];\nsd.cfg = j;\nsd.cfgT = Date.now();\nreturn [{ json: j }];",
+    "mode": "runOnceForAllItems"
+   }
+  }
+ ],
+ "connections": {
+  "É Login?": {
+   "main": [
+    [
+     {
+      "node": "Google: Conferir Login",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Conferir Sessão",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Google: Conferir Login": {
+   "main": [
+    [
+     {
+      "node": "Validar Google",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Validar Google": {
+   "main": [
+    [
+     {
+      "node": "Login Válido?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Login Válido?": {
+   "main": [
+    [
+     {
+      "node": "Criar Sessão",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Criar Sessão": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conferir Sessão": {
+   "main": [
+    [
+     {
+      "node": "Planejar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Modo": {
+   "main": [
+    [
+     {
+      "node": "Executar SQL",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Chamar Página do Agente",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Orquestrador: Mudar Etapa",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Executar SQL": {
+   "main": [
+    [
+     {
+      "node": "Formatar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Erro SQL",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chamar Página do Agente": {
+   "main": [
+    [
+     {
+      "node": "Resultado da Página",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resultado da Página": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Orquestrador: Mudar Etapa": {
+   "main": [
+    [
+     {
+      "node": "Resultado da Etapa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resultado da Etapa": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Formatar": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Erro SQL": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Planejar": {
+   "main": [
+    [
+     {
+      "node": "Ignorar Casos Excluídos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ignorar Casos Excluídos": {
+   "main": [
+    [
+     {
+      "node": "Ações da Conversa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ações da Conversa": {
+   "main": [
+    [
+     {
+      "node": "Ações de Processos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ações de Processos": {
+   "main": [
+    [
+     {
+      "node": "Ações de Casos e Documentos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ações de Casos e Documentos": {
+   "main": [
+    [
+     {
+      "node": "Ações do Diagnóstico",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ações do Diagnóstico": {
+   "main": [
+    [
+     {
+      "node": "Ações do Painel",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ações do Painel": {
+   "main": [
+    [
+     {
+      "node": "Ações do Cadastro e Listas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ações do Cadastro e Listas": {
+   "main": [
+    [
+     {
+      "node": "Ações de Notícias e Preparo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ações de Notícias e Preparo": {
+   "main": [
+    [
+     {
+      "node": "Modo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pedido do App": {
+   "main": [
+    [
+     {
+      "node": "Ler Cache",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ler Cache": {
+   "main": [
+    [
+     {
+      "node": "Em Cache?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Em Cache?": {
+   "main": [
+    [
+     {
+      "node": "Config Final",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Buscar Config",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar Config": {
+   "main": [
+    [
+     {
+      "node": "Config Final",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Config Final": {
+   "main": [
+    [
+     {
+      "node": "É Login?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}
