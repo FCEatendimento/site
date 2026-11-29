@@ -2386,6 +2386,20 @@ VIEWS.mais = async () => {
   $('#mSair').onclick = () => $('[data-sair]').click();
 };
 // ---------- CONTEÚDO (calendário por canal) ----------
+// Desempenho (29/11/2026): o que foi publicado nos últimos 14 dias frente à cota de cada canal e os leads que chegaram pelas redes (30 dias).
+// Alcance e seguidores não estão no app: o n8n não tem acesso ao Instagram/LinkedIn/Metricool.
+async function desempenhoConteudo(itens, hoje, forcar) {
+  const ant = []; for (let i = 14; i >= 1; i--) ant.push(contSoma(hoje, -i));
+  const lin = Object.entries(CONT.canais).map(([c, m]) => { let vag = 0, pub = 0; ant.forEach((k) => { vag += contVagas(k).filter((v) => v.canal === c).length; }); pub = itens.filter((x) => x.canal === c && x.status === 'PUBLICADO' && x.data < hoje && ant.includes(x.data)).length; return [m.nome, vag, pub]; });
+  let org = null;
+  try { const d30 = contSoma(hoje, -30); const ind = await dados('ind:' + d30 + ':' + hoje + ':org', 'indicadores', { de: d30, ate: hoje, servico: '' }, forcar); const o = (ind && ind.origens) || []; org = o.filter((x) => ['INSTAGRAM', 'LINKEDIN', 'META_ORGANICO', 'FACEBOOK', 'YOUTUBE'].includes(x.origem)).reduce((a, x) => a + Number(x.n || 0), 0); } catch (e) {}
+  const cont = $('#cont'); if (!cont || !/^#\/conteudo/.test(location.hash)) return;
+  const el = document.createElement('div'); el.className = 'card'; el.style.marginTop = '12px';
+  el.innerHTML = '<div class="cab"><h2>' + ic('grafico', 's') + ' Desempenho dos últimos 14 dias</h2></div><div class="tab-wrap"><table class="tb"><thead><tr><th style="text-align:left">Canal</th><th>Vagas da cota</th><th>Publicados</th><th>Cumprimento</th></tr></thead><tbody>' +
+    lin.map(([n, v, p]) => '<tr><td style="text-align:left">' + esc(n) + '</td><td>' + v + '</td><td>' + p + '</td><td style="font-weight:650;color:' + (v && p / v >= 0.8 ? 'var(--ok)' : v ? 'var(--bad)' : 'inherit') + '">' + (v ? Math.round(100 * p / v) + '%' : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
+    '<div class="pq mut" style="padding:8px 16px 14px">Leads que chegaram pelas redes (Instagram, Facebook, LinkedIn, YouTube) nos últimos 30 dias: <b>' + (org == null ? '—' : org) + '</b>. Alcance e seguidores não entram aqui: o app não tem acesso às contas das redes.</div>';
+  const ref = $('.cc-canais', cont); if (ref) ref.after(el); else cont.prepend(el);
+}
 const STATUS_POST = { AGUARDANDO: 'para aprovar', APROVADO: 'aprovado', PUBLICANDO: 'publicando', PUBLICADO: 'publicado', FALHOU: 'falhou', RASCUNHO: 'rascunho' };
 const PUB_POST = { DEVEDOR: 'devedor', ARREMATANTE: 'arrematante', GERAL: 'geral', GARANTIA: 'garantia', VEICULO: 'veículo' };
 function itemPauta(n) {
@@ -2485,6 +2499,7 @@ VIEWS.conteudo = async (_, forcar) => {
   h += '<div class="cc-grade"><div class="cc-cal">' + cal + '</div><aside class="cc-lado"><div class="sec-tit" style="margin-top:0">' + ic('jornal', 's') + 'Sugestões a partir de notícias</div><div class="card"><div class="corpo cc-nts">' + sug + '</div></div>' +
     '<p class="pp mut" style="margin:10px 2px 0">As sugestões são só ponto de partida: o conteúdo é definido com o senhor antes de entrar no calendário. Nada é publicado automaticamente.</p></aside></div>';
   $('#cont').innerHTML = h;
+  desempenhoConteudo(itens, hoje, forcar);
   const recarregar = () => { delete S.cache.conteudo; VIEWS.conteudo(null, true); };
   if ($('#ccIr')) $('#ccIr').onclick = () => $('.cc-lado').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $$('[data-filtro]').forEach((b) => b.onclick = () => { S.contFiltro = (S.contFiltro === b.dataset.filtro && b.classList.contains('cc-canal')) ? 'TODOS' : b.dataset.filtro; VIEWS.conteudo(); });
@@ -3603,7 +3618,7 @@ async function calendarioPrazos(el, forcar) {
 <script src="prazos.js?v=1"></script>
 <script src="radar.js?v=1"></script>
 <script src="bancario.js?v=6"></script>
-<script src="comercial.js?v=1"></script>
+<script src="comercial.js?v=2"></script>
 <script>
 /* Efeito 3D: inclinação leve dos indicadores ao passar o mouse */
 (function(){if(matchMedia('(prefers-reduced-motion: reduce)').matches||!matchMedia('(hover:hover)').matches)return;

@@ -1,6 +1,6 @@
 // Aba "Comercial" (#/comercial), 22/11/2026 — conteúdo da planilha Gestao_Comercial (metas, funil, CAC/LTV, time, rituais, precificação REPB),
 // do mapa "Qualificação do Lead" e do fluxo do setor jurídico (extrajudicial). Material interno de trabalho: calculadoras e roteiros.
-// Não grava nada no banco e não chama a API: os números digitados ficam só na tela (checklist em localStorage).
+// Números reais (29/11/2026): busca os Indicadores (mês e 12 meses) para preencher as calculadoras; o checklist fica em localStorage.
 (function () {
 const css = document.createElement('style');
 css.textContent = `
@@ -44,8 +44,8 @@ const card = (t, sub, corpo) => '<div class="cm-c"><h3>' + esc(t) + '</h3>' + (s
 function abaFunil() {
   const conv = [['Lead → Agendamento', 40], ['Agendamento → Atendimento', 70], ['Atendimento → Proposta', 80], ['Proposta → Fechamento', 30]];
   return card('Quanto preciso gerar para bater a meta', 'Regra de 3 de baixo para cima: meta de receita ÷ ticket médio = contratos; depois divide pelas taxas de conversão de cada etapa. Números de partida da planilha; altere à vontade.',
-    '<div class="cm-g">' + campo('cmMeta', 'Meta de receita (R$)', '200000') + campo('cmTk', 'Ticket médio (R$)', '13997') +
-    conv.map((c, i) => campo('cmC' + i, c[0] + ' (%)', String(c[1]))).join('') + '</div><div class="cm-kpi" id="cmFunOut"></div>' +
+    '<div class="cm-g">' + campo('cmMeta', 'Meta de receita (R$)', String(REAL.meta || '200000')) + campo('cmTk', 'Ticket médio (R$)', String(REAL.ticket ? Math.round(REAL.ticket) : '13997')) +
+    conv.map((c, i) => campo('cmC' + i, c[0] + ' (%)', String(REAL.conv && REAL.conv[i] != null ? REAL.conv[i] : c[1]))).join('') + '</div><div class="cm-kpi" id="cmFunOut"></div>' +
     '<p class="cm-aviso">A etapa com a menor taxa realizada é o gargalo do funil: é nela que o time deve focar primeiro. Os números reais do mês estão em Indicadores.</p>');
 }
 function calcFunil() {
@@ -63,7 +63,7 @@ const CHECK = ['Todo lead entra no CRM no mesmo dia', 'Cada negócio tem etapa e
 function abaCac() {
   let marc = {}; try { marc = JSON.parse(localStorage.getItem('fce_cm_check') || '{}'); } catch (e) {}
   return card('CAC e LTV', 'CAC = investimento ÷ clientes ganhos. LTV = ticket médio × contratos por cliente. Saudável: LTV ÷ CAC maior ou igual a 3.',
-    '<div class="cm-g">' + campo('cmInv', 'Investimento no período (R$)', '7000') + campo('cmCli', 'Clientes ganhos', '12') + campo('cmTk2', 'Ticket médio (R$)', '12000') + campo('cmCtr', 'Contratos por cliente', '1') + '</div><div class="cm-kpi" id="cmCacOut"></div>') +
+    '<div class="cm-g">' + campo('cmInv', 'Investimento no período (R$)', String(REAL.ads != null ? Math.round(REAL.ads) : '7000')) + campo('cmCli', 'Clientes ganhos', String(REAL.contratos != null ? REAL.contratos : '12')) + campo('cmTk2', 'Ticket médio (R$)', String(REAL.ticket ? Math.round(REAL.ticket) : '12000')) + campo('cmCtr', 'Contratos por cliente', '1') + '</div><div class="cm-kpi" id="cmCacOut"></div>') +
     card('Metas do time por função', 'Estrutura da planilha: uma métrica principal por função.', tabela(['Função', 'Métrica principal', 'Meta'], TIME)) +
     card('Rituais de gestão', 'Cadência que mantém o time olhando para o mesmo número.', tabela(['Ritual', 'Frequência', 'Duração', 'Para quê'], RITUAIS)) +
     card('Checklist de gestão de vendas', 'Marque o que já está em dia (fica salvo neste aparelho).', CHECK.map((t, i) => '<label class="cm-ck"><input type="checkbox" data-cmck="' + i + '"' + (marc[i] ? ' checked' : '') + '><span>' + esc(t) + '</span></label>').join(''));
@@ -143,11 +143,38 @@ function abaFluxo() {
 
 const ABAS = [['funil', 'Metas e funil', abaFunil, calcFunil], ['cac', 'CAC, LTV e time', abaCac, calcCac], ['hon', 'Honorários REPB', abaHon, calcHon], ['qual', 'Qualificação do lead', abaQual, null], ['fluxo', 'Fluxo do jurídico', abaFluxo, null]];
 
+// Números reais (29/11/2026): o mês corrente e os últimos 12 meses vêm dos Indicadores e preenchem as calculadoras (dá para alterar).
+let REAL = {};
+async function carregarReal() {
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const d12 = new Date(hoje + 'T12:00:00'); d12.setMonth(d12.getMonth() - 12); const de12 = d12.toISOString().slice(0, 10);
+  let m = {}, a = {};
+  try { [m, a] = await Promise.all([dados('cm:mes:' + hoje, 'indicadores', { de: hoje.slice(0, 8) + '01', ate: hoje, servico: '' }), dados('cm:12m:' + hoje, 'indicadores', { de: de12, ate: hoje, servico: '' })]); } catch (e) { return; }
+  const x = (a && a.atual) || {}, f = (a && a.funil) || {}, mm = (m && m.atual) || {}, metas = (m && m.metas) || {};
+  const pct = (n, d) => Number(d) ? Math.round(100 * Number(n) / Number(d)) : null;
+  REAL = { ok: true, meta: Number(metas.recebido_mes) || null, metaCon: Number(metas.contratos_mes) || null, recMes: Number(mm.recebido || 0), conMes: Number(mm.contratos || 0),
+    ticket: Number(x.contratos) ? Number(x.contratos_valor) / Number(x.contratos) : null, ads: Number(x.ads_google || 0) + Number(x.ads_meta || 0), contratos: Number(x.contratos || 0), novos: Number(x.novos || 0),
+    conv: [pct(x.consultas, x.novos), pct(x.realizadas, Number(x.realizadas) + Number(x.faltas)), pct(f.segunda, f.consulta), pct(f.contrato, f.segunda)] };
+}
+function cardReal() {
+  if (!REAL.ok) return '';
+  const nomes = ['Lead → consulta paga', 'Comparecimento', 'Consulta → 2ª consulta/proposta', 'Proposta → contrato'];
+  const vs = REAL.conv.map((v, i) => [nomes[i], v]).filter((x) => x[1] != null);
+  const gargalo = vs.length ? vs.reduce((a, b) => (b[1] < a[1] ? b : a)) : null;
+  const cac = REAL.contratos ? REAL.ads / REAL.contratos : null;
+  return card('Realizado', 'Números reais do app: mês corrente e últimos 12 meses. Eles já preenchem as calculadoras abaixo.',
+    '<div class="cm-kpi">' + '<div class="' + (REAL.meta && REAL.recMes >= REAL.meta ? 'ok' : '') + '">Recebido no mês<b>' + R(REAL.recMes) + '</b>' + (REAL.meta ? 'meta ' + R(REAL.meta) : '') + '</div>' +
+    '<div>Contratos no mês<b>' + br(REAL.conMes) + '</b>' + (REAL.metaCon ? 'meta ' + br(REAL.metaCon) : '') + '</div>' +
+    '<div>Ticket médio (12 m)<b>' + (REAL.ticket ? R(REAL.ticket) : '—') + '</b></div><div>CAC em anúncios (12 m)<b>' + (cac != null ? R(cac) : '—') + '</b>' + br(REAL.contratos) + ' contrato(s)</div>' +
+    '<div>Lead → contrato (12 m)<b>' + (REAL.novos ? br(100 * REAL.contratos / REAL.novos, 1) + '%' : '—') + '</b>' + br(REAL.novos) + ' leads</div>' +
+    (gargalo ? '<div class="bad">Gargalo<b>' + esc(gargalo[0]) + '</b>' + gargalo[1] + '%</div>' : '') + '</div>');
+}
 VIEWS.comercial = async () => {
   titulo('Comercial');
+  if (!REAL.ok) { carregando(3); await carregarReal(); }
   S.cmAba = S.cmAba || 'funil';
   const a = ABAS.find((x) => x[0] === S.cmAba) || ABAS[0];
-  $('#cont').innerHTML = '<div class="abas" role="tablist">' + ABAS.map((x) => '<button type="button" data-cma="' + x[0] + '" class="' + (x[0] === a[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>').join('') + '</div><div class="cm">' + a[2]() + '</div>';
+  $('#cont').innerHTML = '<div class="abas" role="tablist">' + ABAS.map((x) => '<button type="button" data-cma="' + x[0] + '" class="' + (x[0] === a[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>').join('') + '</div><div class="cm">' + (S.cmAba === 'funil' || S.cmAba === 'cac' ? cardReal() : '') + a[2]() + '</div>';
   $$('[data-cma]').forEach((b) => b.onclick = () => { S.cmAba = b.dataset.cma; VIEWS.comercial(); window.scrollTo(0, 0); });
   if (a[3]) { $$('#cont input.inp').forEach((i) => i.oninput = a[3]); a[3](); }
   $$('[data-cmck]').forEach((c) => c.onchange = () => { let m = {}; try { m = JSON.parse(localStorage.getItem('fce_cm_check') || '{}'); } catch (e) {} m[c.dataset.cmck] = c.checked; try { localStorage.setItem('fce_cm_check', JSON.stringify(m)); } catch (e) {} });
