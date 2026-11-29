@@ -1,0 +1,160 @@
+{
+ "id": "poLwZzGmEtWa4Gus",
+ "name": "FCE v2 | Vigia",
+ "active": true,
+ "updatedAt": "2026-11-24T15:01:08.973Z",
+ "nodes": [
+  {
+   "id": "593a941c-9b10-4e93-997d-e421ab0c7acd",
+   "name": "Erro em Workflow FCE v2",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "67b4e7c8-9412-4ac9-b649-7ba509d62b2f",
+   "name": "Resumir Erro",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    224,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const e = $json.execution || {};\nconst w = $json.workflow || {};\nconst msg = (e.error && (e.error.message || e.error.description)) || 'Erro sem mensagem';\nconst no = e.lastNodeExecuted || 'desconhecido';\nreturn { json: {\n  tipo: 'ERRO_TECNICO',\n  titulo: String(w.name || 'Workflow').slice(0, 120),\n  resumo: 'Falha no passo \"' + no + '\": ' + String(msg).slice(0, 400) + (e.url ? ' | Execução: ' + e.url : ''),\n  caso_id: '',\n  conversa_id: '',\n  exige_decisao: false,\n  payload: { workflow_id: w.id || null, execucao_id: e.id || null, url: e.url || null, modo: e.mode || null }\n} };"
+   }
+  },
+  {
+   "id": "598b7aae-7a05-46f1-ab25-480dcecdfc88",
+   "name": "Avisar Fabio do Erro",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "position": [
+    448,
+    0
+   ],
+   "parameters": {
+    "mode": "each",
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "WGOzkDdVuvFMq4uC",
+     "cachedResultName": "FCE v2 | Avisar Fabio"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "tipo": "={{ $json.tipo }}",
+      "titulo": "={{ $json.titulo }}",
+      "resumo": "={{ $json.resumo }}",
+      "caso_id": "={{ $json.caso_id }}",
+      "conversa_id": "={{ $json.conversa_id }}",
+      "exige_decisao": "={{ $json.exige_decisao }}",
+      "payload": "={{ $json.payload }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "tipo",
+       "displayName": "tipo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "titulo",
+       "displayName": "titulo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "resumo",
+       "displayName": "resumo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "caso_id",
+       "displayName": "caso_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "conversa_id",
+       "displayName": "conversa_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "exige_decisao",
+       "displayName": "exige_decisao",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "boolean"
+      },
+      {
+       "id": "payload",
+       "displayName": "payload",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object"
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Erro em Workflow FCE v2": {
+   "main": [
+    [
+     {
+      "node": "Resumir Erro",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resumir Erro": {
+   "main": [
+    [
+     {
+      "node": "Avisar Fabio do Erro",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}
