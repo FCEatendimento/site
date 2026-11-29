@@ -1,0 +1,377 @@
+{
+ "id": "WGOzkDdVuvFMq4uC",
+ "name": "FCE v2 | Avisar Fabio",
+ "active": true,
+ "updatedAt": "2026-11-24T15:00:50.363Z",
+ "nodes": [
+  {
+   "id": "114b3e74-970d-4b2e-80cc-5a7ff7c21b13",
+   "name": "Pedido de Aviso",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "tipo"
+      },
+      {
+       "name": "titulo"
+      },
+      {
+       "name": "resumo"
+      },
+      {
+       "name": "caso_id"
+      },
+      {
+       "name": "conversa_id"
+      },
+      {
+       "name": "exige_decisao",
+       "type": "boolean"
+      },
+      {
+       "name": "payload",
+       "type": "object"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bab8440e-9b1f-460b-a474-f8d983360ca7",
+   "name": "Buscar Config",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "position": [
+    224,
+    0
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "2s4FcRcJPLqPyVTz",
+     "cachedResultName": "FCE v2 | Config"
+    },
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "64dcd668-fee2-408e-891b-0a5f5d021c3f",
+   "name": "Registrar Aprovacao",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.7,
+   "position": [
+    448,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH ins AS (\n  INSERT INTO public.aprovacoes (caso_id, conversa_id, tipo, exige_decisao, titulo, resumo, payload)\n  VALUES (NULLIF($1,'')::uuid, NULLIF($2,'')::uuid, $3, $4::boolean, $5, NULLIF($6,''), COALESCE(NULLIF($7,''),'{}')::jsonb)\n  RETURNING *\n)\nSELECT ins.id AS aprovacao_id, ins.tipo, ins.titulo, ins.resumo, ins.exige_decisao, ins.caso_id, ins.conversa_id,\n       COALESCE(cl.nome, ct.nome, 'Sem nome') AS cliente_nome,\n       COALESCE(ct.wa_phone, '') AS cliente_telefone,\n       COALESCE(ca.kommo_lead_id, cv.kommo_lead_id) AS kommo_lead_id,\n       ca.etapa, ca.urgencia\nFROM ins\nLEFT JOIN public.casos ca ON ca.id = ins.caso_id\nLEFT JOIN public.clientes cl ON cl.id = ca.cliente_id\nLEFT JOIN public.conversas cv ON cv.id = COALESCE(ins.conversa_id,\n  (SELECT c2.id FROM public.conversas c2 WHERE c2.caso_id = ins.caso_id ORDER BY c2.updated_at DESC LIMIT 1))\nLEFT JOIN public.contatos ct ON ct.id = cv.contato_id;",
+    "options": {
+     "queryReplacement": "={{ [ $(\"Pedido de Aviso\").first().json.caso_id || \"\", $(\"Pedido de Aviso\").first().json.conversa_id || \"\", $(\"Pedido de Aviso\").first().json.tipo, $(\"Pedido de Aviso\").first().json.exige_decisao === true, $(\"Pedido de Aviso\").first().json.titulo || \"Aviso\", $(\"Pedido de Aviso\").first().json.resumo || \"\", JSON.stringify($(\"Pedido de Aviso\").first().json.payload || {}) ] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "e69dR5bVIx0QjVhJ",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "d440e1db-fb51-4c95-b269-7245a00c189d",
+   "name": "Preparar Mensagem",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    672,
+    0
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const cfg = $('Buscar Config').first().json;\nconst a = $json;\nconst ped = $('Pedido de Aviso').first().json;\nlet origem = '';\nlet motivoPl = '';\nlet leadPayload = null;\nlet encaixe = false;\ntry { const pl = typeof ped.payload === 'string' ? JSON.parse(ped.payload) : (ped.payload || {}); origem = String(pl.origem || ''); motivoPl = String(pl.motivo || ''); encaixe = pl.encaixe === true; if (pl.kommo_lead_id && Number(pl.kommo_lead_id) > 0) leadPayload = Number(pl.kommo_lead_id); } catch (e) {}\nconst meta = origem === 'marina';\nconst site = /Guia/i.test(origem);\nconst limpar = (s, max) => String(s ?? '').replace(/[\\r\\n\\t]+/g, ' ').replace(/ {4,}/g, '   ').trim().slice(0, max);\n\nconst rotulos = {\n  URGENCIA: 'URGENTE: prazo ou leilão próximo',\n  PEDIDO_HUMANO: motivoPl === 'cliente_escreveu_conversa_humana' ? 'Nova mensagem do cliente' : (/(pediu|solicit|quer falar|prefere falar|falar com (o )?(dr|doutor|advogado|humano|atendente|pessoa))/i.test(String(a.resumo || '').split(' | ')[0]) ? 'Cliente pediu atendimento humano' : 'Helena encaminhou o caso para você'),\n  FORA_DO_PERFIL: 'Caso fora do perfil',\n  ACEITAR_CASO: 'Ficha pronta para sua decisão',\n  PROPOSTA: 'Proposta para aprovar',\n  MINUTA: 'Minuta para revisar',\n  CAMPANHA: meta ? 'Meta Ads (Facebook e Instagram)' : (a.exige_decisao ? 'Google Ads: para aprovar' : 'Google Ads'),\n  ERRO_TECNICO: 'Erro técnico no sistema',\n  PAGAMENTO: 'Financeiro',\n  CONTRATO: 'Contrato',\n  CONTEUDO: site ? 'Site' : 'LinkedIn',\n  LEAD_SITE: 'Novo contato pelo site'\n};\nconst rotulo = (a.tipo === 'AGENDA' && encaixe) ? 'URGENTE: cliente quer consulta ainda hoje' : (rotulos[a.tipo] || 'Aviso');\nconst p1 = limpar(a.titulo ? rotulo + ' - ' + a.titulo : rotulo, 200);\nconst semCaso = !a.caso_id;\nconst p2 = limpar(semCaso ? (a.tipo === 'CONTEUDO' ? (site ? 'Beatriz, guias do site' : 'Beatriz, conteúdo do LinkedIn') : (a.tipo === 'LEAD_SITE' ? (origem === 'site-contato' ? 'Site, formulário de contato' : 'Site, e-book gratuito') : (a.tipo === 'CAMPANHA' ? (meta ? 'Marina, anúncios do Facebook e Instagram' : 'Gabriel, tráfego do Google Ads') : (meta ? 'Marina, anúncios do Facebook e Instagram' : 'Escritório FCE')))) : (a.cliente_nome + (a.cliente_telefone ? ' (+' + a.cliente_telefone + ')' : '')), 150);\nconst p3 = limpar(a.resumo || 'Sem resumo.', 700);\n\n// Kommo (ordem do Dr. Fábio, 24/11/2026): NUNCA criar tarefa no Kommo. Tarefas e avisos ficam só no app (Aprovações) + WhatsApp.\n// No Kommo, apenas nota no lead (histórico, sem notificação). Sem lead vinculado, nada vai ao Kommo.\nconst leadId = a.kommo_lead_id || leadPayload;\nconst texto = rotulo + ': ' + (a.titulo || '') + '\\n\\n' + (a.resumo || '');\nlet kommo_metodo = 'GET', kommo_url = cfg.kommo_base_url + '/api/v4/account', kommo_body = '{}', kommo_modo = 'nenhum';\nif (leadId) {\n  kommo_metodo = 'POST'; kommo_url = cfg.kommo_base_url + '/api/v4/leads/' + Number(leadId) + '/notes'; kommo_body = JSON.stringify([{ note_type: 'common', params: { text: texto.slice(0, 2000) } }]); kommo_modo = 'nota';\n}\n\nreturn { json: { ...a, p1, p2, p3, fabio_whatsapp: cfg.fabio_whatsapp, phone_number_id: cfg.whatsapp_producao_phone_number_id,\n  template: cfg.template_alerta, kommo_metodo, kommo_url, kommo_body, kommo_modo } };"
+   }
+  },
+  {
+   "id": "b7a32835-9430-47b9-84e7-60ff870465d8",
+   "name": "Enviar Aviso WhatsApp",
+   "webhookId": "2d830bbc-280e-4896-b0ea-2468566f957e",
+   "type": "n8n-nodes-base.whatsApp",
+   "typeVersion": 1.1,
+   "onError": "continueRegularOutput",
+   "position": [
+    896,
+    0
+   ],
+   "parameters": {
+    "phoneNumberId": "={{ $json.phone_number_id }}",
+    "recipientPhoneNumber": "={{ $json.fabio_whatsapp }}",
+    "template": "={{ $json.template }}|pt_BR",
+    "components": {
+     "component": [
+      {
+       "bodyParameters": {
+        "parameter": [
+         {
+          "text": "={{ $json.p1 }}"
+         },
+         {
+          "text": "={{ $json.p2 }}"
+         },
+         {
+          "text": "={{ $json.p3 }}"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "credentials": {
+    "whatsAppApi": {
+     "id": "egyykRNJ0UYngFNk",
+     "name": "WhatsApp account"
+    }
+   }
+  },
+  {
+   "id": "f17003b0-6776-457c-81d4-83cfdd638eae",
+   "name": "Nota no Kommo",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "onError": "continueRegularOutput",
+   "position": [
+    1232,
+    0
+   ],
+   "parameters": {
+    "method": "={{ $(\"Preparar Mensagem\").first().json.kommo_metodo }}",
+    "url": "={{ $(\"Preparar Mensagem\").first().json.kommo_url }}",
+    "authentication": "genericCredentialType",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ $(\"Preparar Mensagem\").first().json.kommo_body }}",
+    "options": {},
+    "genericAuthType": "httpHeaderAuth"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "eEQzzRjfm2Ei29xO",
+     "name": "Kommo FCE"
+    }
+   }
+  },
+  {
+   "id": "63f7f278-29d9-4064-ade6-863511633d1e",
+   "name": "Registrar Aviso Enviado",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.7,
+   "position": [
+    1344,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH upd AS (\n  UPDATE public.aprovacoes\n  SET avisos_enviados = avisos_enviados + 1, ultimo_aviso_em = now(), updated_at = now(),\n      payload = payload || jsonb_build_object('whatsapp_ok', $2::boolean, 'kommo_ok', $3::boolean, 'kommo_modo', $5)\n                        || CASE WHEN NULLIF($4,'') IS NOT NULL THEN jsonb_build_object('kommo_task_id', $4) ELSE '{}'::jsonb END\n  WHERE id = $1::uuid\n  RETURNING id, caso_id, conversa_id, tipo\n), aud AS (\n  INSERT INTO public.eventos_auditoria (tipo_evento, caso_id, conversa_id, ator_tipo, ator_id, metadata)\n  SELECT 'AVISO_FABIO', caso_id, conversa_id, 'SISTEMA', 'FCE v2 | Avisar Fabio',\n         jsonb_build_object('aprovacao_id', id, 'tipo', tipo, 'whatsapp_ok', $2::boolean, 'kommo_ok', $3::boolean, 'kommo_modo', $5, 'kommo_task_id', NULLIF($4,''))\n  FROM upd\n  RETURNING id\n)\nSELECT upd.id AS aprovacao_id, $2::boolean AS whatsapp_ok, $3::boolean AS kommo_ok FROM upd;",
+    "options": {
+     "queryReplacement": "={{ [ $json.aprovacao_id, $json.whatsapp_ok, $json.kommo_ok, $json.kommo_task_id || '', $json.kommo_modo || '' ] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "e69dR5bVIx0QjVhJ",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "afb37024-5495-4300-8347-af24dd7f0e8b",
+   "name": "Consolidar Resultado",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1264,
+    208
+   ],
+   "parameters": {
+    "jsCode": "let wa = false, kommo = false, canal = '', taskId = '';\ntry { if ($('Enviar Aviso WhatsApp').first().json.messages) { wa = true; canal = 'modelo'; } } catch (e) {}\nif (!wa) { try { if ($('Enviar Aviso Texto').first().json.messages) { wa = true; canal = 'texto'; } } catch (e) {} }\nconst modo = $('Preparar Mensagem').first().json.kommo_modo;\ntry { let k = $('Criar Tarefa Kommo').first().json; if (typeof k.data === 'string') k = JSON.parse(k.data); kommo = !!(k && k._embedded); if (modo === 'tarefa' && k && k._embedded && k._embedded.tasks && k._embedded.tasks[0]) taskId = String(k._embedded.tasks[0].id || ''); } catch (e) {}\nif (modo === 'nenhum') kommo = false;\nreturn [{ json: { aprovacao_id: String($('Preparar Mensagem').first().json.aprovacao_id), whatsapp_ok: wa ? 'true' : 'false', kommo_ok: kommo ? 'true' : 'false', canal, kommo_task_id: taskId, kommo_modo: modo } }];"
+   }
+  },
+  {
+   "id": "2385702f-4cbc-4f1d-b574-ea6d81d13b3f",
+   "name": "Modelo Falhou?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1008,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ !($json.messages && $json.messages[0]) }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "783b5f71-f2ca-4102-824a-4198a69df5ea",
+   "name": "Enviar Aviso Texto",
+   "webhookId": "133e30b2-7c34-422e-8490-9a5b078377a3",
+   "type": "n8n-nodes-base.whatsApp",
+   "typeVersion": 1.1,
+   "onError": "continueRegularOutput",
+   "position": [
+    1008,
+    208
+   ],
+   "parameters": {
+    "resource": "message",
+    "operation": "send",
+    "phoneNumberId": "={{ $('Preparar Mensagem').first().json.phone_number_id }}",
+    "recipientPhoneNumber": "={{ (() => { const c = $('Buscar Config').first().json; let d = String(c.fabio_whatsapp).replace(/\\D/g, ''); if (c.ambiente !== 'PRODUCAO' && /^55\\d{2}[6-9]\\d{7}$/.test(d)) d = d.slice(0, 4) + '9' + d.slice(4); return d; })() }}",
+    "messageType": "text",
+    "textBody": "={{ '*' + $('Preparar Mensagem').first().json.p1 + '*\\n' + $('Preparar Mensagem').first().json.p2 + '\\n\\n' + $('Preparar Mensagem').first().json.p3 }}",
+    "additionalFields": {}
+   },
+   "credentials": {
+    "whatsAppApi": {
+     "id": "egyykRNJ0UYngFNk",
+     "name": "WhatsApp account"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Pedido de Aviso": {
+   "main": [
+    [
+     {
+      "node": "Buscar Config",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar Config": {
+   "main": [
+    [
+     {
+      "node": "Registrar Aprovacao",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Registrar Aprovacao": {
+   "main": [
+    [
+     {
+      "node": "Preparar Mensagem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar Mensagem": {
+   "main": [
+    [
+     {
+      "node": "Enviar Aviso WhatsApp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consolidar Resultado": {
+   "main": [
+    [
+     {
+      "node": "Registrar Aviso Enviado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enviar Aviso WhatsApp": {
+   "main": [
+    [
+     {
+      "node": "Modelo Falhou?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Modelo Falhou?": {
+   "main": [
+    [
+     {
+      "node": "Enviar Aviso Texto",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nota no Kommo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enviar Aviso Texto": {
+   "main": [
+    [
+     {
+      "node": "Nota no Kommo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota no Kommo": {
+   "main": [
+    [
+     {
+      "node": "Consolidar Resultado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}
