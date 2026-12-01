@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Área do Cliente | FCE Advogados</title>
+<link rel="icon" href="/img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,wght@0,300;0,600;1,300&display=swap">
+<style>
+:root{--bg:#FFFFFF;--bg2:#F4F5F6;--fg:#2F343A;--mut:#5E656C;--line:#DADDE0;--gold:#B8965A;--goldt:#8A6A2E;--card:#FFFFFF;--bad:#9E3A32;--serif:'Source Serif 4',Georgia,serif;--sans:'Inter',Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#16191D;--bg2:#1D2126;--fg:#E8E9EB;--mut:#B4BAC1;--line:#343A41;--goldt:#D1AE6C;--card:#1D2126;--bad:#F29286}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 17px/1.6 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto}
+[hidden]{display:none!important}
+.kick{font:600 12px/1 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:var(--goldt);margin:0 0 18px}
+h1,h2{font-family:var(--serif);font-weight:300;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(38px,6vw,68px);line-height:1.08}h2{font-size:clamp(30px,4vw,44px);line-height:1.15;margin-bottom:28px}
+em{font-style:italic;color:var(--goldt)}
+h3{font:600 19px/1.3 var(--sans);margin:0 0 10px}
+.rule{display:flex;align-items:center;gap:14px;margin:26px 0;width:260px}.rule i{flex:1;height:1px;background:var(--gold)}.rule b{width:9px;height:9px;border:1px solid var(--gold);transform:rotate(45deg)}
+.gate{min-height:100vh;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:40px max(16px,env(safe-area-inset-left,0px));display:grid;place-items:center;text-align:center;color:#ECECE8;background:linear-gradient(180deg,rgba(18,20,24,.55),rgba(14,16,19,.88)),url(/img/novo/filme-predio.jpg) center/cover,#2a2e34}
+.gate .logo{width:min(300px,70%);margin:0 auto 46px;display:block}
+.gate h1{color:#F4F3EF}.gate em{color:#D9B877}.gate .kick{color:#D9B877}
+.gate p.lead{max-width:520px;margin:18px auto 30px;color:#D3D6DA}
+.gate form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:560px;margin:0 auto}
+.gate input{width:min(260px,100%);padding:15px 18px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:inherit}
+.gate input::placeholder{color:#B9BEC4}
+.aco{background-color:#9EA3A8;background-image:linear-gradient(100deg,rgba(255,255,255,0) 28%,rgba(255,255,255,.38) 47%,rgba(255,255,255,0) 63%),url(/img/novo/aco-escovado.jpg);background-size:cover,cover;background-position:center}
+.btn{border:0;padding:15px 30px;font:600 15px var(--sans);letter-spacing:.06em;color:#16191D;cursor:pointer}.btn[disabled]{opacity:.6;cursor:wait}
+.gate .aviso{margin-top:34px;font-size:13px;color:#AEB4BB;max-width:520px;margin-inline:auto}
+.gate .erro{color:#F29286;font-size:14px;margin-top:14px;min-height:20px}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:12px max(16px,env(safe-area-inset-left,0px))}
+.top .in{max-width:1040px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top img{height:26px}.top nav{display:flex;gap:22px;font:500 12px var(--sans);letter-spacing:.22em;text-transform:uppercase}
+@media(max-width:700px){.top nav{order:3;width:100%;justify-content:space-between;gap:6px;font-size:11px;letter-spacing:.1em}}
+.top a{color:var(--mut);text-decoration:none}.top a:hover{color:var(--goldt)}
+.top button{background:none;border:1px solid var(--line);color:var(--mut);padding:7px 14px;font:500 12px var(--sans);letter-spacing:.1em;cursor:pointer}
+.hero{margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:120px max(16px,env(safe-area-inset-left,0px)) 110px;color:#F2F1ED;background:linear-gradient(180deg,rgba(20,23,27,.5),rgba(14,16,19,.82)),url(/img/novo/saguao-fundo.jpg) center/cover,#2a2e34}
+.hero h1{color:#F4F3EF}.hero em{color:#D9B877}.hero .kick{color:#D9B877}.hero p{color:#D3D6DA;max-width:560px}
+.sec{padding:110px 0 40px}
+.band{margin:90px calc(-1*max(16px,env(safe-area-inset-left,0px))) 0;padding:90px max(16px,env(safe-area-inset-left,0px));background:var(--bg2)}
+.photo{margin:70px calc(-1*max(16px,env(safe-area-inset-left,0px)));height:260px;background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1)),var(--img) center/cover}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);padding:26px 28px;min-width:0}
+.card .n{font:300 34px/1.15 var(--serif);margin:0 0 8px;overflow-wrap:anywhere}.card p{margin:0;color:var(--mut);font-size:15.5px}
+.card ul{margin:0;padding-left:20px;color:var(--mut);font-size:15.5px}.card li{margin:0 0 7px}
+.call{margin-top:26px;background:#1A1D22;color:#E6E8EA;border-left:3px solid var(--gold);padding:24px 30px}.call p{margin:0}.call .b{font:italic 300 30px/1.2 var(--serif);color:#D9B877;margin-bottom:8px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15.5px;min-width:620px}
+th{font:600 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--goldt);text-align:left;padding:10px 12px;border-bottom:2px solid var(--gold)}td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.note{color:var(--mut);font-size:14.5px;margin-top:18px}
+.fee{font:300 clamp(54px,9vw,96px)/1 var(--serif);color:var(--goldt);margin:6px 0 14px}
+.doc{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid var(--line)}.doc b{font-weight:600}.doc span.s{font-size:13px;color:var(--mut)}
+.chip{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border:1px solid var(--line);color:var(--mut)}.chip.ok{color:#1A7F43;border-color:#1A7F43}.chip.pe{color:var(--goldt);border-color:var(--gold)}
+.dl{background:none;border:1px solid var(--gold);color:var(--goldt);padding:8px 16px;font:500 13px var(--sans);cursor:pointer}.dl[disabled]{opacity:.6;cursor:wait}
+.step{display:grid;grid-template-columns:44px 1fr;gap:6px 18px;padding:18px 0;border-bottom:1px solid var(--line)}.step i{font:300 28px var(--serif);color:var(--goldt);font-style:normal}.step p{margin:0;color:var(--mut);font-size:15.5px}
+footer{padding:80px 0 60px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);margin-top:90px}
+</style>
+</head>
+<body>
+<div id="gate" class="gate"><div>
+<img class="logo" src="/img/logo-escuro.svg" alt="FCE Advogados">
+<p class="kick">Área do cliente</p>
+<h1>Seu caso, com reserva <em>e clareza.</em></h1>
+<div class="rule" style="margin-inline:auto"><i></i><b></b><i></i></div>
+<p class="lead">Aqui o senhor acompanha a proposta de trabalho, os honorários e os documentos do seu caso. O acesso é pessoal.</p>
+<form id="f" autocomplete="on"><input id="lg" name="username" type="text" placeholder="Usuário" autocomplete="username" autocapitalize="none" spellcheck="false" aria-label="Usuário"><input id="pw" name="password" type="password" placeholder="Senha de acesso" autocomplete="current-password" aria-label="Senha de acesso"><button class="btn aco" id="go" type="submit">Entrar</button></form>
+<div class="erro" id="err" role="alert"></div>
+<p class="aviso">Acesso restrito ao cliente e ao escritório. Em caso de dúvida ou perda da senha, fale com o Dr. Fábio.</p>
+</div></div>
+<div id="portal" hidden>
+<header class="top"><div class="in"><img src="/img/logo.svg" alt="FCE Advogados" id="logo1"><nav id="nav"></nav><button id="sair" type="button">Sair</button></div></header>
+<section class="hero"><div class="wrap"><p class="kick" id="hk"></p><h1 id="ht"></h1><p id="hx" style="margin-top:22px"></p></div></section>
+<div id="corpo"></div>
+<main class="wrap"><footer><img src="/img/logo.svg" id="logo2" alt="FCE Advogados" style="height:22px;margin-bottom:16px"><br>Dr. Fábio Emerim · OAB/RS 88.912 · FCE Advogados (OAB/RS 15.656)<br>Rua Araguaia, 509, Jardim Mauá, Novo Hamburgo/RS · atendimento@fceadvogados.com.br · (51) 99206-8037</footer></main>
+</div>
+<script>
+(function(){
+var API='https://emerim.app.n8n.cloud/webhook/fce-cliente-api';
+var FOTOS={saguao:'/img/novo/saguao-fundo.jpg',recepcao:'/img/novo/recepcao-fundo.jpg',biblioteca:'/img/novo/biblioteca-fundo.jpg',predio:'/img/novo/filme-predio.jpg'};
+var $=function(i){return document.getElementById(i)};
+var MENU={proposta:'Proposta',honorarios:'Honorários',documentos:'Documentos',andamento:'Andamento'};
+var token='';
+try{token=sessionStorage.getItem('fce_cli')||''}catch(e){}
+function guardar(t){token=t;try{t?sessionStorage.setItem('fce_cli',t):sessionStorage.removeItem('fce_cli')}catch(e){}}
+function api(corpo){return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo),cache:'no-store',referrerPolicy:'no-referrer'}).then(function(r){return r.json()})}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function fmt(e,s){String(s||'').split('*').forEach(function(p,i){if(!p)return;if(i%2){e.appendChild(el('em',null,p))}else e.appendChild(document.createTextNode(p))});return e}
+function cab(sec,tag){var f=document.createDocumentFragment();if(sec.kicker)f.appendChild(el('p','kick',sec.kicker));if(sec.titulo)f.appendChild(fmt(el(tag||'h2'),sec.titulo));return f}
+function nota(t){return t?el('p','note',t):null}
+function add(p,c){if(c)p.appendChild(c);return p}
+function secao(s,wrapCls){var w=el('section',wrapCls||'sec');if(s.id)w.id=s.id;return w}
+function main(){var m=el('main','wrap');return m}
+function render(d){
+  var c=d.conteudo||{},h=c.hero||{};
+  $('hk').textContent=h.kicker||'';
+  var ht=$('ht');ht.textContent='';ht.appendChild(document.createTextNode(h.titulo||''));if(h.em){ht.appendChild(el('br'));ht.appendChild(el('em',null,h.em))}
+  $('hx').textContent=h.texto||'';
+  var nav=$('nav');nav.textContent='';var corpo=$('corpo');corpo.textContent='';
+  var cur=null;function ensure(){if(!cur){cur=main();corpo.appendChild(cur)}return cur}
+  function fechar(){cur=null}
+  (c.secoes||[]).forEach(function(s){
+    if(s.id&&s.kicker){var a=el('a',null,s.menu||MENU[s.id]||s.kicker);a.href='#'+s.id;nav.appendChild(a)}
+    if(s.tipo==='foto'){fechar();var f=el('div','photo');f.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');corpo.appendChild(f);return}
+    if(s.tipo==='banda'){fechar();var b=el('section','band');var w=el('div','wrap');w.appendChild(cab(s));var g=el('div','grid');(s.cards||[]).forEach(function(k){var cd=el('div','card');cd.appendChild(el('h3',null,k.h));var u=el('ul');(k.itens||[]).forEach(function(i){u.appendChild(el('li',null,i))});cd.appendChild(u);g.appendChild(cd)});w.appendChild(g);add(w,nota(s.nota));b.appendChild(w);corpo.appendChild(b);return}
+    var sec=secao(s);sec.appendChild(cab(s));
+    if(s.tipo==='cards'){var g2=el('div','grid');(s.cards||[]).forEach(function(k){var cd=el('div','card');cd.appendChild(el('p','n',k.n));cd.appendChild(el('p',null,k.t));g2.appendChild(cd)});sec.appendChild(g2);
+      if(s.destaque){var cl=el('div','call');cl.appendChild(el('p','b',s.destaque.b));cl.appendChild(el('p',null,s.destaque.t));sec.appendChild(cl)}}
+    else if(s.tipo==='tabela'){var tw=el('div','tw'),t=el('table'),tr=el('tr');(s.colunas||[]).forEach(function(k){tr.appendChild(el('th',null,k))});t.appendChild(tr);(s.linhas||[]).forEach(function(l){var r=el('tr');l.forEach(function(x){r.appendChild(el('td',null,x))});t.appendChild(r)});tw.appendChild(t);sec.appendChild(tw);add(sec,nota(s.nota))}
+    else if(s.tipo==='etapas'){(s.itens||[]).forEach(function(it,i){var st=el('div','step');st.appendChild(el('i',null,String(i+1)));var dv=el('div');dv.appendChild(el('h3',null,it.h));dv.appendChild(el('p',null,it.t));st.appendChild(dv);sec.appendChild(st)})}
+    else if(s.tipo==='honorarios'){sec.appendChild(el('p','fee',s.valor));var p=el('p',null,s.texto);p.style.cssText='max-width:620px;color:var(--mut)';sec.appendChild(p);var g3=el('div','grid');g3.style.marginTop='26px';(s.cards||[]).forEach(function(k){var cd=el('div','card');cd.appendChild(el('h3',null,k.h));var n=el('p','n',k.n);n.style.fontSize='28px';cd.appendChild(n);cd.appendChild(el('p',null,k.t));g3.appendChild(cd)});sec.appendChild(g3);add(sec,nota(s.nota))}
+    else if(s.tipo==='docs'){sec.style.paddingTop='20px';
+      (d.docs||[]).forEach(function(x){var r=el('div','doc'),a=el('div');a.appendChild(el('b',null,x.titulo));a.appendChild(el('br'));a.appendChild(el('span','s',[x.categoria,x.nome].filter(Boolean).join(' · ')));r.appendChild(a);var b=el('button','dl','Baixar');b.type='button';b.addEventListener('click',function(){baixar(x,b)});r.appendChild(b);sec.appendChild(r)});
+      (s.pendencias||[]).forEach(function(x){var r=el('div','doc'),a=el('div');a.appendChild(el('b',null,x.h));a.appendChild(el('br'));a.appendChild(el('span','s',x.t));r.appendChild(a);var cl=x.s==='Recebido'?'ok':'pe';r.appendChild(el('span','chip '+cl,x.s));sec.appendChild(r)})}
+    else if(s.tipo==='andamento'){if(s.texto){var p2=el('p','note',s.texto);p2.style.marginTop='0';sec.appendChild(p2)}(s.itens||[]).forEach(function(it){var st=el('div','step');st.appendChild(el('i',null,it.data||'·'));var dv=el('div');dv.appendChild(el('h3',null,it.h));if(it.t)dv.appendChild(el('p',null,it.t));st.appendChild(dv);sec.appendChild(st)})}
+    ensure().appendChild(sec);
+  });
+}
+function baixar(x,b){
+  b.disabled=true;var t0=b.textContent;b.textContent='Preparando…';
+  api({action:'documento',token:token,doc:x.id}).then(function(r){
+    if(!r.ok){if(r.erro==='sessao'){sair(true)}else{alert2('Documento indisponível.')}return}
+    var bin=atob(r.b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var url=URL.createObjectURL(new Blob([u],{type:r.mime||'application/octet-stream'}));
+    var a=document.createElement('a');a.href=url;a.download=r.nome||'documento';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)
+  }).catch(function(){alert2('Não foi possível baixar agora.')}).then(function(){b.disabled=false;b.textContent=t0})
+}
+function alert2(m){var e=$('err');e.textContent=m;if($('portal').hidden)return;var d=el('div',null,m);d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1A1D22;color:#E6E8EA;padding:12px 20px;border-left:3px solid var(--gold);z-index:20';document.body.appendChild(d);setTimeout(function(){d.remove()},4000)}
+function mostrar(d){$('gate').hidden=true;$('portal').hidden=false;render(d);window.scrollTo(0,0)}
+function sair(silencioso){var t=token;guardar('');if(t&&!silencioso)api({action:'sair',token:t}).catch(function(){});$('portal').hidden=true;$('gate').hidden=false;$('pw').value='';$('corpo').textContent='';window.scrollTo(0,0);if(silencioso)$('err').textContent='Sua sessão terminou. Entre novamente.'}
+function carregar(){return api({action:'dados',token:token}).then(function(d){if(d&&d.ok){mostrar(d);return true}guardar('');return false}).catch(function(){return false})}
+$('f').addEventListener('submit',function(e){
+  e.preventDefault();var er=$('err'),b=$('go');er.textContent='';
+  var l=$('lg').value.trim(),p=$('pw').value;if(!l||!p){er.textContent='Informe usuário e senha.';return}
+  b.disabled=true;b.textContent='Entrando…';
+  api({action:'entrar',login:l,senha:p}).then(function(r){
+    if(r&&r.ok){guardar(r.token);$('pw').value='';return carregar().then(function(ok){if(!ok)er.textContent='Não foi possível abrir o conteúdo. Tente de novo.'})}
+    er.textContent=r&&r.erro==='bloqueado'?'Muitas tentativas. Aguarde 15 minutos e tente de novo.':'Usuário ou senha incorretos.'
+  }).catch(function(){er.textContent='Sem conexão com o servidor. Tente novamente em instantes.'}).then(function(){b.disabled=false;b.textContent='Entrar'})
+});
+$('sair').addEventListener('click',function(){sair(false)});
+function logos(){var dk=matchMedia('(prefers-color-scheme:dark)').matches,s=dk?'/img/logo-escuro.svg':'/img/logo.svg';$('logo1').src=s;$('logo2').src=s}
+logos();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',logos);
+if(token)carregar();
+})();
+</script>
+</body>
+</html>
