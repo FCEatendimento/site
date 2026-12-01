@@ -36,6 +36,7 @@ css.textContent = `
 .ab-et .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.ab-et .ctl .sel{width:auto;max-width:100%}.ab-et .ctl .inp{flex:1;min-width:160px;max-width:none}
 .ab-et.atual{border-color:#B8965A;box-shadow:0 0 0 2px var(--gold-soft)}.ab-et.atual .n{background:#B8965A;color:#fff}
 .ab-et.feito .n{background:var(--ok-soft);color:var(--ok)}.ab-et.feito .t{color:var(--mut)}.ab-et.na{opacity:.55}
+.ab-gu details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--surface)}.ab-gu summary{font-weight:650;font-size:14px;cursor:pointer}.ab-gu ul{margin:8px 0 2px 18px;padding:0;font-size:13px;line-height:1.5}.ab-gu li{margin-top:4px}
 `;
 document.head.appendChild(css);
 
@@ -133,7 +134,7 @@ const Q = [
   ['dec', 'expect', 'O que o cliente espera como resultado? (em palavras dele)', 'Alinhar sem prometer resultado (Provimento 205/2021).', 'txt'],
   ['dec', 'obs', 'Observações gerais do atendimento', '', 'txt']
 ];
-const SECOES = [['cli', '1 · Cliente'], ['div', '2 · Dívidas'], ['tri', '3 · Triagem'], ['fato', '4 · Fato gerador'], ['banco', '5 · Banco'], ['cap', '6 · Capacidade'], ['esp', '7 · Específicas'], ['dec', '8 · Decisão'], ['ctr', '9 · Contrato (IA)'], ['est', '10 · Esteira e malotes'], ['res', 'Resultado']];
+const SECOES = [['cli', '1 · Cliente'], ['div', '2 · Dívidas'], ['tri', '3 · Triagem'], ['fato', '4 · Fato gerador'], ['banco', '5 · Banco'], ['cap', '6 · Capacidade'], ['esp', '7 · Específicas'], ['dec', '8 · Decisão'], ['ctr', '9 · Contrato (IA)'], ['est', '10 · Esteira e malotes'], ['gui', '11 · Guia do fluxo'], ['res', 'Resultado']];
 const SECN = { tri: 'Triagem e qualificação', fato: 'Fato gerador (tópico circunstancial do dossiê)', banco: 'Relação com o banco', cap: 'Capacidade de pagamento', esp: 'Perguntas específicas do caso', dec: 'Decisão e expectativa' };
 
 // ---------- resultado: qualificação, documentos, malote, passos ----------
@@ -392,6 +393,7 @@ function render() {
   else if (sec === 'res') h += htmlResultado(a);
   else if (sec === 'ctr') h += htmlContrato(a);
   else if (sec === 'est') h += htmlEsteira(a);
+  else if (sec === 'gui') h += htmlGuia();
   else { const l = Q.filter((q) => q[0] === sec && (!q[5] || q[5](a))); h += '<div class="ab-c"><h3>' + esc(SECN[sec]) + '</h3>' + (!a.tipo ? '<p class="sub">Escolha o tipo de cliente na aba 1 para ver todas as perguntas.</p>' : '') + (l.length ? l.map((q) => htmlPergunta(a, q)).join('') : '<p class="pp mut">Nenhuma pergunta específica para este caso.</p>') + '</div>'; }
   const i = SECOES.findIndex((s) => s[0] === sec);
   h += '<div style="display:flex;justify-content:space-between;gap:8px">' + (i > 0 ? '<button class="btn" type="button" data-sec="' + SECOES[i - 1][0] + '">' + ic('voltar', 's') + ' ' + SECOES[i - 1][1] + '</button>' : '<span></span>') + (i < SECOES.length - 1 ? '<button class="btn pri" type="button" data-sec="' + SECOES[i + 1][0] + '">' + SECOES[i + 1][1] + ' ' + ic('seta', 's') + '</button>' : '') + '</div></div>';
@@ -761,6 +763,98 @@ function malStatus(m, a) {
   return { t: 'aguardando até ' + dataBR(venc), c: '', venc };
 }
 function proxCanal(m, a) { const isPF = ['pf', 'rural_pf'].includes(a.tipo); if (/Consumidor/.test(m.canal || '')) return isPF ? 'BACEN — RDR' : 'AR por Correio'; if (/BACEN/.test(m.canal || '')) return 'AR por Correio'; if (/AR/.test(m.canal || '')) return 'Ação de exibição (setor judicial)'; return isPF ? 'Consumidor.gov (PF)' : 'BACEN — RDR'; }
+
+// Guia do fluxo (01/12/2026): o fluxograma "[BLA] - Setor Jurídico" inteiro, só para leitura. Cada bloco segue a ordem do quadro; "→" é o caminho que o quadro desenha.
+const GUIA = [
+  ['Visão geral', [
+    'Início → Extrajudicial. O contrato pode estar adimplente ou inadimplente; o fluxo abaixo é o mesmo.',
+    'Três tópicos do dossiê, nesta ordem: circunstancial (fatos), provisionamento e jurídico-contábil (matemático).',
+    'O Conselho Jurídico entra no kickoff e quando a documentação não vem pelas vias extrajudiciais.',
+    'As janelas de negociação podem ser cumulativas: o monitoramento corre junto com todo o resto até a mesa.'
+  ]],
+  ['1. Abertura e dossiê circunstancial', [
+    'Cadastro da senha gov.br, certificado digital e autenticação de máquina (acesso ao Registrato, Consumidor.gov e BACEN).',
+    'Início da elaboração do dossiê (tópico circunstancial): o banco quer saber os fatos que geraram o endividamento do cliente.',
+    'Documento fruto do kickoff (1 conversa com o cliente) e do Conselho Jurídico.',
+    'Levantamento de documentação → contratos entregues, parcialmente entregues ou não entregues.'
+  ]],
+  ['2. Contratos entregues: provisionamento', [
+    'Início do monitoramento do provisionamento. Dados: valor do passivo, data do contrato, data do último pagamento, banco (S1 a S5) e carteira do contrato (C1 a C5).',
+    'Cálculo do valor de reserva; tipo de instituição (banco ou cooperativa); tipo de contrato (ex.: Pronampe, FGI, alienação fiduciária); valor provisionado.',
+    'Construção do dossiê (tópico do provisionamento).',
+    'Envio mensal, por e-mail, do relatório do valor provisionado ao cliente, com a microcomunicação do valor provisionado e do plano de contingência.',
+    'Levantamento da alçada para negociação → atualizar o lastro / sistema → fim desta etapa.'
+  ]],
+  ['3. Contratos não entregues ou parciais', [
+    'Cliente com contrato: upload no lastro (envio de link para o cliente subir direto) → volta para contratos entregues.',
+    'Cliente sem contrato: malote informacional, pedindo CET, contratos, fichas gráficas e saldo financeiro.',
+    'Contratos parcialmente entregues: sobe o que veio e faz o malote informacional do que falta.',
+    'Canais, na ordem: 1. app do banco; 2. Consumidor.gov (PF); 2. BACEN (PJ) e, se PF, segunda tentativa; 3. AR por correio; 4. AR por e-mail. O cliente também pode solicitar, com a nossa orientação, por vídeo-chamada.',
+    'Regra: se começou pelo Consumidor.gov, segue para BACEN ou AR, sempre observando PF ou PJ. PF segue BACEN; PJ segue AR.',
+    'Resultado dos malotes: em 10 dias úteis, documentos entregues → perícia. Em 15 dias úteis, documentos não entregues → malote probatório (silêncio ou resposta genérica: pedir por outro canal).',
+    'Se entregou só parte: em 10 dias úteis, documentos recebidos → perícia; em 15 dias úteis, não recebidos → pedir por outro canal.',
+    'Esgotados os canais: encaminhar tarefa ao Setor Judicial → Conselho Jurídico → ação de exibição, ação de pedido antecipado de provas ou ação com pedido incidental (ex.: mandamental para agro ou superendividamento). Depois, contratos entregues ou não entregues, e segue para a perícia.'
+  ]],
+  ['4. Perícia', [
+    'Perícia por perito: informar o cliente do orçamento → perícia parcial (parte dos contratos, conforme o orçamento) ou total (todos os contratos) → pagamento da perícia → início da perícia → laudo entregue.',
+    'Perícia por IA (interno): subir os contratos no lastro → baixar a planilha de cálculo → anexar o laudo do cliente no Drive → laudo entregue.',
+    'Depois do laudo: possui abusividade ou não possui abusividade.'
+  ]],
+  ['5. Possui abusividade', [
+    'Taxa de juros abre três frentes: descumprimento contratual, juros abusivos e taxa de desvantagem exagerada.',
+    'Descumprimento contratual: compara a taxa do contrato, a taxa efetivamente cobrada e a série temporal do BACEN. Resultado: revisional (depois de estudo de jurimetria) e dossiê, tópico matemático (vícios que o contrato tem).',
+    'Juros abusivos: aplica o Tema 28 do STJ. O reconhecimento da abusividade nos encargos do período da normalidade (juros remuneratórios e capitalização) descaracteriza a mora.',
+    'Capitalização: checar a periodicidade e se está expressamente pactuada. Confirmar se há previsão expressa da taxa em periodicidade diária, mensal, semestral ou anual. Ex.: capitalização diária sem a taxa diária no contrato → pedir conversão para juros simples e a descaracterização da mora. Verificar também a regra do duodécuplo (taxa anual maior que 12 vezes a mensal).',
+    'Seguro: verificar a apólice. Com apólice, não configura venda casada. Sem apólice, venda casada.',
+    'Tarifa: verificar quais tarifas são cobradas. Regular e comprovada, não configura venda casada. Irregular e não comprovada, venda casada.',
+    'Venda casada: se o contrato já tem mais de 50% pago, revisional depois de estudo de jurimetria (repetição de indébito). Se tem menos de 50% pago, malote de ressarcimento de seguro (pedido simples e proporcional).',
+    'Recálculo do saldo devedor → construção do dossiê (tópico jurídico-contábil).'
+  ]],
+  ['6. Não possui abusividade', [
+    'Permanece o monitoramento do provisionamento → construção do dossiê (tópico jurídico-contábil).'
+  ]],
+  ['7. Depois do dossiê', [
+    'Do dossiê jurídico-contábil saem três caminhos ao mesmo tempo: início da perícia dos contratos remanescentes (volta ao item 4), malote provocativo (revela vícios e vira munição para a mesa) e monitoramento de janela.',
+    'Monitoramento de janela → reunião com o cliente para definir a alçada (quanto o cliente tem de dinheiro guardado) e o rodízio de fluxo.'
+  ]],
+  ['8. Janelas de negociação (podem ser cumulativas)', [
+    'Judicial: sentença favorável, frustração de execução, campanha do banco, pré-sentença.',
+    'Do banco: recuperação judicial ou extrajudicial, falência, balanço do banco, fechamento de relatório trimestral (1T, 2T, 3T, 4T).',
+    'Contábeis: fechamento de balanço, decisão liminar, 100% de provisão, estágio 3 (período de default).',
+    'No quadro, as janelas se ligam em colunas: sentença favorável → RJ/extrajudicial → fechamento de balanço; frustração de execução → falência → decisão liminar; campanha do banco → balanço do banco → 100% de provisão; pré-sentença → fechamento trimestral → estágio 3.'
+  ]],
+  ['9. Rodízio de fluxo', [
+    'Cliente com alçada: mapear a janela mensal → malote propositivo.',
+    'Cliente sem alçada: manter o monitoramento de provisionamento → relatório mensal.',
+    'Fechamento trimestral, 100% de provisão e estágio 3 são os marcos que mudam o rodízio.'
+  ]],
+  ['10. Reunião e mesa negocial', [
+    'Reunião com o cliente (definição de alçada). Depois: ativo (malote propositivo) ou passivo (o banco chama para negociação).',
+    'Antes da mesa: verificar a atualização do dossiê → iniciar a mesa negocial.',
+    'Resultado da mesa: proposta vantajosa, não vantajosa ou sem proposta.',
+    'Proposta não vantajosa ou sem proposta: continuar a condução judicial e extrajudicial e monitorar a próxima janela.',
+    'Proposta vantajosa: reunião com o cliente, com alçada ou sem alçada.'
+  ]],
+  ['11. Com alçada: minuta e acordo', [
+    'Recebimento da minuta de acordo → minuta validada, ou minuta para correção.',
+    'Corrigir, por exemplo, a cláusula em que o banco impõe restrição de crédito ao cliente ou impede de processar o banco: deve ser retirada.',
+    'Minuta corrigida → acordo.'
+  ]],
+  ['12. Sem alçada: riscos do judicial', [
+    'Análise de riscos do judicial.',
+    'Com riscos (ex.: bloqueio judicial, penhora de veículo): a declaração de ciência de riscos pelo cliente deve ser assinada. Depois, continuar a condução judicial e/ou extrajudicial e monitorar a próxima janela.',
+    'Sem riscos: continuar a condução judicial e/ou extrajudicial e monitorar a próxima janela.'
+  ]],
+  ['13. Acordo e encerramento', [
+    'Acordo → pagamento.',
+    'Com processo: informar o juízo → acompanhar a homologação → acordo homologado → informar o cliente → fim.',
+    'Sem processo: registro do acordo no lastro → fim.'
+  ]]
+];
+function htmlGuia() {
+  return '<div class="ab-c"><h3>Guia do fluxo</h3><p class="sub">O fluxograma «[BLA] - Setor Jurídico» inteiro, para consulta. Para marcar o andamento do caso, use a aba 10 · Esteira e malotes.</p><div class="ab-gu">' +
+    GUIA.map(([t, l], i) => '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(t) + '</summary><ul>' + l.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></details>').join('') + '</div></div>';
+}
 
 function htmlEsteira(a) {
   const e = a.esteira = a.esteira || {}; const at = etapaAtual(a), pt = provTotal(a);
