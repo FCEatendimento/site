@@ -1135,7 +1135,7 @@ const GRUPOS = [
   ['clientes', 'Clientes', 'zap', [['atendimentos', 'Atendimentos', 'zap'], ['cadastros', 'Cadastros', 'pessoa'], ['casos', 'Todos os casos', 'casos'], ['acessos', 'Acesso do cliente', 'link']]],
   ['operacao', 'Operação', 'martelo', [['bancario', 'Bancário', 'din'], ['processos', 'Processos e prazos', 'martelo'], ['agenda', 'Agenda', 'cal'], ['diagnostico', 'Diagnóstico', 'lista']]],
   ['crescimento', 'Crescimento', 'mega', [['redes', 'Para aprovar', 'checks'], ['marketing', 'Google Ads', 'google'], ['conteudo', 'Conteúdo', 'cal'], ['comercial', 'Comercial', 'lista']]],
-  ['gestao', 'Gestão', 'grafico', [['indicadores', 'Indicadores', 'grafico'], ['financeiro', 'Recebimentos', 'din'], ['despesas', 'Despesas', 'recibo']]],
+  ['gestao', 'Gestão', 'grafico', [['indicadores', 'Indicadores', 'grafico'], ['financeiro', 'Recebimentos', 'din'], ['fluxo', 'Fluxo de caixa', 'grafico'], ['despesas', 'Despesas', 'recibo']]],
   ['biblioteca', 'Biblioteca', 'balanca', [['teses', 'Teses', 'balanca'], ['radar', 'Radar bancário', 'grafico'], ['noticias', 'Notícias', 'jornal']]]
 ];
 // telas que pertencem a um grupo sem ter aba própria
@@ -1181,7 +1181,7 @@ async function rota(forcar) {
   // aba de um módulo que ainda está carregando (diagnostico.js, teses.js): espera a página terminar de carregar
   if (!VIEWS[nome] && nome && document.readyState !== 'complete') { window.addEventListener('load', () => { if (rotaAtual !== (location.hash.replace(/^#\/?/, '') || 'inicio')) rota(forcar); }, { once: true }); return; }
   const k = VIEWS[nome] ? nome : 'inicio';
-  const MAIS_TAB = ['acessos', 'casos', 'diagnostico', 'teses', 'comercial', 'noticias', 'radar', 'bancario', 'aprovacoes', 'processos', 'processo', 'indicadores', 'financeiro', 'despesas', 'marketing', 'redes', 'conteudo'];
+  const MAIS_TAB = ['acessos', 'casos', 'diagnostico', 'teses', 'comercial', 'noticias', 'radar', 'bancario', 'aprovacoes', 'processos', 'processo', 'indicadores', 'financeiro', 'fluxo', 'despesas', 'marketing', 'redes', 'conteudo'];
   const grp = grupoMenu(k)[0];
   $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.k === grp));
   $$('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.k === k || (a.dataset.k === 'atendimentos' && ['whatsapp', 'analise', 'clientes'].includes(k)) || (a.dataset.k === 'mais' && MAIS_TAB.includes(k))));
@@ -2236,7 +2236,7 @@ VIEWS.agenda = async (_, forcar) => {
 };
 // ---------- FINANCEIRO ----------
 VIEWS.financeiro = async (_, forcar) => {
-  titulo('Financeiro');
+  titulo('Financeiro', '<a class="btn sm" href="#/fluxo">' + ic('grafico', 's') + '<span class="so-desk"> Fluxo de caixa</span></a>');
   if (!S.cache.fin) carregando(4);
   const d = await dados('fin', 'financeiro', null, forcar);
   const m = d.mes || {}, ms = d.meses || [], pr = d.propostas || [], ho = d.honorarios || [], co = d.consultas || [];
@@ -2371,7 +2371,7 @@ const MAIS_DESC = {
   aprovacoes: 'Decisões de caso e avisos', acessos: 'Login e senha da Área do Cliente (site)', atendimentos: 'WhatsApp, em análise e clientes', cadastros: 'Dados dos clientes e o que falta', casos: 'Lista e quadro por etapa, inclusive encerrados',
   bancario: 'Atendimento, esteira e carteira dos clientes com dívida bancária', processos: 'Prazos e processos (TJRS, TRF4, TJSP, TRF2, STJ e STF)', agenda: 'Consultas, prazos e leilões', diagnostico: 'Roteiro da consulta: perguntas, providências, honorário e objeções',
   redes: 'Anúncios e posts para aprovar', marketing: 'Campanhas e números do Google Ads', conteudo: 'Calendário de conteúdo por canal', comercial: 'Metas, funil, CAC/LTV e honorários',
-  indicadores: 'Negócio, marketing, atendimento, operação e financeiro', financeiro: 'Recebimentos, contratos e honorários', despesas: 'Despesas do escritório',
+  indicadores: 'Negócio, marketing, atendimento, operação e financeiro', financeiro: 'Recebimentos, contratos e honorários', fluxo: 'Contratos fechados, meta mensal e projeção de recebimentos', despesas: 'Despesas do escritório',
   teses: 'Defesas, ações e estratégias por situação', radar: 'Grandes bancos: BACEN (SGS, IF.data) e CVM, com .docx', noticias: 'Bancário, imobiliário, agro, economia e tribunais'
 };
 VIEWS.mais = async () => {
@@ -3618,6 +3618,7 @@ async function calendarioPrazos(el, forcar) {
 <script src="prazos.js?v=1"></script>
 <script src="radar.js?v=1"></script>
 <script src="acessos.js?v=3"></script>
+<script src="fluxo.js?v=1"></script>
 <script src="bancario.js?v=7"></script>
 <script src="comercial.js?v=2"></script>
 <script>
