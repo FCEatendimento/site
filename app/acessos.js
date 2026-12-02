@@ -21,6 +21,13 @@ css.textContent = `
 .ac-campo span{display:block;font-size:12.5px;font-weight:600;margin:0 0 5px}
 .ac-campo small{display:block;color:var(--mut);font-size:12px;margin-top:4px}
 .ac-msg{min-height:150px;font-size:13.5px}
+.ed-bloco{margin-top:16px}.ed-bloco>h3{margin:0 0 4px;font-size:16px}.ed-bloco>p.mut{margin:0 0 12px;font-size:13px}
+.ed-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.ed-grade .full{grid-column:1/-1}
+@media (max-width:620px){.ed-grade{grid-template-columns:1fr}}
+.ed-item{border:1px solid var(--line-2);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:var(--surface-2)}
+.ed-item .tp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.ed-item .tp b{margin-right:auto;font-size:13px}
+.ed-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0}
+.ed-barra{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;padding:12px 0;background:var(--bg,transparent);margin-top:18px}
 `;
 document.head.appendChild(css);
 
@@ -112,10 +119,93 @@ function linha(a) {
   return '<div class="item ac-linha" data-id="' + esc(a.id) + '"><div class="ic-circ ' + (a.ativo ? 'ouro' : '') + '">' + ic('pessoa', 's') + '</div>' +
     '<div class="mid"><div class="t">' + esc(a.nome) + ' <span class="chip ' + (a.ativo ? 'ok' : 'bad') + '">' + (a.ativo ? 'Ativo' : 'Desativado') + '</span></div>' +
     '<div class="d">Login <b>' + esc(a.login) + '</b> · ' + esc(entrou) + ' · ' + (a.docs ? a.docs + (Number(a.docs) === 1 ? ' documento' : ' documentos') : 'sem documentos') + '</div></div>' +
-    '<div class="dir"><button class="btn sm" data-senha>Nova senha</button><button class="btn sm fant" data-ativo="' + (a.ativo ? '0' : '1') + '">' + (a.ativo ? 'Desativar' : 'Reativar') + '</button></div></div>';
+    '<div class="dir"><a class="btn sm" href="#/acessos/' + esc(a.id) + '">Editar página</a><button class="btn sm fant" data-senha>Nova senha</button><button class="btn sm fant" data-ativo="' + (a.ativo ? '0' : '1') + '">' + (a.ativo ? 'Desativar' : 'Reativar') + '</button></div></div>';
 }
 
-VIEWS.acessos = async (_, forcar) => {
+
+// ---------- Editor da página do cliente: fase atual, linha do tempo e processos ----------
+const MODELOS = {
+  imovel: ['Diagnóstico e documentos', 'Prova do valor e melhorias', 'Medidas extrajudiciais', 'Ação judicial e pedido de urgência', 'Decisão', 'Recursos e acompanhamento', 'Encerramento'],
+  divida: ['Diagnóstico', 'Pedido de contratos e extratos', 'Análise técnica', 'Negociação com o banco', 'Acordo ou medida judicial', 'Quitação e baixa das restrições']
+};
+const hojeBR = () => new Date().toLocaleDateString('pt-BR');
+const campo = (cls, rot, id, val, tipo, ph) => '<label class="ac-campo ' + cls + '"><span>' + esc(rot) + '</span>' +
+  (tipo === 'area' ? '<textarea class="inp" data-f="' + id + '" rows="3" placeholder="' + esc(ph || '') + '">' + esc(val || '') + '</textarea>' : '<input class="inp" data-f="' + id + '" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '" autocomplete="off">') + '</label>';
+
+function itemLinha(e, i, n) {
+  return '<div class="ed-item" data-l="' + i + '"><div class="tp"><b>Etapa ' + (i + 1) + '</b>' +
+    '<select class="inp" data-f="status" style="width:auto"><option value="feita"' + (e.status === 'feita' ? ' selected' : '') + '>Concluída</option><option value="atual"' + (e.status === 'atual' ? ' selected' : '') + '>Estamos aqui</option><option value="futura"' + (e.status !== 'feita' && e.status !== 'atual' ? ' selected' : '') + '>Ainda não</option></select>' +
+    '<button class="btn sm fant" data-mv="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Subir">↑</button><button class="btn sm fant" data-mv="1"' + (i === n - 1 ? ' disabled' : '') + ' aria-label="Descer">↓</button><button class="btn sm fant" data-rm aria-label="Remover etapa">Remover</button></div>' +
+    '<div class="ed-grade">' + campo('', 'Título', 'titulo', e.titulo, '', 'Ex.: Medidas extrajudiciais') + campo('', 'Data ou período (opcional)', 'data', e.data, '', 'Ex.: Dez/2026') + campo('full', 'O que acontece nessa etapa (opcional)', 'texto', e.texto, 'area', 'Em palavras simples') + '</div></div>';
+}
+function itemProc(p, i) {
+  return '<div class="ed-item" data-p="' + i + '"><div class="tp"><b>Ação ' + (i + 1) + '</b><button class="btn sm fant" data-rm aria-label="Remover ação">Remover</button></div><div class="ed-grade">' +
+    campo('full', 'Nome da ação', 'titulo', p.titulo, '', 'Ex.: Ação contra a Caixa (anulação da execução)') + campo('', 'Tribunal / vara', 'tribunal', p.tribunal, '', 'Ex.: Justiça Federal de Novo Hamburgo') + campo('', 'Número do processo', 'numero', p.numero, '') +
+    campo('full', 'Fase, em palavras simples', 'fase', p.fase, '', 'Ex.: Aguardando o juiz decidir o pedido de urgência') + campo('full', 'Última movimentação, explicada', 'ultima', p.ultima, 'area', 'O que aconteceu e o que significa') +
+    campo('', 'Próximo passo', 'proximo', p.proximo, '') + campo('', 'Prazo', 'prazo', p.prazo, '', 'Ex.: 15 dias úteis') + campo('', 'Atualizado em', 'atualizado', p.atualizado, '', hojeBR()) + '</div></div>';
+}
+
+async function editarPagina(id) {
+  titulo('Página do cliente', '<a class="btn sm fant" href="#/acessos">Voltar</a>');
+  carregando(3);
+  const d = await admin('ler', { id });
+  const caso = Object.assign({}, d.caso || {});
+  let linha = Array.isArray(d.linha) ? d.linha.map((x) => Object.assign({}, x)) : [];
+  let procs = Array.isArray(d.processos) ? d.processos.map((x) => Object.assign({}, x)) : [];
+  const faltaTxt = () => (Array.isArray(caso.falta) ? caso.falta.join('\n') : (caso.falta || ''));
+  const cont = $('#cont');
+  const val = (root, f) => { const e = $('[data-f="' + f + '"]', root); return e ? e.value.trim() : ''; };
+  const coletar = () => {
+    caso.fase = val(cont, 'fase'); caso.resumo = val(cont, 'resumo'); caso.proximo = val(cont, 'proximo'); caso.prazo = val(cont, 'prazo'); caso.atualizado = val(cont, 'atualizado');
+    caso.falta = ($('[data-f="falta"]', cont).value || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    linha = $$('[data-l]', cont).map((el) => ({ status: val(el, 'status'), titulo: val(el, 'titulo'), data: val(el, 'data'), texto: val(el, 'texto') }));
+    procs = $$('[data-p]', cont).map((el) => ({ titulo: val(el, 'titulo'), tribunal: val(el, 'tribunal'), numero: val(el, 'numero'), fase: val(el, 'fase'), ultima: val(el, 'ultima'), proximo: val(el, 'proximo'), prazo: val(el, 'prazo'), atualizado: val(el, 'atualizado') }));
+  };
+  const desenhar = () => {
+    cont.innerHTML = '<p class="ac-intro">Página de <b>' + esc(d.nome) + '</b> (login ' + esc(d.login) + '). O que você preencher aparece na Área do Cliente, em “Meu caso”, “Linha do tempo” e “Processos”. Escreva em linguagem simples, sem juridiquês. Só aparece para o cliente depois de salvar.</p>' +
+      '<div class="card ed-bloco" style="padding:16px"><h3>Meu caso: fase atual</h3><p class="mut">Onde o cliente está agora e o que vem a seguir.</p><div class="ed-grade">' +
+      campo('full', 'Fase atual', 'fase', caso.fase, '', 'Ex.: Medidas extrajudiciais em andamento') + campo('full', 'Resumo', 'resumo', caso.resumo, 'area', 'Uma ou duas frases sobre o momento') +
+      campo('', 'Próximo passo', 'proximo', caso.proximo, '') + campo('', 'Prazo', 'prazo', caso.prazo, '', 'Ex.: até 10/12/2026') +
+      campo('full', 'O que falta de você (um item por linha)', 'falta', faltaTxt(), 'area', 'Ex.: Comprovante das benfeitorias') + campo('', 'Atualizado em', 'atualizado', caso.atualizado, '', hojeBR()) + '</div></div>' +
+      '<div class="card ed-bloco" style="padding:16px"><h3>Linha do tempo</h3><p class="mut">Marque uma etapa como “Estamos aqui”. As concluídas ficam em dourado e as demais, apagadas.</p>' +
+      linha.map((e, i) => itemLinha(e, i, linha.length)).join('') +
+      '<div class="ed-acoes"><button class="btn sm pri" id="edAddL">+ Etapa</button><button class="btn sm fant" id="edMod1">Modelo: imóvel em leilão</button><button class="btn sm fant" id="edMod2">Modelo: dívida bancária</button></div></div>' +
+      '<div class="card ed-bloco" style="padding:16px"><h3>Processos judiciais</h3><p class="mut">Uma ficha por ação. O cliente também vê um glossário com as palavras mais comuns.</p>' +
+      procs.map((p, i) => itemProc(p, i)).join('') + '<div class="ed-acoes"><button class="btn sm pri" id="edAddP">+ Ação judicial</button></div></div>' +
+      '<div class="ed-barra"><a class="btn fant" href="#/acessos">Cancelar</a><button class="btn pri" id="edSalvar">Salvar</button></div>';
+    $('#edAddL').onclick = () => { coletar(); linha.push({ status: linha.some((x) => x.status === 'atual') ? 'futura' : 'atual', titulo: '' }); desenhar(); };
+    $('#edAddP').onclick = () => { coletar(); procs.push({}); desenhar(); };
+    const modelo = (k) => async () => {
+      coletar();
+      if (linha.some((x) => x.titulo) && !(await confirmar('Trocar a linha do tempo?', 'As etapas atuais serão substituídas pelo modelo.', 'Usar o modelo', true))) return;
+      linha = MODELOS[k].map((t, i) => ({ titulo: t, status: i === 0 ? 'atual' : 'futura' })); desenhar();
+    };
+    $('#edMod1').onclick = modelo('imovel'); $('#edMod2').onclick = modelo('divida');
+    $$('[data-l]', cont).forEach((el) => {
+      const i = Number(el.dataset.l);
+      $('[data-rm]', el).onclick = () => { coletar(); linha.splice(i, 1); desenhar(); };
+      $$('[data-mv]', el).forEach((b) => { b.onclick = () => { coletar(); const j = i + Number(b.dataset.mv); if (j < 0 || j >= linha.length) return; const t = linha[i]; linha[i] = linha[j]; linha[j] = t; desenhar(); }; });
+      $('[data-f="status"]', el).onchange = (ev) => { if (ev.target.value === 'atual') $$('[data-l] [data-f="status"]', cont).forEach((o) => { if (o !== ev.target && o.value === 'atual') o.value = 'feita'; }); };
+    });
+    $$('[data-p]', cont).forEach((el) => { $('[data-rm]', el).onclick = () => { coletar(); procs.splice(Number(el.dataset.p), 1); desenhar(); }; });
+    $('#edSalvar').onclick = async (ev) => {
+      coletar();
+      const l2 = linha.filter((x) => x.titulo), p2 = procs.filter((x) => x.titulo);
+      if (linha.length !== l2.length || procs.length !== p2.length) { toast('Preencha o título de cada etapa e o nome de cada ação, ou remova a linha vazia.', true); return; }
+      const casoOut = Object.assign({}, caso); Object.keys(casoOut).forEach((k) => { const v = casoOut[k]; if (!v || (Array.isArray(v) && !v.length)) delete casoOut[k]; });
+      if (!casoOut.atualizado && Object.keys(casoOut).length) casoOut.atualizado = hojeBR();
+      const lim = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (o[k]) r[k] = o[k]; }); return r; };
+      try {
+        await agir(ev.currentTarget, () => admin('salvar', { id, caso: Object.keys(casoOut).length ? casoOut : null, linha: l2.length ? l2.map(lim) : null, processos: p2.length ? p2.map(lim) : null }), 'Página salva. O cliente já vê as mudanças.');
+        location.hash = '#/acessos';
+      } catch (e) { /* agir já mostrou o aviso */ }
+    };
+  };
+  desenhar();
+}
+
+VIEWS.acessos = async (arg, forcar) => {
+  if (arg) return editarPagina(arg);
   titulo('Acessos', '<button class="btn pri sm" id="acNovo" aria-label="Novo acesso" title="Novo acesso">' + '<b style="font-size:19px;line-height:1">+</b><span class="so-desk"> Novo acesso</span></button>');
   if (!S.cache.acessos) carregando(3);
   const lista = await admin('listar');
