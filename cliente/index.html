@@ -247,6 +247,7 @@ function render(d){
     ensure().appendChild(sec);
     if(s.id==='honorarios'){var la=el('a',null,'Pagamentos');la.href='#pagamentos';nav.appendChild(la);ensure().appendChild(pagamentos(c))}
   });
+  if(!document.getElementById('pagamentos')){var lb=el('a',null,'Pagamentos');lb.href='#pagamentos';nav.appendChild(lb);ensure().appendChild(pagamentos(c))}
 }
 function baixar(x,b){
   b.disabled=true;var t0=b.textContent;b.textContent='Preparando…';
