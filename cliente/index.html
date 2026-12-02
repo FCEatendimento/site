@@ -70,6 +70,21 @@ th{font:600 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:
 .perfil img{width:100%;height:auto;display:block;border:1px solid var(--line);outline:1px solid var(--gold);outline-offset:8px}
 .perfil p{margin:0 0 16px}
 .cita{font:italic 300 clamp(24px,3vw,32px)/1.3 var(--serif);color:var(--goldt);border-left:3px solid var(--gold);padding:4px 0 4px 22px;margin:26px 0 0}
+.fase{border:1px solid var(--line);border-top:3px solid var(--gold);background:var(--card);padding:28px clamp(20px,4vw,38px);max-width:860px}
+.fase .fn{font:300 clamp(26px,4vw,36px)/1.2 var(--serif);margin:0 0 10px}.fase p{margin:0 0 12px}
+.fase dl{display:grid;grid-template-columns:minmax(0,170px) 1fr;gap:10px 22px;margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line)}.fase dt{font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt);padding-top:3px}.fase dd{margin:0}.fase ul{margin:0;padding-left:18px}
+@media(max-width:600px){.fase dl{grid-template-columns:1fr;gap:2px}.fase dd{margin-bottom:12px}}
+.tl{list-style:none;margin:0;padding:0;max-width:760px}.tl li{position:relative;padding:0 0 26px 38px;border-left:1px solid var(--line);margin-left:9px}.tl li:last-child{border-left-color:transparent;padding-bottom:0}
+.tl li:before{content:"";position:absolute;left:-10px;top:2px;width:19px;height:19px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.tl li.feita:before{background:var(--gold);border-color:var(--gold)}.tl li.atual:before{border:2px solid var(--gold);box-shadow:0 0 0 5px rgba(184,146,74,.22)}
+.tl h3{margin:0 0 4px;font:500 18px var(--sans)}.tl li.futura h3{color:var(--mut)}.tl .dt{font:600 11.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt)}.tl p{margin:4px 0 0;color:var(--mut);font-size:15.5px}
+.tl .vc{display:inline-block;margin-left:8px;font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--goldt);border:1px solid var(--gold);padding:2px 8px;vertical-align:middle}
+.proc{border:1px solid var(--line);background:var(--card);padding:24px clamp(18px,3vw,32px);margin:0 0 20px;max-width:860px}
+.proc h3{margin:0 0 4px;font:400 24px/1.25 var(--serif)}.proc .sub{color:var(--mut);font-size:14px;margin:0 0 16px;overflow-wrap:anywhere}
+.proc dl{display:grid;grid-template-columns:minmax(0,170px) 1fr;gap:10px 22px;margin:0}.proc dt{font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt);padding-top:3px}.proc dd{margin:0}
+@media(max-width:600px){.proc dl{grid-template-columns:1fr;gap:2px}.proc dd{margin-bottom:12px}}
+.glos{max-width:860px;margin-top:34px}.glos h3{font:600 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--goldt);margin:0 0 8px}
+.glos details{border-bottom:1px solid var(--line);padding:12px 0}.glos summary{cursor:pointer;font-weight:500}.glos details p{margin:8px 0 0;color:var(--mut);font-size:15.5px}
 .local{margin:90px calc(-1*max(16px,env(safe-area-inset-left,0px))) 0;padding:100px max(16px,env(safe-area-inset-left,0px));color:#ECECE8;background:linear-gradient(180deg,rgba(18,20,24,.6),rgba(14,16,19,.9)),var(--img) center/cover,#1b1e23}
 .local h2{color:#F4F3EF}.local em{color:#D9B877}.local .kick{color:#D9B877}
 .local a.btn{display:inline-flex;align-items:center;gap:10px}.local a.btn svg{width:20px;height:20px;flex:none}
@@ -119,6 +134,27 @@ function nota(t){return t?el('p','note',t):null}
 function add(p,c){if(c)p.appendChild(c);return p}
 function secao(s,wrapCls){var w=el('section',wrapCls||'sec');if(s.id)w.id=s.id;return w}
 function main(){var m=el('main','wrap');return m}
+var GLOSSARIO=[['Liminar / tutela de urgência','Decisão rápida do juiz, antes do fim do processo, para evitar que o dano aconteça enquanto se discute o caso.'],['Citação','Aviso formal à outra parte de que existe um processo contra ela e de que ela pode se defender.'],['Intimação','Aviso formal de uma decisão ou de um prazo. A partir dele, o prazo começa a correr.'],['Contestação','A defesa da outra parte, apresentada depois de citada.'],['Sentença','A decisão do juiz que encerra a primeira fase do processo. Ainda cabe recurso.'],['Agravo','Recurso contra uma decisão do juiz tomada no meio do processo, como a que nega ou concede uma liminar.'],['Apelação','Recurso contra a sentença, julgado por um tribunal com vários desembargadores.'],['Trânsito em julgado','Momento em que não cabe mais recurso e a decisão se torna definitiva.']];
+function blocos(c,nav,corpo){
+  var ca=c.caso,li=c.linha,pr=c.processos;
+  var temCaso=ca&&typeof ca==='object'&&(ca.fase||ca.proximo||ca.resumo);
+  var temLinha=Array.isArray(li)&&li.length,temProc=Array.isArray(pr)&&pr.length;
+  if(!temCaso&&!temLinha&&!temProc)return;
+  function link(id,t){var a=el('a',null,t);a.href='#'+id;nav.appendChild(a)}
+  var w=main();
+  if(temCaso){link('meu-caso','Meu caso');var s=el('section','sec');s.id='meu-caso';s.appendChild(cab({kicker:'Meu caso',titulo:'Em que *fase* estamos'}));
+    var b=el('div','fase');if(ca.fase)b.appendChild(el('p','fn',ca.fase));if(ca.resumo)b.appendChild(el('p',null,ca.resumo));
+    var dl=el('dl');function par(k,v){if(!v)return;dl.appendChild(el('dt',null,k));var dd=el('dd');if(Array.isArray(v)){var u=el('ul');v.forEach(function(x){if(x)u.appendChild(el('li',null,x))});dd.appendChild(u)}else dd.appendChild(document.createTextNode(v));dl.appendChild(dd)}
+    par('Próximo passo',ca.proximo);par('Prazo',ca.prazo);par('O que falta de você',ca.falta);par('Atualizado em',ca.atualizado);
+    if(dl.firstChild)b.appendChild(dl);s.appendChild(b);w.appendChild(s)}
+  if(temLinha){link('linha-do-tempo','Linha do tempo');var s2=el('section','sec');s2.id='linha-do-tempo';s2.appendChild(cab({kicker:'Linha do tempo',titulo:'O caminho *até a solução*'}));
+    var ol=el('ol','tl');li.slice(0,20).forEach(function(e){var st=e.status==='feita'||e.status==='atual'?e.status:'futura';var it=el('li',st);if(e.data)it.appendChild(el('div','dt',e.data));var h3=el('h3',null,e.titulo||'');if(st==='atual')h3.appendChild(el('span','vc','Você está aqui'));it.appendChild(h3);if(e.texto)it.appendChild(el('p',null,e.texto));ol.appendChild(it)});s2.appendChild(ol);w.appendChild(s2)}
+  if(temProc){link('processos','Processos');var s3=el('section','sec');s3.id='processos';s3.appendChild(cab({kicker:'Processos',titulo:'Suas ações *em linguagem simples*'}));
+    pr.slice(0,12).forEach(function(p){var f=el('div','proc');f.appendChild(el('h3',null,p.titulo||'Processo'));var sub=[p.tribunal,p.numero].filter(Boolean).join(' · ');if(sub)f.appendChild(el('p','sub',sub));
+      var d2=el('dl');[['Fase',p.fase],['Última movimentação',p.ultima],['Próximo passo',p.proximo],['Prazo',p.prazo],['Atualizado em',p.atualizado]].forEach(function(kv){if(!kv[1])return;d2.appendChild(el('dt',null,kv[0]));d2.appendChild(el('dd',null,kv[1]))});f.appendChild(d2);s3.appendChild(f)});
+    var g=el('div','glos');g.appendChild(el('h3',null,'Palavras que você vai ouvir'));GLOSSARIO.forEach(function(x){var dt=el('details');dt.appendChild(el('summary',null,x[0]));dt.appendChild(el('p',null,x[1]));g.appendChild(dt)});s3.appendChild(g);w.appendChild(s3)}
+  corpo.appendChild(w)
+}
 function render(d){
   var c=d.conteudo||{},h=c.hero||{};
   $('hk').textContent=h.kicker||'';
@@ -127,6 +163,7 @@ function render(d){
   var nav=$('nav');nav.textContent='';var corpo=$('corpo');corpo.textContent='';
   var cur=null;function ensure(){if(!cur){cur=main();corpo.appendChild(cur)}return cur}
   function fechar(){cur=null}
+  blocos(c,nav,corpo);
   (c.secoes||[]).forEach(function(s){
     if(s.id&&s.kicker){var a=el('a',null,s.menu||MENU[s.id]||s.kicker);a.href='#'+s.id;nav.appendChild(a)}
     if(s.tipo==='foto'){fechar();var f=el('div','photo'+(s.legenda||s.alto?' alto':''));f.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.legenda)f.appendChild(el('p','leg',s.legenda));corpo.appendChild(f);return}
