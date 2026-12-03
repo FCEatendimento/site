@@ -1878,7 +1878,7 @@ const ABAS = {
       (comOt ? '<b>O Otávio (Controladoria) está atendendo.</b> A Helena está pausada nesta conversa. O que for escrito abaixo sai no WhatsApp assinado como <b>Otávio · Controladoria</b>, a não ser que você troque em “Enviar como”.' : humano ? '<b>Você está atendendo.</b> A Helena está pausada nesta conversa.' : '<b>A Helena está atendendo.</b> Para conduzir sem aparecer, use <b>Orientar a Helena</b>: o cliente não vê. Para atender você mesmo, toque em <b>Assumir a conversa</b> (a Helena para na hora, sem avisar o cliente) ou escreva no campo abaixo. Para contratos, procurações, declarações e documentos, use <b>Encaminhar ao Otávio</b>.') + '</span>' +
       '<span style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">' + (humano ? '<button class="btn sm pri" id="bDevolver">' + ic('voltar', 's') + ' Devolver para a Helena</button>' + (comOt ? '<button class="btn sm" id="bAssumir">' + ic('pessoa', 's') + ' Assumir eu</button>' : '<button class="btn sm" id="bOtavio">' + ic('doc', 's') + ' Encaminhar ao Otávio</button>') : '<button class="btn sm pri" id="bAssumir">' + ic('pessoa', 's') + ' Assumir a conversa</button><button class="btn sm" id="bOtavio">' + ic('doc', 's') + ' Encaminhar ao Otávio</button><button class="btn sm" id="bOrientar">' + ic('estrela', 's') + ' Orientar a Helena</button>') + '<button class="btn sm fant" id="bLicoes">Lições</button></span></div>' +
       (janela ? '<textarea class="inp" id="msgTxt" rows="3" placeholder="Escreva para o cliente. A mensagem sai pelo WhatsApp do escritório."></textarea>' +
-        '<div class="resp-rod"><span class="pp mut">Janela do WhatsApp aberta até ' + esc(fmtD(new Date(ultIn + 24 * 3600e3), { weekday: 'short', hour: '2-digit', minute: '2-digit' })) + '</span><span style="display:flex;gap:8px;align-items:center;margin-left:auto"><label class="pp mut" for="msgQuem">Enviar como</label><select class="sel" id="msgQuem" style="width:auto;padding:6px 28px 6px 10px"><option value="fabio"' + (comOt ? '' : ' selected') + '>Dr. Fábio</option><option value="otavio"' + (comOt ? ' selected' : '') + '>Otávio (Controladoria)</option></select><button class="btn pri" id="bEnviarMsg">' + ic('zap', 's') + ' Enviar</button></span></div>'
+        '<div class="resp-rod"><span class="pp mut">Janela do WhatsApp aberta até ' + esc(fmtD(new Date(ultIn + 24 * 3600e3), { weekday: 'short', hour: '2-digit', minute: '2-digit' })) + '</span><span style="display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;justify-content:flex-end"><label class="pp mut" for="msgQuem">Enviar como</label><select class="sel" id="msgQuem" style="width:auto;padding:6px 28px 6px 10px"><option value="fabio"' + (comOt ? '' : ' selected') + '>Dr. Fábio</option><option value="otavio"' + (comOt ? ' selected' : '') + '>Otávio (Controladoria)</option></select><button class="btn" id="bAnexo" title="Enviar um PDF ao cliente pelo WhatsApp">' + ic('doc', 's') + ' Anexar PDF</button><button class="btn pri" id="bEnviarMsg">' + ic('zap', 's') + ' Enviar</button></span></div>'
         : '<p class="pq mut" style="margin:10px 2px 2px">' + ic('alerta', 's') + ' O WhatsApp só permite mensagem livre até 24 horas depois da última mensagem do cliente, e essa janela está fechada. Quando o cliente escrever de novo, o campo para responder aparece aqui' + (humano ? '; ou devolva a conversa para a Helena.' : '.') + '</p>') +
       '</div>';
     return h;
@@ -1980,6 +1980,33 @@ function ligarAba(k, c) {
       const quem = ($('#msgQuem') || {}).value === 'otavio' ? 'otavio' : 'fabio';
       await agir(be, () => api('responder', { id: c.id, texto: t, quem }), quem === 'otavio' ? 'Mensagem enviada ao cliente como Otávio · Controladoria' : 'Mensagem enviada ao cliente');
       S.abaCaso = 'conversa'; S.cache = {}; VIEWS.caso(c.id, true);
+    };
+    // Anexar PDF (03/12/2026): escolhe o arquivo, a mensagem junto e quem assina; envia pelo WhatsApp do escritório.
+    const ban = $('#bAnexo');
+    if (ban) ban.onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        if (!/pdf$/i.test(f.type || '') && !/\.pdf$/i.test(f.name || '')) return toast('Escolha um arquivo PDF.', true);
+        if (f.size > 8 * 1048576) return toast('O PDF passa de 8 MB. Comprima o arquivo e tente de novo.', true);
+        const quem0 = ($('#msgQuem') || {}).value === 'otavio' ? 'otavio' : 'fabio';
+        const tam = f.size > 1048576 ? (f.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+        const pre = (($('#msgTxt') || {}).value || '').trim().slice(0, 900);
+        const r = await modal({ titulo: 'Enviar PDF ao cliente', corpo: '<p class="pq" style="margin:0 0 12px;display:flex;gap:6px;align-items:center">' + ic('doc', 's') + '<b style="word-break:break-all">' + esc(f.name) + '</b><span class="mut">· ' + tam + '</span></p>' +
+          '<label class="pq mut" for="axLeg">Mensagem junto com o arquivo (opcional)</label><textarea class="inp" id="axLeg" rows="3" maxlength="900" style="margin:6px 0 12px" placeholder="Ex.: Segue o contrato para leitura e assinatura.">' + esc(pre) + '</textarea>' +
+          '<label class="pq mut" for="axQuem">Enviar como</label><select class="sel" id="axQuem" style="margin-top:6px"><option value="fabio"' + (quem0 === 'fabio' ? ' selected' : '') + '>Dr. Fábio</option><option value="otavio"' + (quem0 === 'otavio' ? ' selected' : '') + '>Otávio (Controladoria)</option></select>' +
+          '<p class="pp mut" style="margin:10px 0 0">O cliente recebe o PDF no WhatsApp do escritório, com a assinatura escolhida no início da mensagem.</p>',
+          botoes: [{ t: 'Cancelar', c: 'fant', v: null }, { t: 'Enviar PDF', c: 'pri', v: (m) => ({ legenda: $('#axLeg', m).value.trim(), quem: $('#axQuem', m).value === 'otavio' ? 'otavio' : 'fabio' }) }] });
+        if (!r) return;
+        let b64;
+        try { b64 = await new Promise((ok, falha) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).replace(/^data:[^,]*,/, '')); fr.onerror = () => falha(new Error('Não consegui ler o arquivo.')); fr.readAsDataURL(f); }); }
+        catch (e) { return toast(e.message, true); }
+        ban.dataset.lento = '1';
+        try { await agir(ban, () => api('anexo', { id: c.id, arquivo: b64, nome: f.name, legenda: r.legenda, quem: r.quem }), r.quem === 'otavio' ? 'PDF enviado ao cliente como Otávio · Controladoria' : 'PDF enviado ao cliente'); } catch (e) { return; }
+        if (pre && r.legenda === pre && $('#msgTxt')) $('#msgTxt').value = '';
+        S.abaCaso = 'conversa'; S.cache = {}; VIEWS.caso(c.id, true);
+      };
+      inp.click();
     };
     const bas = $('#bAssumir');
     if (bas) bas.onclick = async () => {
