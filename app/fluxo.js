@@ -2,6 +2,8 @@
 // sucumbenciais, gráfico instantâneo do percentual da meta mensal e projeção mês a mês de recebimentos
 // (recebido / pendente / atrasado). Servidor: fluxo "FCE v2 | Financeiro | Fluxo de caixa (app)".
 // Nada é enviado a cliente por aqui; "Publicar na área do cliente" só atualiza a aba Pagamentos da página dele.
+// 03/12/2026: "Ler contrato (PDF)" — a IA lê o contrato de honorários e preenche plano, êxito e sucumbência (o Dr. Fábio confere e salva);
+// painel "Honorários sucumbenciais" com base × percentual, valor estimado e data prevista de pagamento.
 (function () {
 const API = 'https://emerim.app.n8n.cloud/webhook/fce-fluxo-app';
 
@@ -44,6 +46,15 @@ css.textContent = `
 .fx-edit .campo small{display:block;color:var(--mut);font-size:12px;margin-top:4px}
 .fx-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.fx-grade .full{grid-column:1/-1}
 @media (max-width:620px){.fx-grade{grid-template-columns:1fr}.fx-par .v{text-align:left}}
+.fx-pdf{border:1.5px dashed var(--gold-2);border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface-2)}
+.fx-pdf .t{flex:1 1 240px;min-width:0;font-size:13.5px}.fx-pdf .t b{display:block;font-size:14.5px;margin-bottom:2px}
+.fx-lido{border-left:3px solid var(--gold);padding:2px 0 2px 12px;margin:12px 0 0;font-size:13px}
+.fx-lido ul{margin:6px 0 0;padding-left:18px}.fx-lido li{margin:3px 0}.fx-lido .tr{color:var(--mut);font-style:italic}
+.fx-lido .pend li{color:var(--bad)}
+.fx-suc{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line-2);flex-wrap:wrap}
+.fx-suc .n{flex:1 1 220px;min-width:0;font-size:13.5px}.fx-suc .n small{display:block;color:var(--mut);font-size:12px}
+.fx-suc .v{font-weight:700;font-size:13.5px;min-width:110px;text-align:right}.fx-suc .d{font-size:12.5px;min-width:96px}
+@media (max-width:620px){.fx-suc .v{text-align:left}}
 .fx-barra{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:12px 0;background:var(--bg,transparent);margin-top:18px}
 `;
 document.head.appendChild(css);
@@ -79,7 +90,8 @@ const nomeForma = (f) => (FORMAS.find((x) => x[0] === f) || [0, f || ''])[1];
 
 // mês em que a parcela "conta": recebida → mês do recebimento; pendente → mês do vencimento
 const mesParc = (p) => (p.status === 'recebido' ? mesDe(p.recebido_em || p.venc) : mesDe(p.venc));
-const mesExito = (e) => (e.status === 'recebido' ? mesDe(e.recebido_em || e.previsao) : (e.previsao || ''));
+const mesExito = (e) => (e.status === 'recebido' ? mesDe(e.recebido_em || e.data || e.previsao) : (e.data ? mesDe(e.data) : (e.previsao || '')));
+const lerArquivo = (f) => new Promise((ok, falha) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).replace(/^data:[^,]*,/, '')); fr.onerror = () => falha(new Error('Não consegui ler o arquivo.')); fr.readAsDataURL(f); });
 
 // monta os totais por mês a partir de uma lista de contratos
 function porMes(contratos) {
@@ -140,12 +152,13 @@ function grafico(contratos, meta) {
 
 // ---------- estado ----------
 let D = null;
+let PRE = null; // contrato preenchido pela leitura do PDF, aguardando conferência no editor
 const carregar = async () => { D = await api('listar'); return D; };
 
 // ---------- visão geral ----------
 VIEWS.fluxo = async (arg, forcar) => {
   if (arg) return editor(arg);
-  titulo('Fluxo de caixa', '<a class="btn sm" href="#/financeiro">Financeiro</a> <button class="btn pri sm" id="fxNovo">+<span class="so-desk"> Novo contrato</span></button>');
+  titulo('Fluxo de caixa', '<a class="btn sm" href="#/financeiro">Financeiro</a> <button class="btn sm" id="fxPdf">' + ic('doc', 's') + '<span class="so-desk"> Ler contrato (PDF)</span></button> <button class="btn pri sm" id="fxNovo">+<span class="so-desk"> Novo contrato</span></button>');
   if (!D || forcar) { if (!D) carregando(4); await carregar(); }
   const hoje = hojeISO(), ctr = D.contratos, meta = Number(D.meta) || 40000;
   const mapa = porMes(ctr), mHoje = mesDe(hoje), x = mapa[mHoje] || { rec: 0, pen: 0, atr: 0, exi: 0 };
@@ -179,6 +192,23 @@ VIEWS.fluxo = async (arg, forcar) => {
   });
   h += '</div></div>';
 
+  // honorários sucumbenciais (03/12/2026)
+  const sucs = [];
+  ctr.forEach((c) => (c.exito || []).forEach((e, i) => { if (e.tipo === 'sucumbencia') sucs.push({ c, e, i }); }));
+  sucs.sort((a, b) => ((a.e.status === 'recebido') - (b.e.status === 'recebido')) || String(a.e.data || a.e.previsao || '9999').localeCompare(String(b.e.data || b.e.previsao || '9999')));
+  const sPrev = sucs.filter((x) => x.e.status !== 'recebido'), sRecS = sucs.filter((x) => x.e.status === 'recebido');
+  const tPrev = sPrev.reduce((t, x) => t + (Number(x.e.valor) || 0), 0), tAno = sPrev.filter((x) => (x.e.data || x.e.previsao) && mesExito(x.e) <= somaMes(mHoje, 12)).reduce((t, x) => t + (Number(x.e.valor) || 0), 0);
+  h += '<div class="sec-tit">Honorários sucumbenciais</div><div class="card"><div class="corpo"><div class="fx-tot" style="margin:0 0 6px"><span>Previsto: <b>' + reais(tPrev) + '</b></span><span>Nos próximos 12 meses: <b>' + reais(tAno) + '</b></span><span>Já recebido: <b>' + reais(sRecS.reduce((t, x) => t + (Number(x.e.valor) || 0), 0)) + '</b></span><button class="btn sm" id="fxSuc" style="margin-left:auto">+ Lançar sucumbência</button></div>';
+  if (!sucs.length) h += '<div class="vazio">' + ic('balanca') + '<div>Nenhuma sucumbência lançada. Use “Lançar sucumbência” ou lance dentro do contrato.</div></div>';
+  sucs.forEach(({ c, e, i }) => {
+    const rec = e.status === 'recebido', dt = e.data || (e.previsao ? e.previsao + '-01' : '');
+    const st = rec ? '<span class="chip ok">Recebido ' + dataBR(e.recebido_em || dt) + '</span>' : (!dt ? '<span class="chip">Sem data</span>' : (dt < hoje ? '<span class="chip bad">Data passou</span>' : '<span class="chip warn">Previsto</span>'));
+    h += '<div class="fx-suc"><div class="n"><a href="#/fluxo/' + c.id + '"><b>' + esc(c.cliente_nome) + '</b></a> · ' + esc(e.desc || 'Sucumbência') + '<small>' + (Number(e.base) > 0 ? 'Base ' + reais(e.base) + (Number(e.pct) > 0 ? ' × ' + String(e.pct).replace('.', ',') + '%' : '') : 'Valor estimado direto') + '</small></div>' +
+      '<div class="d">' + (e.data ? 'Pagamento ' + dataBR(e.data) : e.previsao ? 'Previsto ' + rotMesLongo(e.previsao) : '<span class="mut">Informe a data</span>') + '</div><div class="v">' + reais(e.valor) + '</div>' + st +
+      '<button class="btn sm' + (rec ? ' fant' : '') + '" data-sg="' + c.id + '|' + i + '">' + (rec ? 'Desfazer' : 'Marcar recebido') + '</button></div>';
+  });
+  h += '</div></div>';
+
   // contratos
   h += '<div class="sec-tit">Contratos fechados</div><div class="card"><div class="corpo">';
   if (!ctr.length) h += '<div class="vazio">' + ic('caneta') + '<div>Nenhum contrato ainda.</div></div>';
@@ -190,7 +220,19 @@ VIEWS.fluxo = async (arg, forcar) => {
   h += '<p class="mut" style="font-size:12.5px;margin:12px 2px">Recebido conta no mês do recebimento; pendente, no mês do vencimento. O êxito e a sucumbência só entram no gráfico quando você informa o mês previsto. Os recebimentos pelo Asaas continuam no <a href="#/financeiro" style="color:var(--gold);font-weight:600">Financeiro</a>.</p></div>';
   $('#cont').innerHTML = h;
 
-  $('#fxNovo').onclick = () => { location.hash = '#/fluxo/novo'; };
+  $('#fxNovo').onclick = () => { PRE = null; location.hash = '#/fluxo/novo'; };
+  $('#fxPdf').onclick = () => escolherPdf(null);
+  $('#fxSuc').onclick = () => lancarSucumbencia();
+  $$('[data-sg]').forEach((b) => {
+    b.onclick = async () => {
+      const [id, i] = b.dataset.sg.split('|'); const c = D.contratos.find((z) => z.id === id); if (!c) return;
+      const e = c.exito[Number(i)]; if (!e) return;
+      if (e.status === 'recebido') { e.status = 'previsto'; delete e.recebido_em; } else { e.status = 'recebido'; e.recebido_em = hojeISO(); }
+      b.disabled = true;
+      try { await salvarContrato(c); toast(e.status === 'recebido' ? 'Sucumbência marcada como recebida.' : 'Voltou para prevista.'); VIEWS.fluxo(); }
+      catch (err) { toast(err.message, true); await carregar(); VIEWS.fluxo(); }
+    };
+  });
   $('#fxMetaSalvar').onclick = async () => {
     const v = paraNum($('#fxMeta').value);
     if (v <= 0) { toast('Informe uma meta maior que zero.', true); return; }
@@ -215,6 +257,91 @@ async function salvarContrato(c) {
   return d;
 }
 
+// ---------- leitura do contrato em PDF (03/12/2026) ----------
+// Abre o seletor de arquivo; a IA lê o contrato e o editor abre preenchido para conferência (nada é salvo sem o "Salvar contrato").
+function escolherPdf(base, botao) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    if (!/pdf$/i.test(f.type || '') && !/\.pdf$/i.test(f.name || '')) return toast('Escolha o contrato em PDF.', true);
+    if (f.size > 10 * 1048576) return toast('O PDF passa de 10 MB. Comprima o arquivo e tente de novo.', true);
+    if (base && base.id && !(await confirmar('Ler o contrato e substituir o plano?', 'A forma de pagamento e os honorários de êxito deste contrato serão trocados pelo que a IA ler no PDF. As parcelas já marcadas como recebidas continuam marcadas quando caem no mesmo lugar do plano. Nada é salvo até você tocar em “Salvar contrato”.', 'Ler o PDF'))) return;
+    const aviso = document.createElement('div'); aviso.className = 'toast'; aviso.innerHTML = ic('att', 's gira') + '<span>Lendo o contrato… leva de 15 a 60 segundos.</span>'; document.body.appendChild(aviso);
+    const orig = botao ? botao.innerHTML : ''; if (botao) { botao.disabled = true; botao.innerHTML = ic('att', 's gira') + ' Lendo o contrato…'; }
+    try {
+      if (!D) await carregar();
+      const d = await api('ler_pdf', { arquivo: await lerArquivo(f), nome: f.name });
+      PRE = { c: aplicarLeitura(base ? JSON.parse(JSON.stringify(base)) : null, d), leitura: Object.assign({ arquivo: f.name }, d) };
+      const alvo = '#/fluxo/' + (PRE.c.id || 'novo');
+      if (location.hash === alvo) editor(PRE.c.id || 'novo'); else location.hash = alvo;
+      toast('Contrato lido. Confira os campos e toque em “Salvar contrato”.');
+    } catch (e) { toast(e.message, true); }
+    finally { aviso.remove(); if (botao && document.body.contains(botao)) { botao.disabled = false; botao.innerHTML = orig; } }
+  };
+  inp.click();
+}
+function aplicarLeitura(c, d) {
+  const hoje = hojeISO();
+  c = c || { id: '', cliente_id: '', cliente_nome: '', descricao: '', acesso_id: '', plano: [], parcelas: [], exito: [] };
+  const nome = String(d.cliente_nome || '').trim();
+  if (nome && (!c.cliente_nome || !c.id)) {
+    const n = semAc(nome), x = D.clientes.find((z) => semAc(z.nome) === n) || D.clientes.find((z) => semAc(z.nome).split(' ').slice(0, 2).join(' ') === n.split(' ').slice(0, 2).join(' ') && n.split(' ').length > 1);
+    if (x) { c.cliente_id = x.id; c.cliente_nome = x.nome; } else { c.cliente_id = ''; c.cliente_nome = nome.replace(/\S+/g, (w) => w.length > 2 ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase()); }
+    if (!c.acesso_id) { const a = D.acessos.find((z) => semAc(z.nome) === semAc(c.cliente_nome) || semAc(z.nome).startsWith(semAc(c.cliente_nome) + ' ')); if (a) c.acesso_id = a.id; }
+  }
+  if (d.descricao) c.descricao = d.descricao;
+  if ((d.plano || []).length) {
+    c.plano = d.plano.map((b) => ({ tipo: b.tipo, desc: b.desc, valor: Number(b.valor) || 0, n: b.tipo === 'parcelado' ? b.n : undefined, inicio: b.inicio || d.data_assinatura || hoje, forma: b.forma || 'boleto' }));
+    c.parcelas = derivar(c.plano, c.parcelas);
+  }
+  if ((d.exito || []).length) {
+    c.exito = (c.exito || []).filter((e) => e.tipo !== 'exito').concat(d.exito.map((e) => ({ tipo: 'exito', desc: (e.desc || 'Êxito').slice(0, 110) + (e.percentual ? ' (' + String(e.percentual).replace('.', ',') + '%)' : ''), valor: Number(e.valor_estimado) || 0, previsao: '', status: 'previsto', pct: e.percentual || null, base: Number(e.base_valor) || 0 })));
+  }
+  const su = d.sucumbencia || {};
+  if (su.do_advogado !== false && !(c.exito || []).some((e) => e.tipo === 'sucumbencia')) {
+    const base = Number(su.base_valor) || 0;
+    c.exito.push({ tipo: 'sucumbencia', desc: 'Sucumbência em caso de vitória', base, pct: 10, valor: base ? Math.round(base * 10) / 100 : 0, data: '', previsao: '', status: 'previsto' });
+  }
+  return c;
+}
+async function lancarSucumbencia() {
+  if (!D) await carregar();
+  const opts = D.contratos.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.cliente_nome) + (c.descricao ? ' · ' + esc(String(c.descricao).slice(0, 50)) : '') + '</option>').join('');
+  const r = await modal({ titulo: 'Lançar honorários sucumbenciais', corpo: '<div class="fx-edit">' +
+    '<label class="campo"><span>Contrato / cliente</span><select class="sel" id="sCt">' + opts + '<option value="__novo">Outro cliente (sem contrato lançado)</option></select></label>' +
+    '<label class="campo" id="sNomeW"' + (D.contratos.length ? ' hidden' : '') + '><span>Nome do cliente</span><input class="inp" id="sNome"></label>' +
+    '<label class="campo"><span>Processo / situação</span><input class="inp" id="sDesc" placeholder="Ex.: Anulatória do leilão, sentença favorável"></label>' +
+    '<div class="fx-grade"><label class="campo"><span>Base de cálculo (R$)</span><input class="inp" id="sBase" inputmode="decimal" placeholder="valor da causa ou condenação"></label>' +
+    '<label class="campo"><span>Percentual (%)</span><input class="inp" id="sPct" inputmode="decimal" value="10"><small>CPC art. 85, § 2º: de 10% a 20%.</small></label>' +
+    '<label class="campo"><span>Valor estimado (R$)</span><input class="inp" id="sValor" inputmode="decimal"></label>' +
+    '<label class="campo"><span>Data prevista de pagamento</span><input class="inp" type="date" id="sData"></label></div></div>',
+    botoes: [{ t: 'Cancelar', c: 'fant', v: null }, { t: 'Lançar', c: 'pri', v: (m) => {
+      const ct = $('#sCt', m).value, nome = ($('#sNome', m).value || '').trim(), base = paraNum($('#sBase', m).value), pct = paraNum($('#sPct', m).value), valor = paraNum($('#sValor', m).value);
+      if (ct === '__novo' && nome.length < 2) { toast('Digite o nome do cliente.', true); return false; }
+      if (valor <= 0) { toast('Informe a base e o percentual, ou o valor estimado.', true); return false; }
+      return { ct, nome, desc: $('#sDesc', m).value.trim() || 'Sucumbência', base, pct, valor, data: $('#sData', m).value };
+    } }] });
+  if (!r) return;
+  // liga base × % ao valor (o modal já fechou; o cálculo ao vivo fica no oninput abaixo)
+  const e = { tipo: 'sucumbencia', desc: r.desc, base: r.base, pct: r.pct, valor: r.valor, data: r.data, previsao: r.data ? r.data.slice(0, 7) : '', status: 'previsto' };
+  try {
+    if (r.ct === '__novo') await salvarContrato({ id: '', cliente_id: '', cliente_nome: r.nome, descricao: 'Honorários sucumbenciais', acesso_id: '', plano: [], parcelas: [], exito: [e] });
+    else { const c = D.contratos.find((z) => z.id === r.ct); c.exito = (c.exito || []).concat([e]); await salvarContrato(c); }
+    toast('Sucumbência lançada.'); await carregar(); VIEWS.fluxo();
+  } catch (err) { toast(err.message, true); await carregar(); VIEWS.fluxo(); }
+}
+document.addEventListener('input', (ev) => {
+  // cálculo ao vivo no modal "Lançar sucumbência": valor = base × percentual
+  if (!['sBase', 'sPct'].includes(ev.target.id)) return;
+  const m = ev.target.closest('.modal'); if (!m) return;
+  const v = paraNum($('#sBase', m).value) * paraNum($('#sPct', m).value) / 100;
+  if (v > 0) $('#sValor', m).value = campoNum(Math.round(v * 100) / 100);
+});
+document.addEventListener('change', (ev) => {
+  if (ev.target.id !== 'sCt') return;
+  const m = ev.target.closest('.modal'); if (m) $('#sNomeW', m).hidden = ev.target.value !== '__novo';
+});
+
 // ---------- editor ----------
 function derivar(plano, antigas) {
   const old = {}; (antigas || []).forEach((p) => { old[p.k] = p; });
@@ -236,14 +363,23 @@ async function editor(arg) {
   titulo(arg === 'novo' ? 'Novo contrato' : 'Contrato', '<a class="btn sm" href="#/fluxo">Fluxo de caixa</a> <a class="btn sm" href="#/financeiro">Financeiro</a>');
   if (!D) { carregando(3); await carregar(); }
   let c;
-  if (arg === 'novo') c = { id: '', cliente_id: '', cliente_nome: '', descricao: '', acesso_id: '', plano: [{ tipo: 'unica', desc: 'Entrada', valor: 0, inicio: hojeISO(), forma: 'boleto' }], parcelas: [], exito: [] };
+  let leitura = null;
+  if (PRE && (PRE.c.id || 'novo') === arg) { c = PRE.c; leitura = PRE.leitura; PRE = null; }
+  else if (arg === 'novo') c = { id: '', cliente_id: '', cliente_nome: '', descricao: '', acesso_id: '', plano: [{ tipo: 'unica', desc: 'Entrada', valor: 0, inicio: hojeISO(), forma: 'boleto' }], parcelas: [], exito: [] };
   else { const f = D.contratos.find((z) => z.id === arg); if (!f) { $('#cont').innerHTML = '<div class="card" style="margin-top:14px"><div class="vazio">' + ic('alerta') + '<div>Contrato não encontrado.</div></div></div>'; return; } c = JSON.parse(JSON.stringify(f)); }
   if (!c.parcelas.length) c.parcelas = derivar(c.plano, []);
   const outro = !c.cliente_id && !!c.cliente_nome;
 
   const optsCli = '<option value="">Selecione o cliente…</option>' + D.clientes.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === c.cliente_id ? ' selected' : '') + '>' + esc(x.nome) + '</option>').join('') + '<option value="__outro"' + (outro ? ' selected' : '') + '>Outro (digitar o nome)</option>';
   const optsAc = '<option value="">Não vincular</option>' + D.acessos.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === c.acesso_id ? ' selected' : '') + '>' + esc(x.nome) + '</option>').join('');
+  const li = (t) => '<li>' + t + '</li>';
+  const lido = !leitura ? '' : '<div class="fx-lido"><b>Lido de “' + esc(leitura.arquivo) + '”. Confira os campos abaixo antes de salvar.</b><ul>' +
+    (leitura.plano || []).map((b) => li((b.tipo === 'parcelado' ? b.n + ' × ' + reais(b.valor) + ' a partir de ' + dataBR(b.inicio) : reais(b.valor) + ' em ' + dataBR(b.inicio)) + ' (' + esc(nomeForma(b.forma)) + ')' + (b.trecho ? ' <span class="tr">“' + esc(b.trecho) + '”</span>' : ''))).join('') +
+    (leitura.exito || []).map((e) => li('Êxito: ' + (e.percentual ? String(e.percentual).replace('.', ',') + '% sobre ' : '') + esc(e.base || e.desc) + (e.valor_estimado ? ' ≈ ' + reais(e.valor_estimado) : ' (valor a estimar)') + (e.conta ? ' · ' + esc(e.conta) : ''))).join('') +
+    (leitura.sucumbencia && leitura.sucumbencia.do_advogado !== null ? li('Sucumbência: ' + (leitura.sucumbencia.do_advogado ? 'pertence ao escritório' : 'não pertence ao escritório') + (leitura.sucumbencia.base_valor ? ' · base de referência ' + reais(leitura.sucumbencia.base_valor) : '') + (leitura.sucumbencia.trecho ? ' <span class="tr">“' + esc(leitura.sucumbencia.trecho) + '”</span>' : '')) : '') +
+    '</ul>' + ((leitura.pendencias || []).length || leitura.cortado ? '<ul class="pend">' + (leitura.pendencias || []).map((x) => li(esc(x))).join('') + (leitura.cortado ? li('A leitura veio incompleta: confira tudo com o contrato.') : '') + '</ul>' : '') + '</div>';
   $('#cont').innerHTML = '<div class="fx-wrap fx-edit">' +
+    '<div class="card" style="margin-bottom:14px"><div class="corpo"><div class="fx-pdf"><div class="t"><b>' + ic('doc', 's') + ' Preencher pelo contrato em PDF</b>A IA lê o contrato de honorários e preenche o cliente, a forma de pagamento, o êxito e a sucumbência. Você confere e salva.</div><button class="btn pri" id="fLerPdf">' + ic('doc', 's') + ' ' + (leitura ? 'Ler outro PDF' : 'Escolher o PDF do contrato') + '</button></div>' + lido + '</div></div>' +
     '<div class="card"><div class="cab"><h2>Cliente e contrato</h2></div><div class="corpo"><div class="fx-grade">' +
     '<label class="campo"><span>Cliente que contratou</span><select class="sel" id="fCli">' + optsCli + '</select></label>' +
     '<label class="campo" id="fOutroW"' + (outro ? '' : ' hidden') + '><span>Nome do cliente</span><input class="inp" id="fOutro" value="' + esc(outro ? c.cliente_nome : '') + '"></label>' +
@@ -252,7 +388,7 @@ async function editor(arg) {
     '</div></div></div>' +
     '<div class="card" style="margin-top:14px"><div class="cab"><h2>Forma de pagamento dos honorários</h2></div><div class="corpo"><p class="mut" style="margin:0 0 10px;font-size:13px">Monte o plano em blocos. Ex.: um pagamento único de R$ 5.000,00 em janeiro e um bloco parcelado de 10 × R$ 2.500,00 a partir de fevereiro.</p><div id="fPlano"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-add="unica">+ Pagamento único</button><button class="btn sm" data-add="parcelado">+ Parcelado</button></div><div class="fx-tot" id="fTotPlano"></div></div></div>' +
     '<div class="card" style="margin-top:14px"><div class="cab"><h2>Parcelas e recebimento</h2></div><div class="corpo" id="fParc"></div></div>' +
-    '<div class="card" style="margin-top:14px"><div class="cab"><h2>Honorários de êxito e sucumbenciais</h2></div><div class="corpo"><p class="mut" style="margin:0 0 10px;font-size:13px">O que o escritório receberá se o caso der certo (contratual de êxito) e a verba sucumbencial em caso de vitória. Informe o mês previsto para o valor aparecer no gráfico.</p><div id="fExito"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-addx="exito">+ Honorário de êxito</button><button class="btn sm" data-addx="sucumbencia">+ Sucumbência</button></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="cab"><h2>Honorários de êxito e sucumbenciais</h2></div><div class="corpo"><p class="mut" style="margin:0 0 10px;font-size:13px">O que o escritório receberá se o caso der certo (contratual de êxito) e a verba sucumbencial em caso de vitória. No êxito, informe o mês previsto; na sucumbência, a base, o percentual e a data prevista de pagamento, para o valor aparecer no gráfico e no painel de sucumbência.</p><div id="fExito"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-addx="exito">+ Honorário de êxito</button><button class="btn sm" data-addx="sucumbencia">+ Sucumbência</button></div></div></div>' +
     '<div class="card" style="margin-top:14px"><div class="cab"><h2>Efeito na meta (ao vivo)</h2></div><div class="corpo" id="fGraf"></div></div>' +
     '<div class="fx-barra">' + (c.id ? '<button class="btn" id="fApagar" style="margin-right:auto;color:var(--bad)">Apagar contrato</button><button class="btn" id="fPub">Publicar na área do cliente</button>' : '') + '<button class="btn pri" id="fSalvar">Salvar contrato</button></div></div>';
 
@@ -279,7 +415,14 @@ async function editor(arg) {
       '<input class="inp" type="date" data-recdt style="width:150px"' + (p.status === 'recebido' ? '' : ' hidden') + ' value="' + esc(p.recebido_em || '') + '" title="Data do recebimento"></div>').join('') : '<p class="mut" style="font-size:13px;margin:0">Preencha o plano acima para gerar as parcelas.</p>';
   };
   const desenharExito = () => {
-    $('#fExito').innerHTML = c.exito.map((e, i) => '<div class="fx-bloco" data-x="' + i + '"><div class="topo"><b>' + (e.tipo === 'sucumbencia' ? 'Honorários sucumbenciais' : 'Honorários de êxito (contratuais)') + '</b><button class="btn sm fant" data-rmx="' + i + '">Remover</button></div><div class="lin">' +
+    $('#fExito').innerHTML = c.exito.map((e, i) => e.tipo === 'sucumbencia' ? '<div class="fx-bloco" data-x="' + i + '"><div class="topo"><b>Honorários sucumbenciais</b><button class="btn sm fant" data-rmx="' + i + '">Remover</button></div><div class="lin">' +
+      '<div><label>Processo / situação</label><input class="inp" data-g="desc" value="' + esc(e.desc) + '" placeholder="Ex.: anulatória, sentença favorável"></div>' +
+      '<div><label>Base de cálculo (R$)</label><input class="inp" data-g="base" inputmode="decimal" value="' + campoNum(e.base) + '" title="Valor da causa ou da condenação"></div>' +
+      '<div><label>Percentual (%)</label><input class="inp" data-g="pct" inputmode="decimal" value="' + (e.pct != null && e.pct !== '' ? String(e.pct).replace('.', ',') : '10') + '" title="CPC art. 85, § 2º: de 10% a 20%"></div>' +
+      '<div><label>Valor estimado (R$)</label><input class="inp" data-g="valor" inputmode="decimal" value="' + campoNum(e.valor) + '"></div>' +
+      '<div><label>Data prevista de pagamento</label><input class="inp" type="date" data-g="data" value="' + esc(e.data || (e.previsao ? e.previsao + '-15' : '')) + '"></div>' +
+      '<div><label>Situação</label><select class="sel" data-g="status"><option value="previsto"' + (e.status !== 'recebido' ? ' selected' : '') + '>Previsto</option><option value="recebido"' + (e.status === 'recebido' ? ' selected' : '') + '>Recebido</option></select></div>' +
+      '</div></div>' : '<div class="fx-bloco" data-x="' + i + '"><div class="topo"><b>Honorários de êxito (contratuais)</b><button class="btn sm fant" data-rmx="' + i + '">Remover</button></div><div class="lin">' +
       '<div><label>Em que situação</label><input class="inp" data-g="desc" value="' + esc(e.desc) + '" placeholder="Ex.: sentença favorável / acordo"></div>' +
       '<div><label>Valor (R$)</label><input class="inp" data-g="valor" inputmode="decimal" value="' + campoNum(e.valor) + '"></div>' +
       '<div><label>Mês previsto</label><input class="inp" type="month" data-g="previsao" value="' + esc(e.previsao || '') + '"></div>' +
@@ -327,13 +470,21 @@ async function editor(arg) {
   $('#fExito').addEventListener('input', (ev) => {
     const el = ev.target, w = el.closest('[data-x]'); if (!w || !el.dataset.g) return;
     const e = c.exito[Number(w.dataset.x)], g = el.dataset.g;
-    e[g] = g === 'valor' ? paraNum(el.value) : el.value;
+    e[g] = ['valor', 'base', 'pct'].includes(g) ? paraNum(el.value) : el.value;
+    if ((g === 'base' || g === 'pct') && e.tipo === 'sucumbencia') {
+      const pct = e.pct === undefined || e.pct === '' ? 10 : Number(e.pct);
+      if (Number(e.base) > 0 && pct > 0) { e.valor = Math.round(Number(e.base) * pct) / 100; const vi = w.querySelector('[data-g="valor"]'); if (vi) vi.value = campoNum(e.valor); }
+    }
+    if (g === 'data') e.previsao = e.data ? e.data.slice(0, 7) : '';
     if (g === 'status') { if (e.status === 'recebido') e.recebido_em = e.recebido_em || hojeISO(); else delete e.recebido_em; }
     desenharGraf();
   });
   $('#fExito').addEventListener('click', (ev) => { const r = ev.target.closest('[data-rmx]'); if (!r) return; c.exito.splice(Number(r.dataset.rmx), 1); desenharExito(); desenharGraf(); });
   $('#cont').querySelectorAll('[data-addx]').forEach((b) => {
-    b.onclick = () => { c.exito.push({ tipo: b.dataset.addx, desc: b.dataset.addx === 'sucumbencia' ? 'Sucumbência em caso de vitória' : 'Êxito', valor: 0, previsao: '', status: 'previsto' }); desenharExito(); desenharGraf(); };
+    b.onclick = () => { c.exito.push(b.dataset.addx === 'sucumbencia' ? { tipo: 'sucumbencia', desc: 'Sucumbência em caso de vitória', base: 0, pct: 10, valor: 0, data: '', previsao: '', status: 'previsto' } : { tipo: 'exito', desc: 'Êxito', valor: 0, previsao: '', status: 'previsto' }); desenharExito(); desenharGraf(); };
+  });
+  $('#fLerPdf').onclick = (ev) => { lerCliente(); c.descricao = $('#fDesc').value; escolherPdf(c.id ? c : (c.cliente_nome || c.plano.some((b) => b.valor) ? c : null), ev.currentTarget); };
+  $('#cont').querySelectorAll('[data-nada]').forEach(() => {
   });
 
   const gravar = async () => {
