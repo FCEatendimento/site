@@ -725,6 +725,7 @@ body{background:radial-gradient(1200px 520px at 80% -10%,rgba(201,164,98,.10),tr
 :root[data-tema="escuro"] .bolha.out,:root[data-tema="escuro"] .bolha.out::before{background:#005C4B}
 :root[data-tema="escuro"] .bolha .h{color:#8696A0}
 :root[data-tema="escuro"] .bolha .quem{color:#53BDEB}
+.bolha .quem.ot{color:#B5470F}:root[data-tema="escuro"] .bolha .quem.ot{color:#F2A65A}@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .bolha .quem.ot{color:#F2A65A}}
 :root[data-tema="escuro"] .dia-sep{background:#182229;color:#8696A0}
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .chat{background-color:#0B141A;border-color:#1F2C34}:root:not([data-tema="claro"]) .bolha{color:#E9EDEF}:root:not([data-tema="claro"]) .bolha.in,:root:not([data-tema="claro"]) .bolha.in::before{background:#202C33}:root:not([data-tema="claro"]) .bolha.out,:root:not([data-tema="claro"]) .bolha.out::before{background:#005C4B}:root:not([data-tema="claro"]) .bolha .h{color:#8696A0}:root:not([data-tema="claro"]) .bolha .quem{color:#53BDEB}:root:not([data-tema="claro"]) .dia-sep{background:#182229;color:#8696A0}}
 .fseg.secao{margin:14px 0 4px}.fseg.secao a{gap:7px}
@@ -1744,7 +1745,7 @@ VIEWS.caso = async (id, forcar) => {
   let h = '<div class="card cab-caso" style="margin-top:10px"><div class="av">' + esc(iniciais(c.nome)) + '</div><div style="flex:1;min-width:0"><h2>' + esc(c.nome) + '</h2>' +
     '<div class="mut pq" style="margin-top:2px">' + (tel ? '+' + esc(tel) + ' · ' : '') + 'desde ' + esc(fmtD(c.created_at, { day: '2-digit', month: 'short', year: 'numeric' })) + (c.last_message_at ? ' · última mensagem ' + esc(quando(c.last_message_at)) : '') + '</div>' +
     '<div class="chips">' + chipEtapa(c.etapa) + (c.area ? '<button class="chip ouro" id="bArea" title="Corrigir a área" style="cursor:pointer;border:0;font:inherit">' + ic('balanca', 's') + esc(areaNome(c.area)) + (c.area_manual ? ' · definida por você' : '') + '</button>' : (c.perfil ? '<span class="chip nav">' + esc(PERFIL[c.perfil] || c.perfil) + '</span>' : '')) + (u && c.urgencia !== 'NORMAL' ? '<span class="chip ' + u[1] + '">Urgência ' + u[0].toLowerCase() + '</span>' : '') +
-    (c.origem_canal ? '<span class="chip">' + ic('link', 's') + esc(CANAL[c.origem_canal] || c.origem_canal) + '</span>' : '') + (c.conv_status === 'ENCAMINHADA_HUMANO' ? '<span class="chip warn">' + ic('pessoa', 's') + 'com você (Helena pausada)</span>' : '') + '</div></div>' +
+    (c.origem_canal ? '<span class="chip">' + ic('link', 's') + esc(CANAL[c.origem_canal] || c.origem_canal) + '</span>' : '') + (c.conv_status === 'ENCAMINHADA_HUMANO' ? '<span class="chip warn">' + ic('pessoa', 's') + (c.atendente === 'otavio' ? 'com o Otávio (Helena pausada)' : 'com você (Helena pausada)') + '</span>' : '') + '</div></div>' +
     '<div class="acoes">' + (tel ? '<a class="btn" href="https://wa.me/' + tel + '" target="_blank" rel="noopener">' + ic('zap', 's') + ' WhatsApp</a>' : '') +
     (c.conversa_id ? '<button class="btn" id="bEncaixe">' + ic('cal', 's') + ' Encaixar horário</button>' : '') + '<a class="btn" href="#/diagnostico/c-' + c.id + '">' + ic('balanca', 's') + ' Diagnóstico</a><button class="btn" id="bSituacao">' + ic('lista', 's') + ' Situação</button><button class="btn" id="bEtapa">' + ic('filtro', 's') + ' Mudar etapa</button><a class="btn pri" href="' + LINKS.proposta + '" target="_blank" rel="noopener">' + ic('caneta', 's') + ' Registrar proposta</a></div></div>';
   const abas = [['resumo', 'Resumo', 'doc'], ['cadastro', 'Cadastro', 'pessoa'], ['banc', 'Bancário', 'din'], ['conversa', 'Conversa', 'chat'], ['docs', 'Documentos', 'doc'], ['processos', 'Processos e assinaturas', 'martelo'], ['prazos', 'Prazos e consultas', 'cal'], ['fin', 'Financeiro', 'din'], ['notas', 'Notas e histórico', 'caneta']];
@@ -1850,6 +1851,8 @@ const ABAS = {
   conversa(c) {
     const m = c.mensagens || [];
     const humano = c.conv_status === 'ENCAMINHADA_HUMANO';
+    // 03/12/2026: a conversa pode estar com o Dr. Fábio ou com o Otávio (financeiro: contratos, procurações, declarações e documentos).
+    const comOt = humano && c.atendente === 'otavio';
     const ultIn = m.filter((x) => String(x.dir).toUpperCase() === 'INBOUND').map((x) => new Date(x.t).getTime()).sort((a, b) => b - a)[0];
     const janela = ultIn && Date.now() - ultIn < 24 * 3600e3;
     let h = '';
@@ -1860,22 +1863,22 @@ const ABAS = {
         const k = diaChave(x.t);
         if (k !== ult) { ult = k; h += '<div class="dia-sep">' + esc(fmtD(x.t, { weekday: 'short', day: '2-digit', month: 'short' })) + '</div>'; }
         if (o) { h += notaHtml(o); return; }
-        const out = String(x.dir).toUpperCase() === 'OUTBOUND', eu = out && x.autor === 'fabio';
+        const out = String(x.dir).toUpperCase() === 'OUTBOUND', eu = out && x.autor === 'fabio', ot = out && x.autor === 'otavio';
         const TIPO = { audio: 'Áudio', image: 'Imagem', document: 'Documento', video: 'Vídeo', sticker: 'Figurinha', template: 'Modelo' };
         const txt = x.tipo === 'audio' ? String(x.texto || '').replace(/^\(mensagem de voz\)\s*/i, '').replace(/^\[ÁUDIO\]$/i, '') : x.texto;
         // Mensagens da Helena e do sistema: sem linha em branco entre frases (igual ao que o cliente recebe).
         const semVazia = (t) => out && !eu ? String(t || '').replace(/\n[ \t]*\n+/g, '\n') : String(t || '');
         const corpo = x.tipo && x.tipo !== 'text' ? '<span class="doc">' + ic('doc', 's') + esc(TIPO[x.tipo] || x.tipo) + '</span>' + (txt ? esc(semVazia(txt)) : '') : esc(semVazia(x.texto));
-        h += '<div class="bolha ' + (out ? 'out' : 'in') + (eu ? ' eu' : '') + '">' + (eu ? '<span class="quem">Você</span>' : '') + corpo + '<span class="h">' + esc(hora(x.t)) + (out && x.origem === 'CHAT_TESTE' ? ' · teste' : '') + (out && !eu ? ' · Helena' : '') + '</span></div>';
+        h += '<div class="bolha ' + (out ? 'out' : 'in') + (eu ? ' eu' : '') + (ot ? ' ot' : '') + '">' + (eu ? '<span class="quem">Você</span>' : ot ? '<span class="quem ot">Otávio</span>' : '') + corpo + '<span class="h">' + esc(hora(x.t)) + (out && x.origem === 'CHAT_TESTE' ? ' · teste' : '') + (out && !eu && !ot ? ' · Helena' : '') + '</span></div>';
       });
       h += '</div>';
     }
     if (!c.conversa_id) return h;
     h += '<div class="card resp-box"><div class="resp-st ' + (humano ? 'warn' : 'ok') + '">' + ic(humano ? 'pessoa' : 'chat', 's') + '<span>' +
-      (humano ? '<b>Você está atendendo.</b> A Helena está pausada nesta conversa.' : '<b>A Helena está atendendo.</b> Para conduzir sem aparecer, use <b>Orientar a Helena</b>: o cliente não vê. Para atender você mesmo, toque em <b>Assumir a conversa</b> (a Helena para na hora, sem avisar o cliente) ou escreva no campo abaixo.') + '</span>' +
-      '<span style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">' + (humano ? '<button class="btn sm pri" id="bDevolver">' + ic('voltar', 's') + ' Devolver para a Helena</button>' : '<button class="btn sm pri" id="bAssumir">' + ic('pessoa', 's') + ' Assumir a conversa</button><button class="btn sm" id="bOrientar">' + ic('estrela', 's') + ' Orientar a Helena</button>') + '<button class="btn sm fant" id="bLicoes">Lições</button></span></div>' +
+      (comOt ? '<b>O Otávio (financeiro) está atendendo.</b> A Helena está pausada nesta conversa. O que for escrito abaixo sai no WhatsApp assinado como <b>Otávio</b>, a não ser que você troque em “Enviar como”.' : humano ? '<b>Você está atendendo.</b> A Helena está pausada nesta conversa.' : '<b>A Helena está atendendo.</b> Para conduzir sem aparecer, use <b>Orientar a Helena</b>: o cliente não vê. Para atender você mesmo, toque em <b>Assumir a conversa</b> (a Helena para na hora, sem avisar o cliente) ou escreva no campo abaixo. Para contratos, procurações, declarações e documentos, use <b>Encaminhar ao Otávio</b>.') + '</span>' +
+      '<span style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">' + (humano ? '<button class="btn sm pri" id="bDevolver">' + ic('voltar', 's') + ' Devolver para a Helena</button>' + (comOt ? '<button class="btn sm" id="bAssumir">' + ic('pessoa', 's') + ' Assumir eu</button>' : '<button class="btn sm" id="bOtavio">' + ic('doc', 's') + ' Encaminhar ao Otávio</button>') : '<button class="btn sm pri" id="bAssumir">' + ic('pessoa', 's') + ' Assumir a conversa</button><button class="btn sm" id="bOtavio">' + ic('doc', 's') + ' Encaminhar ao Otávio</button><button class="btn sm" id="bOrientar">' + ic('estrela', 's') + ' Orientar a Helena</button>') + '<button class="btn sm fant" id="bLicoes">Lições</button></span></div>' +
       (janela ? '<textarea class="inp" id="msgTxt" rows="3" placeholder="Escreva para o cliente. A mensagem sai pelo WhatsApp do escritório."></textarea>' +
-        '<div class="resp-rod"><span class="pp mut">Janela do WhatsApp aberta até ' + esc(fmtD(new Date(ultIn + 24 * 3600e3), { weekday: 'short', hour: '2-digit', minute: '2-digit' })) + '</span><button class="btn pri" id="bEnviarMsg">' + ic('zap', 's') + ' Enviar</button></div>'
+        '<div class="resp-rod"><span class="pp mut">Janela do WhatsApp aberta até ' + esc(fmtD(new Date(ultIn + 24 * 3600e3), { weekday: 'short', hour: '2-digit', minute: '2-digit' })) + '</span><span style="display:flex;gap:8px;align-items:center;margin-left:auto"><label class="pp mut" for="msgQuem">Enviar como</label><select class="sel" id="msgQuem" style="width:auto;padding:6px 28px 6px 10px"><option value="fabio"' + (comOt ? '' : ' selected') + '>Dr. Fábio</option><option value="otavio"' + (comOt ? ' selected' : '') + '>Otávio (financeiro)</option></select><button class="btn pri" id="bEnviarMsg">' + ic('zap', 's') + ' Enviar</button></span></div>'
         : '<p class="pq mut" style="margin:10px 2px 2px">' + ic('alerta', 's') + ' O WhatsApp só permite mensagem livre até 24 horas depois da última mensagem do cliente, e essa janela está fechada. Quando o cliente escrever de novo, o campo para responder aparece aqui' + (humano ? '; ou devolva a conversa para a Helena.' : '.') + '</p>') +
       '</div>';
     return h;
@@ -1974,14 +1977,22 @@ function ligarAba(k, c) {
           return;
         }
       }
-      await agir(be, () => api('responder', { id: c.id, texto: t }), 'Mensagem enviada ao cliente');
+      const quem = ($('#msgQuem') || {}).value === 'otavio' ? 'otavio' : 'fabio';
+      await agir(be, () => api('responder', { id: c.id, texto: t, quem }), quem === 'otavio' ? 'Mensagem enviada ao cliente como Otávio' : 'Mensagem enviada ao cliente');
       S.abaCaso = 'conversa'; S.cache = {}; VIEWS.caso(c.id, true);
     };
     const bas = $('#bAssumir');
     if (bas) bas.onclick = async () => {
       if (!(await confirmar('Assumir a conversa', 'A Helena para de responder este cliente agora, e o cliente não recebe nenhum aviso. A conversa fica com você até você tocar em “Devolver para a Helena”.' + (ultIn && Date.now() - new Date(ultIn).getTime() < 24 * 3600e3 ? '' : ' A janela de 24 horas do WhatsApp está fechada: você só consegue escrever quando o cliente mandar mensagem de novo.'), 'Assumir'))) return;
-      let r; try { r = await agir(bas, () => api('assumir', { id: c.id })); } catch (e) { return; }
+      let r; try { r = await agir(bas, () => api('assumir', { id: c.id, quem: 'fabio' })); } catch (e) { return; }
       toast((r && r.mensagem) || 'Você assumiu a conversa. A Helena está pausada com este cliente.');
+      S.abaCaso = 'conversa'; S.cache = {}; VIEWS.caso(c.id, true);
+    };
+    const bot = $('#bOtavio');
+    if (bot) bot.onclick = async () => {
+      if (!(await confirmar('Encaminhar ao Otávio', 'O Otávio (financeiro) passa a atender este cliente para contratos, procurações, declarações e documentos. A Helena para de responder na hora, sem aviso ao cliente. As mensagens escritas aqui saem no WhatsApp assinadas como “Otávio”. Para voltar, toque em “Devolver para a Helena” ou “Assumir eu”.' + (ultIn && Date.now() - new Date(ultIn).getTime() < 24 * 3600e3 ? '' : ' A janela de 24 horas do WhatsApp está fechada: só dá para escrever quando o cliente mandar mensagem de novo.'), 'Encaminhar'))) return;
+      let r; try { r = await agir(bot, () => api('assumir', { id: c.id, quem: 'otavio' })); } catch (e) { return; }
+      toast((r && r.mensagem) || 'Conversa encaminhada ao Otávio. A Helena está pausada com este cliente.');
       S.abaCaso = 'conversa'; S.cache = {}; VIEWS.caso(c.id, true);
     };
     const bo = $('#bOrientar');
