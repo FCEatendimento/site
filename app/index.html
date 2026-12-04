@@ -1132,19 +1132,19 @@ function sair(expirou) {
 // ---------- estrutura ----------
 // Menu em 6 grupos (29/11/2026). Cada grupo abre a 1ª tela e mostra as outras em abas logo abaixo do título.
 const GRUPOS = [
-  ['hoje', 'Hoje', 'home', [['inicio', 'Início', 'home'], ['aprovacoes', 'Aprovações', 'checks']]],
-  ['clientes', 'Clientes', 'zap', [['atendimentos', 'Atendimentos', 'zap'], ['cadastros', 'Cadastros', 'pessoa'], ['casos', 'Todos os casos', 'casos'], ['acessos', 'Acesso do cliente', 'link']]],
-  ['operacao', 'Operação', 'martelo', [['bancario', 'Bancário', 'din'], ['processos', 'Processos e prazos', 'martelo'], ['agenda', 'Agenda', 'cal'], ['diagnostico', 'Diagnóstico', 'lista']]],
-  ['crescimento', 'Crescimento', 'mega', [['redes', 'Para aprovar', 'checks'], ['marketing', 'Google Ads', 'google'], ['conteudo', 'Conteúdo', 'cal'], ['comercial', 'Comercial', 'lista']]],
-  ['gestao', 'Gestão', 'grafico', [['indicadores', 'Indicadores', 'grafico'], ['financeiro', 'Recebimentos', 'din'], ['fluxo', 'Fluxo de caixa', 'grafico'], ['despesas', 'Despesas', 'recibo']]],
-  ['biblioteca', 'Biblioteca', 'balanca', [['teses', 'Teses', 'balanca'], ['radar', 'Radar bancário', 'grafico'], ['noticias', 'Notícias', 'jornal']]]
+  ['inicio', 'Início', 'home', [['inicio', 'Início', 'home']]],
+  ['atendimento', 'Atendimento', 'zap', [['atendimento', 'WhatsApp', 'zap']]],
+  ['marketing', 'Marketing', 'mega', [['marketing', 'Anúncios', 'google'], ['conteudo', 'Conteúdo', 'cal'], ['redes', 'Para aprovar', 'checks']]],
+  ['gestao', 'Gestão', 'grafico', [['gestao', 'Receitas e despesas', 'grafico'], ['fluxo', 'Contratos', 'caneta'], ['despesas', 'Despesas fixas', 'recibo'], ['financeiro', 'Recebimentos', 'din']]],
+  ['clientes', 'Clientes', 'pessoa', [['clientes', 'Clientes', 'pessoa'], ['bancario', 'Atendimento bancário', 'din'], ['processos', 'Processos', 'martelo'], ['acessos', 'Acesso do cliente', 'link'], ['cadastros', 'Cadastros', 'lista']]],
+  ['trabalho', 'Trabalho', 'checks', [['trabalho', 'Tarefas', 'checks']]]
 ];
 // telas que pertencem a um grupo sem ter aba própria
-const GRUPO_EXTRA = { whatsapp: ['clientes', 'atendimentos'], analise: ['clientes', 'atendimentos'], clientes: ['clientes', 'atendimentos'], caso: ['clientes', ''], processo: ['operacao', 'processos'] };
+const GRUPO_EXTRA = { whatsapp: ['atendimento', 'atendimento'], analise: ['atendimento', 'atendimento'], atendimentos: ['atendimento', 'atendimento'], caso: ['clientes', ''], casos: ['clientes', ''], processo: ['clientes', 'processos'], radar: ['inicio', ''], noticias: ['inicio', ''] };
 function grupoMenu(k) {
   if (GRUPO_EXTRA[k]) return GRUPO_EXTRA[k];
   for (const g of GRUPOS) if (g[3].some((m) => m[0] === k)) return [g[0], k];
-  return ['hoje', k];
+  return ['inicio', k];
 }
 const MENU = GRUPOS.map(([k, t, i, m]) => [m[0][0], t, i, k]);
 function subnav(k) {
@@ -1158,10 +1158,10 @@ function montar() {
   const eu = S.eu || {};
   const av = '<img src="fabio.jpg" alt="Dr. Fábio">';
   document.body.innerHTML = '<div class="app"><aside class="side"><div class="marca">' + logo('lg', '#ECECE8') + '<span>Gestão do escritório</span></div><nav class="nav">' +
-    MENU.map(([k, t, i, g]) => '<a href="#/' + k + '" data-k="' + g + '">' + ic(i) + '<span>' + t + '</span>' + (g === 'hoje' ? '<span class="bdg" data-bdg hidden></span>' : '') + (g === 'clientes' ? '<span class="bdg" data-bdg-msg hidden></span>' : '') + '</a>').join('') +
+    MENU.map(([k, t, i, g]) => '<a href="#/' + k + '" data-k="' + g + '">' + ic(i) + '<span>' + t + '</span>' + (g === 'atendimento' ? '<span class="bdg" data-bdg-msg hidden></span>' : '') + '</a>').join('') +
     '</nav><div class="rodape"><div class="av">' + av + '</div><div style="min-width:0"><div class="n">' + esc((eu.nome || '').split(' ')[0] || 'Fábio') + '</div><div class="e">' + esc(eu.email || '') + '</div></div><button title="Sair" data-sair>' + ic('sair') + '</button></div></aside>' +
     '<div class="main"><header class="topo"><span class="topo-marca">' + logoMarca('lm') + '</span><h1 id="tit">Início</h1><div class="acoes" id="topoAcoes"></div><button class="btn fant ico" id="btnTema" title="Tema">' + ic('lua') + '</button><button class="btn fant ico" id="btnAtt" title="Atualizar">' + ic('att') + '</button></header><div class="conteudo"><div id="subnav" hidden></div><div id="cont"></div></div>' + RODAPE + '</div>' +
-    '<nav class="tabbar">' + [['inicio', 'Início', 'home'], ['atendimentos', 'Atendimentos', 'zap'], ['cadastros', 'Cadastros', 'pessoa'], ['agenda', 'Agenda', 'cal'], ['mais', 'Mais', 'mais']].map(([k, t, i]) => '<a href="#/' + k + '" data-k="' + k + '">' + ic(i) + '<span>' + t + '</span>' + (k === 'mais' ? '<span class="bdg" data-bdg hidden></span>' : '') + (k === 'atendimentos' ? '<span class="bdg" data-bdg-msg hidden></span>' : '') + '</a>').join('') + '</nav></div>';
+    '<nav class="tabbar">' + [['inicio', 'Início', 'home'], ['atendimento', 'Atendimento', 'zap'], ['clientes', 'Clientes', 'pessoa'], ['trabalho', 'Trabalho', 'checks'], ['mais', 'Mais', 'mais']].map(([k, t, i]) => '<a href="#/' + k + '" data-k="' + k + '">' + ic(i) + '<span>' + t + '</span>' + (k === 'atendimento' ? '<span class="bdg" data-bdg-msg hidden></span>' : '') + '</a>').join('') + '</nav></div>';
   $('[data-sair]').onclick = async () => { if (await confirmar('Sair do app?', 'Você vai precisar entrar de novo com o Google.', 'Sair')) sair(); };
   const rb = $('.rod-lin'); if (rb) rb.onclick = () => $('.rod').classList.toggle('aberto');
   $('#btnAtt').onclick = () => { S.cache = {}; rota(true); };
@@ -1185,7 +1185,7 @@ async function rota(forcar) {
   const MAIS_TAB = ['acessos', 'casos', 'diagnostico', 'teses', 'comercial', 'noticias', 'radar', 'bancario', 'aprovacoes', 'processos', 'processo', 'indicadores', 'financeiro', 'fluxo', 'despesas', 'marketing', 'redes', 'conteudo'];
   const grp = grupoMenu(k)[0];
   $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.k === grp));
-  $$('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.k === k || (a.dataset.k === 'atendimentos' && ['whatsapp', 'analise', 'clientes'].includes(k)) || (a.dataset.k === 'mais' && MAIS_TAB.includes(k))));
+  $$('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.k === grp || (a.dataset.k === 'mais' && (k === 'mais' || ['marketing', 'gestao'].includes(grp)))));
   subnav(k);
   if (rotaAtual !== h) window.scrollTo(0, 0);
   rotaAtual = h;
@@ -1748,7 +1748,7 @@ VIEWS.caso = async (id, forcar) => {
     (c.origem_canal ? '<span class="chip">' + ic('link', 's') + esc(CANAL[c.origem_canal] || c.origem_canal) + '</span>' : '') + (c.conv_status === 'ENCAMINHADA_HUMANO' ? '<span class="chip warn">' + ic('pessoa', 's') + (c.atendente === 'otavio' ? 'com o Otávio (Helena pausada)' : 'com você (Helena pausada)') + '</span>' : '') + '</div></div>' +
     '<div class="acoes">' + (tel ? '<a class="btn" href="https://wa.me/' + tel + '" target="_blank" rel="noopener">' + ic('zap', 's') + ' WhatsApp</a>' : '') +
     (c.conversa_id ? '<button class="btn" id="bEncaixe">' + ic('cal', 's') + ' Encaixar horário</button>' : '') + '<a class="btn" href="#/diagnostico/c-' + c.id + '">' + ic('balanca', 's') + ' Diagnóstico</a><button class="btn" id="bSituacao">' + ic('lista', 's') + ' Situação</button><button class="btn" id="bEtapa">' + ic('filtro', 's') + ' Mudar etapa</button><a class="btn pri" href="' + LINKS.proposta + '" target="_blank" rel="noopener">' + ic('caneta', 's') + ' Registrar proposta</a></div></div>';
-  const abas = [['resumo', 'Resumo', 'doc'], ['cadastro', 'Cadastro', 'pessoa'], ['banc', 'Bancário', 'din'], ['conversa', 'Conversa', 'chat'], ['docs', 'Documentos', 'doc'], ['processos', 'Processos e assinaturas', 'martelo'], ['prazos', 'Prazos e consultas', 'cal'], ['fin', 'Financeiro', 'din'], ['notas', 'Notas e histórico', 'caneta']];
+  const abas = [['resumo', 'Resumo', 'doc'], ['cadastro', 'Cadastro', 'pessoa'], ['banc', 'Bancário', 'din'], ['conversa', 'Conversa', 'chat'], ['docs', 'Documentos', 'doc'], ['processos', 'Processos e assinaturas', 'martelo'], ['prazos', 'Prazos e consultas', 'cal'], ['fin', 'Financeiro', 'din'], ['honor', 'Honorários', 'din'], ['area', 'Área do cliente', 'link'], ['notas', 'Notas e histórico', 'caneta']];
   const cont = { conversa: (c.mensagens || []).length, docs: (c.documentos || []).length, prazos: (c.prazos || []).filter((p) => p.status === 'ABERTO').length, notas: (c.notas || []).length };
   S.abaCaso = S.abaCaso || 'resumo';
   h += '<div class="abas" id="abas">' + abas.map(([k, t]) => '<button data-a="' + k + '" class="' + (S.abaCaso === k ? 'on' : '') + '">' + t + (cont[k] ? ' <span class="mut pp">' + cont[k] + '</span>' : '') + '</button>').join('') + '</div><div id="aba"></div>';
@@ -2404,11 +2404,12 @@ async function editarDespesa(x) {
   delete S.cache.desp; VIEWS.despesas(null, true);
 }
 // ---------- MAIS (celular) ----------
-const MAIS_COR = { hoje: 'warn', clientes: 'info', operacao: 'nav', crescimento: 'info', gestao: 'ok', biblioteca: 'ouro' };
+const MAIS_COR = { inicio: 'ouro', atendimento: 'ok', marketing: 'info', gestao: 'ok', clientes: 'nav', trabalho: 'warn' };
 const MAIS_DESC = {
+  atendimento: 'Todas as conversas, coloridas pela fase', gestao: 'Planilha de receitas e despesas, calendário e metas até dez/2027', clientes: 'Clientes contratados e a ficha de cada um', trabalho: 'Prazos, extrajudiciais, pendências e tarefas',
   aprovacoes: 'Decisões de caso e avisos', acessos: 'Login e senha da Área do Cliente (site)', atendimentos: 'WhatsApp, em análise e clientes', cadastros: 'Dados dos clientes e o que falta', casos: 'Lista e quadro por etapa, inclusive encerrados',
   bancario: 'Atendimento, esteira e carteira dos clientes com dívida bancária', processos: 'Prazos e processos (TJRS, TRF4, TJSP, TRF2, STJ e STF)', agenda: 'Consultas, prazos e leilões', diagnostico: 'Roteiro da consulta: perguntas, providências, honorário e objeções',
-  redes: 'Anúncios e posts para aprovar', marketing: 'Campanhas e números do Google Ads', conteudo: 'Calendário de conteúdo por canal', comercial: 'Metas, funil, CAC/LTV e honorários',
+  redes: 'Anúncios e posts para aprovar', marketing: 'Google Ads, Meta Ads e LinkedIn Ads', conteudo: 'Calendário de conteúdo por canal', comercial: 'Metas, funil, CAC/LTV e honorários',
   indicadores: 'Negócio, marketing, atendimento, operação e financeiro', financeiro: 'Recebimentos, contratos e honorários', fluxo: 'Contratos fechados, meta mensal e projeção de recebimentos', despesas: 'Despesas do escritório',
   teses: 'Defesas, ações e estratégias por situação', radar: 'Grandes bancos: BACEN (SGS, IF.data) e CVM, com .docx', noticias: 'Bancário, imobiliário, agro, economia e tribunais'
 };
@@ -2416,7 +2417,7 @@ VIEWS.mais = async () => {
   titulo('Mais');
   const eu = S.eu || {};
   $('#cont').innerHTML = '<div class="card cab-caso" style="margin-top:12px"><div class="av">' + '<img src="fabio.jpg" alt="Dr. Fábio">' + '</div><div><h2>' + esc(eu.nome || 'Fábio') + '</h2><div class="mut pq">' + esc(eu.email || '') + '</div></div></div>' +
-    GRUPOS.filter((g) => g[0] !== 'hoje' || true).map(([g, t, i, ms]) => '<div class="sec-tit" style="margin-top:16px">' + ic(i, 's') + ' ' + t + '</div><div class="card lista">' + ms.filter(([m]) => m !== 'inicio').map(([m, mt, mi]) => '<a class="item" href="#/' + m + '"><div class="ic-circ ' + (MAIS_COR[g] || 'nav') + '">' + ic(mi, 's') + '</div><div class="mid"><div class="t">' + mt + '</div><div class="d">' + (MAIS_DESC[m] || '') + '</div></div>' + (m === 'aprovacoes' ? '<span class="bdg" data-bdg hidden></span>' : '') + ic('seta', 's') + '</a>').join('') + '</div>').join('') +
+    GRUPOS.filter((g) => g[3].some(([m]) => m !== 'inicio')).map(([g, t, i, ms]) => '<div class="sec-tit" style="margin-top:16px">' + ic(i, 's') + ' ' + t + '</div><div class="card lista">' + ms.filter(([m]) => m !== 'inicio').map(([m, mt, mi]) => '<a class="item" href="#/' + m + '"><div class="ic-circ ' + (MAIS_COR[g] || 'nav') + '">' + ic(mi, 's') + '</div><div class="mid"><div class="t">' + mt + '</div><div class="d">' + (MAIS_DESC[m] || '') + '</div></div>' + (m === 'aprovacoes' ? '<span class="bdg" data-bdg hidden></span>' : '') + ic('seta', 's') + '</a>').join('') + '</div>').join('') +
     '<div class="card lista" style="margin-top:14px"><button class="item" id="mTema" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer"><div class="ic-circ">' + ic('lua', 's') + '</div><div class="mid"><div class="t">Tema claro ou escuro</div></div></button>' +
     '<button class="item" id="mSair" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:var(--bad);cursor:pointer"><div class="ic-circ bad">' + ic('sair', 's') + '</div><div class="mid"><div class="t">Sair</div></div></button></div>' +
     '<div class="card" style="margin-top:14px"><div class="corpo" style="display:flex;flex-direction:column;gap:14px">' + logo('lg-mais') + '<div class="rod-mais">' + blocosFCE() + '</div></div></div><p class="pp mut" style="text-align:center;margin-top:18px">Dica: no iPhone, toque em Compartilhar › "Adicionar à Tela de Início".</p>';
@@ -3655,10 +3656,11 @@ async function calendarioPrazos(el, forcar) {
 <script src="teses.js?v=1"></script>
 <script src="prazos.js?v=1"></script>
 <script src="radar.js?v=1"></script>
-<script src="acessos.js?v=3"></script>
+<script src="acessos.js?v=4"></script>
 <script src="fluxo.js?v=2"></script>
-<script src="bancario.js?v=7"></script>
+<script src="bancario.js?v=8"></script>
 <script src="comercial.js?v=2"></script>
+<script src="v2.js?v=1"></script>
 <script>
 /* Efeito 3D: inclinação leve dos indicadores ao passar o mouse */
 (function(){if(matchMedia('(prefers-reduced-motion: reduce)').matches||!matchMedia('(hover:hover)').matches)return;
