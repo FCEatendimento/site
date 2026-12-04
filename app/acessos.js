@@ -83,12 +83,13 @@ async function mostrarCredenciais(d, fone, titulo) {
   return v;
 }
 
-async function novoAcesso() {
+async function novoAcesso(pre) {
+  pre = pre || {};
   let tocouLogin = false;
-  const corpo = '<label class="ac-campo"><span>Nome do cliente</span><input class="inp" id="acNome" autocomplete="off" placeholder="Ex.: Maria da Silva"></label>' +
-    '<label class="ac-campo"><span>Login</span><input class="inp" id="acLogin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="maria.silva"><small>De 3 a 40 caracteres: letras minúsculas, números, ponto, hífen ou sublinhado.</small></label>' +
+  const corpo = '<label class="ac-campo"><span>Nome do cliente</span><input class="inp" id="acNome" autocomplete="off" placeholder="Ex.: Maria da Silva" value="' + esc(pre.nome || '') + '"></label>' +
+    '<label class="ac-campo"><span>Login</span><input class="inp" id="acLogin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="maria.silva" value="' + esc(pre.nome ? sugerirLogin(pre.nome) : '') + '"><small>De 3 a 40 caracteres: letras minúsculas, números, ponto, hífen ou sublinhado.</small></label>' +
     '<label class="ac-campo"><span>Senha (opcional)</span><input class="inp" id="acSenha" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Deixe em branco para gerar"><small>Se preencher, use pelo menos 10 caracteres. Em branco, o sistema gera uma senha forte.</small></label>' +
-    '<label class="ac-campo"><span>WhatsApp do cliente (opcional)</span><input class="inp" id="acFone" inputmode="tel" autocomplete="off" placeholder="(51) 99999-9999"><small>Só para abrir a conversa no seu WhatsApp. Não fica guardado.</small></label>';
+    '<label class="ac-campo"><span>WhatsApp do cliente (opcional)</span><input class="inp" id="acFone" inputmode="tel" autocomplete="off" placeholder="(51) 99999-9999" value="' + esc(pre.fone || '') + '"><small>Só para abrir a conversa no seu WhatsApp. Não fica guardado.</small></label>';
   let d = null, fone = '';
   const digitando = (e) => {
     if (e.target.id === 'acNome' && !tocouLogin) { const l = $('#acLogin'); if (l) l.value = sugerirLogin(e.target.value); }
@@ -264,6 +265,7 @@ async function editarPagina(id) {
   desenhar();
 }
 
+window.fceAcessos = { admin, novoAcesso, mostrarCredenciais };
 VIEWS.acessos = async (arg, forcar) => {
   if (arg) return editarPagina(arg);
   titulo('Acessos', '<button class="btn pri sm" id="acNovo" aria-label="Novo acesso" title="Novo acesso">' + '<b style="font-size:19px;line-height:1">+</b><span class="so-desk"> Novo acesso</span></button>');
