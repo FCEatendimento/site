@@ -614,23 +614,58 @@ async function editarTarefa(x, casos) {
   } catch (e) { toast(e.message, true); }
 }
 
-// ---------- Marketing: aba "Anúncios" (Google Ads + Meta Ads + LinkedIn Ads) ----------
+// ---------- Marketing: aba "Anúncios" só com números (Google Ads + Meta Ads + LinkedIn Ads) ----------
+// 04/12/2026: posts, pautas e pendências saíram daqui e foram para a aba Conteúdo.
 {
   const baseMk = VIEWS.marketing;
   VIEWS.marketing = async (a, f) => {
     await baseMk(a, f);
     if (!/^#\/marketing/.test(location.hash)) return;
     $('#tit').textContent = 'Anúncios'; document.title = 'Anúncios · FCE';
+    [...$$('#cont .sec-tit')].filter((e) => /Beatriz · LinkedIn|Marina · Instagram|Pautas da semana/.test(e.textContent)).forEach((t) => {
+      const n = t.nextElementSibling; if (n && n.classList.contains('card')) n.remove(); t.remove();
+    });
     const sec = document.createElement('div');
     sec.innerHTML = '<div class="sec-tit">' + rede('linkedin', 'g') + 'LinkedIn Ads</div><div class="card"><div class="corpo" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="ic-circ info">' + ic('linkedin', 's') + '</div>' +
       '<div style="flex:1 1 260px;font-size:13.5px"><b>Ainda não conectado.</b><div class="mut pq" style="margin-top:2px">Quando a credencial do LinkedIn Ads for criada no n8n, o investimento, os cliques e os leads das campanhas aparecem aqui ao lado do Google e da Meta.</div></div></div></div>';
-    const pautas = [...$$('#cont .sec-tit')].find((e) => /Pautas/.test(e.textContent));
-    if (pautas) pautas.before(sec); else $('#cont').appendChild(sec);
+    $('#cont').appendChild(sec);
+  };
+}
+// ---------- Marketing: aba "Para aprovar" (#/redes) ----------
+// A rota #/redes não tinha tela própria e caía no Início (Radar bancário). Agora abre as aprovações de marketing.
+VIEWS.redes = async (a, f) => {
+  await VIEWS.aprovacoes(a, f);
+  if (!/^#\/redes/.test(location.hash)) return;
+  $('#tit').textContent = 'Para aprovar'; document.title = 'Para aprovar · FCE';
+};
+// ---------- Marketing: aba "Conteúdo" recebe pendências e posts ----------
+{
+  const baseCont = VIEWS.conteudo;
+  VIEWS.conteudo = async (a, f) => {
+    await baseCont(a, f);
+    if (!/^#\/conteudo/.test(location.hash)) return;
+    let ap = {}, mk = {};
+    try { [ap, mk] = await Promise.all([dados('aprov', 'aprovacoes', null, f).catch(() => ({})), dados('mk' + (S.diasMk || 30), 'marketing', { dias: S.diasMk || 30 }, f).catch(() => ({}))]); } catch (e) {}
+    if (!/^#\/conteudo/.test(location.hash) || !$('#cont .cc-grade')) return;
+    const an = (ap && ap.anuncios) || [], go = (ap && ap.google) || [], po = (ap && ap.posts) || [], ig = (ap && ap.insta) || [];
+    S.nMkt = an.length + go.length + po.length + ig.length;
+    const lp = [[an.length, 'anúncio(s) da Marina (Facebook e Instagram)', 'meta'], [go.length, 'sugestão(ões) do Gabriel (Google Ads)', 'google'], [po.length, 'post(s) da Beatriz (LinkedIn)', 'linkedin'], [ig.length, 'post(s) da Marina (Instagram e Facebook)', 'insta']].filter((x) => x[0]);
+    const pend = document.createElement('div');
+    pend.innerHTML = '<div class="sec-tit">' + ic('checks', 's') + 'Pendências' + (S.nMkt ? ' <span class="bdg">' + S.nMkt + '</span>' : '') + (S.nMkt ? '<a class="btn sm pri" href="#/redes" style="margin-left:auto">Abrir "Para aprovar"</a>' : '') + '</div><div class="card lista">' +
+      (lp.length ? lp.map(([n, t, i]) => '<a class="item" href="#/redes"><div class="ic-circ warn">' + (i === 'linkedin' || i === 'insta' ? rede(i, 'g') : ic(i, 's')) + '</div><div class="mid"><div class="t">' + n + ' ' + t + '</div><div class="d">esperando a sua aprovação</div></div>' + ic('seta', 's') + '</a>').join('')
+        : '<div class="vazio">Nenhum anúncio, post ou sugestão esperando por você.</div>') + '</div>';
+    const cm = $('#cont .cc-meta'); if (cm) cm.before(pend); else $('#cont').prepend(pend);
+    const bz = (mk && mk.beatriz) || [], ip = (mk && mk.insta) || [];
+    const posts = document.createElement('div');
+    posts.innerHTML = '<div class="grid g2" style="margin:6px 0 14px"><div><div class="sec-tit">' + rede('linkedin', 'g') + 'Beatriz · LinkedIn</div><div class="card lista">' + (bz.length ? bz.map((b) => '<div class="item"><div class="ic-circ rd">' + rede('linkedin', 'g') + '</div><div class="mid"><div class="t">' + esc(b.tema || 'Post') + '</div><div class="d">' + esc(b.data_publicacao ? dataCurta(b.data_publicacao + 'T12:00:00') : '') + '</div></div><div class="dir" style="flex-direction:row;gap:6px"><span class="chip ' + (b.status === 'PUBLICADO' ? 'ok' : b.status === 'AGUARDANDO' ? 'warn' : '') + '">' + esc(String(b.status).toLowerCase()) + '</span>' + (b.linkedin_url ? '<a class="btn sm fant" href="' + esc(b.linkedin_url) + '" target="_blank" rel="noopener">Ver</a>' : '') + '</div></div>').join('') : '<div class="vazio">Nenhum post ainda.</div>') + '</div></div>' +
+      '<div><div class="sec-tit">' + rede('insta', 'g') + rede('facebook', 'g') + 'Marina · Instagram e Facebook</div><div class="card lista">' + (ip.length ? ip.map((b) => '<div class="item"><div class="ic-circ rd">' + rede('insta', 'g') + '</div><div class="mid"><div class="t">' + esc(b.tema || 'Post') + '</div><div class="d">' + esc(b.data_publicacao ? dataCurta(b.data_publicacao + 'T12:00:00') : '') + ' · ' + (b.formato === 'IMAGEM' ? 'imagem' : 'carrossel') + (b.erro ? ' · ' + esc(String(b.erro).slice(0, 80)) : '') + '</div></div><div class="dir" style="flex-direction:row;gap:6px"><span class="st ' + esc(b.status) + '">' + esc(STATUS_POST[b.status] || b.status) + '</span>' + (b.ig_url ? '<a class="btn sm fant" href="' + esc(b.ig_url) + '" target="_blank" rel="noopener">Ver</a>' : '') + '</div></div>').join('') : '<div class="vazio">Nenhum post ainda.</div>') + '</div></div></div>';
+    pend.after(posts);
+    const sub = $('.fseg.secao a[href="#/redes"]'); if (sub && S.nMkt && !$('.bdg', sub)) sub.insertAdjacentHTML('beforeend', ' <span class="bdg">' + S.nMkt + '</span>');
   };
 }
 // a primeira tela pode ter aberto antes deste arquivo carregar: redesenha as telas que mudaram
 {
   const h = (location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0].split('/')[0];
-  if (S.token && ['inicio', 'clientes', 'marketing', 'caso'].includes(h)) rota();
+  if (S.token && ['inicio', 'clientes', 'marketing', 'caso', 'redes', 'conteudo'].includes(h)) rota();
 }
 })();
