@@ -906,7 +906,7 @@ function resumoCarteira(todos) {
   linhas.sort((x, y) => (y.p.dias || 0) - (x.p.dias || 0));
   return { itens, linhas, passivo, provisao, nProv, reiterar, parados, acordos, clientes: itens.length, contratos: linhas.length };
 }
-window.fceBancario = { resumo: resumoCarteira, prov };
+window.fceBancario = { resumo: resumoCarteira, prov, malStatus };
 async function telaCarteira(forcar) {
   let d = { itens: [] }; try { d = (await dados('ablista', 'ab_lista', null, forcar)) || d; } catch (e) {}
   const { itens, linhas, passivo, provisao, nProv, reiterar, parados, acordos } = resumoCarteira(d.itens || []);
