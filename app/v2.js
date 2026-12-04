@@ -13,6 +13,15 @@ const FIM = '2027-12';
 
 const css = document.createElement('style');
 css.textContent = `
+.caso-2c{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.caso-2c>.cab-caso{position:sticky;top:calc(var(--top) + 12px);flex-direction:column;flex-wrap:nowrap;gap:12px;margin-top:16px!important;max-height:calc(100vh - var(--top) - 28px);overflow-y:auto}
+.caso-2c>.cab-caso>div[style*="flex:1"]{flex:none!important;width:100%}
+.caso-2c>.cab-caso h2{font-size:21px}
+.caso-2c>.cab-caso .acoes{margin-left:0;flex-direction:column;flex-wrap:nowrap;width:100%;gap:6px;padding-top:12px;border-top:1px solid var(--line)}
+.caso-2c>.cab-caso .acoes .btn{width:100%;justify-content:flex-start}
+.caso-2c>.caso-dir{min-width:0}
+@media (max-width:1100px){.caso-2c{display:block}.caso-2c>.cab-caso{position:static;max-height:none;flex-direction:row;flex-wrap:wrap}.caso-2c>.cab-caso>div[style*="flex:1"]{flex:1!important;width:auto}.caso-2c>.cab-caso .acoes{flex-direction:row;flex-wrap:wrap;margin-left:auto;width:auto;border-top:0;padding-top:0}.caso-2c>.cab-caso .acoes .btn{width:auto}}
+@media (max-width:760px){.caso-2c>.cab-caso .acoes{margin-left:0;width:100%}.caso-2c>.cab-caso .acoes .btn{flex:1}}
 .v2-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:12px 2px 0}
 .v2-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .v2-barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 10px}
@@ -614,6 +623,18 @@ async function editarTarefa(x, casos) {
   } catch (e) { toast(e.message, true); }
 }
 
+// ---------- Caso: cabeçalho (dados e botões) vira coluna à esquerda das abas ----------
+{
+  const baseCaso = VIEWS.caso;
+  VIEWS.caso = async (id, f) => {
+    await baseCaso(id, f);
+    const cab = $('#cont > .cab-caso'), abas = $('#cont > #abas'), aba = $('#cont > #aba');
+    if (!cab || !abas || !aba || cab.parentElement.classList.contains('caso-2c')) return;
+    const g = document.createElement('div'); g.className = 'caso-2c';
+    const dir = document.createElement('div'); dir.className = 'caso-dir';
+    cab.before(g); g.append(cab, dir); dir.append(abas, aba);
+  };
+}
 // ---------- Marketing: aba "Anúncios" só com números (Google Ads + Meta Ads + LinkedIn Ads) ----------
 // 04/12/2026: posts, pautas e pendências saíram daqui e foram para a aba Conteúdo.
 {
