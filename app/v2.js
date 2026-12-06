@@ -90,7 +90,8 @@ table.v2-pl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:860px
 .v2-cal .d.sel{background:var(--gold-soft)}
 .v2-cal .d .n{font-weight:700;color:var(--mut)}.v2-cal .d .r{color:var(--ok);font-weight:650}.v2-cal .d .x{color:var(--bad);font-weight:650}
 @media (max-width:620px){.v2-cal .d{min-height:54px;font-size:10px;padding:4px}}
-.v2-metas td input{width:130px;height:32px;text-align:right}
+.v2-metas td input{width:112px;height:32px;text-align:right}
+.v2-metas .v2-prev{font-size:11px;color:var(--mut);margin-top:3px;white-space:nowrap}
 .v2-alerta{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:10px 14px;font-size:13px;margin:12px 0 0}
 .v2-alerta.bad{border-color:var(--bad);background:var(--bad-soft)}
 /* Trabalho */
@@ -366,9 +367,26 @@ function montarLinhas(g, ini) {
   });
   return { L: vis, todas: L, semValor };
 }
+// 06/12/2026: metas por tipo (honorários fixos, êxito, sucumbência) e despesas, gravadas como "AAAA-MM:fixos" etc.
+// Sem metas por tipo, vale a meta antiga do mês (ou a padrão), tratada como honorários fixos.
+const MCATS = [['fixos', 'Honorários fixos'], ['exito', 'Honorários de êxito'], ['sucumb', 'Honorários sucumbenciais']];
+function metaMes(metas, k, padrao) {
+  const M = metas || {}, num = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
+  const f = num(M[k + ':fixos']), e = num(M[k + ':exito']), s = num(M[k + ':sucumb']), d = num(M[k + ':desp']);
+  const porTipo = f !== null || e !== null || s !== null;
+  const antiga = Number(M[k] != null ? M[k] : padrao || 0);
+  return { porTipo, fixos: porTipo ? (f || 0) : antiga, exito: e || 0, sucumb: s || 0, desp: d, total: porTipo ? (f || 0) + (e || 0) + (s || 0) : antiga };
+}
 function porMes(L, metas, padrao, ini) {
-  const m = {}; for (let k = ini; k <= FIM; k = somaMes(k, 1)) m[k] = { r: 0, d: 0, rr: 0, dr: 0, meta: Number((metas || {})[k] || padrao || 0) };
-  L.forEach((x) => { const k = mesDe(x.data); if (!m[k]) return; if (x.tipo === 'r') { m[k].r += x.valor; if (x.st === 'realizado') m[k].rr += x.valor; } else { m[k].d += x.valor; if (x.st === 'realizado') m[k].dr += x.valor; } });
+  const m = {};
+  for (let k = ini; k <= FIM; k = somaMes(k, 1)) { const mt = metaMes(metas, k, padrao); m[k] = { r: 0, d: 0, rr: 0, dr: 0, rf: 0, re: 0, rs: 0, ro: 0, meta: mt.total, mt }; }
+  L.forEach((x) => {
+    const k = mesDe(x.data); if (!m[k]) return;
+    if (x.tipo === 'r') {
+      m[k].r += x.valor; if (x.st === 'realizado') m[k].rr += x.valor;
+      if (x.cat === CAT_R.HONORARIOS) m[k].rf += x.valor; else if (x.cat === CAT_R.EXITO) m[k].re += x.valor; else if (x.cat === CAT_R.SUCUMBENCIA) m[k].rs += x.valor; else m[k].ro += x.valor;
+    } else { m[k].d += x.valor; if (x.st === 'realizado') m[k].dr += x.valor; }
+  });
   return m;
 }
 
@@ -533,14 +551,33 @@ function pintarCal(L) {
   if (S.gDia && mesDe(S.gDia) === m) mostrarDia(S.gDia);
 }
 function pintarMetas(PM, padrao) {
-  let h = '<div class="card tab-wrap"><table class="tb v2-metas"><thead><tr><th style="text-align:left">Mês</th><th>Meta de faturamento</th><th>Receitas previstas</th><th>Já recebido</th><th>% da meta</th><th>Despesas</th><th>Resultado</th></tr></thead><tbody>' +
-    Object.entries(PM).map(([k, p]) => '<tr><td style="text-align:left">' + rotMesL(k) + '</td><td><input class="inp" data-meta="' + k + '" inputmode="decimal" value="' + campoNum(p.meta) + '"></td><td>' + R(p.r) + '</td><td>' + R(p.rr) + '</td><td><b style="color:var(--' + (p.meta && p.r >= p.meta ? 'ok' : 'mut') + ')">' + (p.meta ? Math.round(100 * p.r / p.meta) + '%' : '—') + '</b></td><td>' + R(p.d) + '</td><td style="color:var(--' + (p.r - p.d >= 0 ? 'ok' : 'bad') + ')">' + R(p.r - p.d) + '</td></tr>').join('') +
-    '</tbody></table></div><p class="pp mut" style="margin:8px 2px">Meta padrão: ' + R(padrao) + ' por mês (definida no Fluxo de caixa). Altere um mês para ter uma meta própria; deixe em branco para voltar ao padrão.</p>';
+  const cel = (k, campo, v, prev, ph) => '<td><input class="inp" data-mt="' + k + ':' + campo + '" inputmode="decimal" value="' + (v === null || v === undefined ? '' : campoNum(v)) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '><div class="v2-prev">previsto ' + R(prev) + '</div></td>';
+  let h = '<div class="card tab-wrap"><table class="tb v2-metas"><thead><tr><th style="text-align:left">Mês</th>' + MCATS.map(([, t]) => '<th>' + t + '</th>').join('') + '<th>Despesas</th><th>Meta de faturamento</th><th>Resultado da meta</th><th>% da meta</th></tr></thead><tbody>' +
+    Object.entries(PM).map(([k, p]) => {
+      const mt = p.mt, desp = mt.desp === null ? p.d : mt.desp, res = mt.total - desp, prevTot = p.r;
+      return '<tr><td style="text-align:left">' + rotMesL(k) + '</td>' +
+        cel(k, 'fixos', mt.fixos, p.rf) + cel(k, 'exito', mt.porTipo ? mt.exito : null, p.re, '0,00') + cel(k, 'sucumb', mt.porTipo ? mt.sucumb : null, p.rs, '0,00') +
+        cel(k, 'desp', mt.desp, p.d, campoNum(p.d)) +
+        '<td><b>' + R(mt.total) + '</b><div class="v2-prev">previsto ' + R(prevTot) + '</div></td>' +
+        '<td style="color:var(--' + (res >= 0 ? 'ok' : 'bad') + ')">' + R(res) + '</td>' +
+        '<td><b style="color:var(--' + (mt.total && p.r >= mt.total ? 'ok' : 'mut') + ')">' + (mt.total ? Math.round(100 * p.r / mt.total) + '%' : '—') + '</b><div class="v2-prev">recebido ' + R(p.rr) + '</div></td></tr>';
+    }).join('') +
+    '</tbody></table></div><p class="pp mut" style="margin:8px 2px">Todos os campos são editáveis e salvam ao sair do campo. Embaixo de cada um aparece o que já está previsto na planilha para o mês. A meta de faturamento é a soma dos três tipos de honorários; o resultado da meta é essa soma menos as despesas. Despesas em branco usam o valor previsto na planilha. Meses sem metas por tipo mostram a meta antiga (padrão ' + R(padrao) + ') em honorários fixos.</p>';
   $('#gCorpo').innerHTML = h;
-  $$('[data-meta]').forEach((i) => i.onchange = async () => {
-    const v = String(i.value).trim();
-    try { await apiG('meta_salvar', { mes: i.dataset.meta, valor: v ? paraNum(v).toFixed(2) : '' }); toast('Meta de ' + rotMesL(i.dataset.meta) + ' salva.'); delete S.cache.gestao; }
-    catch (e) { toast(e.message, true); }
+  $$('[data-mt]').forEach((i) => i.onchange = async () => {
+    const v = String(i.value).trim(), [mes, campo] = i.dataset.mt.split(':');
+    const nome = { fixos: 'Honorários fixos', exito: 'Honorários de êxito', sucumb: 'Honorários sucumbenciais', desp: 'Despesas' }[campo];
+    try {
+      // ao gravar o primeiro tipo do mês, grava também os fixos que estavam na tela (meta antiga), para não sumir
+      const tr = i.closest('tr'), fx = $('[data-mt$=":fixos"]', tr);
+      const g = S.cache.gestao && S.cache.gestao.d ? S.cache.gestao.d : null;
+      const jaTem = g && g.metas && [':fixos', ':exito', ':sucumb'].some((s) => g.metas[mes + s] != null);
+      if (campo !== 'desp' && campo !== 'fixos' && !jaTem && fx && String(fx.value).trim()) await apiG('meta_salvar', { mes: mes + ':fixos', valor: paraNum(fx.value).toFixed(2) });
+      await apiG('meta_salvar', { mes: mes + ':' + campo, valor: v ? paraNum(v).toFixed(2) : '' });
+      const prox = await new Promise((ok) => setTimeout(() => ok(document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.mt : ''), 0));
+      toast(nome + ' de ' + rotMesL(mes) + ' salvo.'); delete S.cache.gestao; await VIEWS.gestao(null, true);
+      const el = prox && $('[data-mt="' + prox + '"]'); if (el) { el.focus(); el.select(); }
+    } catch (e) { toast(e.message, true); }
   });
 }
 function exportar(L) {
