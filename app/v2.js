@@ -265,7 +265,7 @@ async function carregarHonorarios(c, forcar) {
     h += '<div class="kv"><div>Contratado<b>' + R(tot) + '</b></div><div>Recebido<b style="color:var(--ok)">' + R(rec) + '</b></div><div>A receber<b>' + R(tot - rec) + '</b></div><div>Em atraso<b style="color:' + (atr ? 'var(--bad)' : 'inherit') + '">' + R(atr) + '</b></div></div>' +
       (ct.descricao ? '<p class="pq mut" style="margin:0 0 10px">' + esc(ct.descricao) + '</p>' : '') +
       '<div class="v2-lista">' + ps.map((p) => '<div class="v2-tr" style="--c:' + (p.status === 'recebido' ? 'var(--ok)' : p.venc < hoje() ? 'var(--bad)' : 'var(--gold-2)') + '"><span class="bar"></span><span class="ic0"></span><span class="ti">' + esc(p.desc) + '</span><span class="cl">' + R(p.valor) + '</span><span class="qd' + (p.status !== 'recebido' && p.venc < hoje() ? ' atr' : '') + '">' + (p.status === 'recebido' ? 'recebido ' + dataCur(p.recebido_em || p.venc) : 'vence ' + dataBR(p.venc)) + '</span></div>').join('') + '</div>' +
-      (ex.length ? '<div class="v2-sec">Êxito e sucumbência</div><div class="v2-lista">' + ex.map((e) => '<div class="v2-tr" style="--c:var(--info)"><span class="bar"></span><span class="ic0"></span><span class="ti">' + esc(e.tipo === 'sucumbencia' ? 'Sucumbência' : 'Êxito') + ' <small>' + esc(e.desc || '') + '</small></span><span class="cl">' + (Number(e.valor) ? R(e.valor) + ' (estimado)' : 'valor a estimar') + '</span><span class="qd">' + (e.data ? dataBR(e.data) : e.previsao ? rotMes(e.previsao) : 'sem data') + '</span></div>').join('') + '</div>' : '');
+      (ex.length ? '<div class="v2-sec">Êxito e sucumbência</div><div class="v2-lista">' + ex.map((e) => '<div class="v2-tr" style="--c:var(--info)"><span class="bar"></span><span class="ic0"></span><span class="ti">' + esc(e.tipo === 'sucumbencia' ? 'Sucumbência' : 'Êxito') + ' <small>' + esc(e.desc || '') + '</small></span><span class="cl">' + (Number(e.valor) ? R(e.valor) + ' (estimado)' : 'valor a estimar') + '</span><span class="qd">' + (e.forma === 'parcelado' && Number(e.n) > 1 ? e.n + '× a partir de ' : '') + (e.data ? dataBR(e.data) : e.previsao ? rotMes(e.previsao) : 'sem data') + '</span></div>').join('') + '</div>' : '');
   } else h += '<div class="v2-vazio" style="padding:10px 0 16px">Os honorários deste cliente ainda não estão nas receitas.</div>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="hnPdf">' + ic('doc', 's') + ' Anexar contrato assinado (PDF)</button><button class="btn" id="hnZap">' + ic('caneta', 's') + ' Ler o contrato assinado no ZapSign</button></div>' +
     '<p class="pp mut" style="margin:8px 0 0">A IA lê o contrato e lança os honorários fixos nas receitas da Gestão, nos dias de cada recebimento. Contratos assinados pelo ZapSign entram sozinhos.</p></div></div>';
@@ -333,8 +333,12 @@ function montarLinhas(g, ini) {
     });
     (c.exito || []).forEach((e) => {
       const d = e.data || (e.previsao ? e.previsao + '-15' : '');
-      if (!d || !Number(e.valor)) return;
-      L.push({ data: e.status === 'recebido' ? (e.recebido_em || d) : d, tipo: 'r', valor: Number(e.valor), desc: c.cliente_nome + ' · ' + (e.desc || (e.tipo === 'sucumbencia' ? 'Sucumbência' : 'Êxito')), cat: e.tipo === 'sucumbencia' ? CAT_R.SUCUMBENCIA : CAT_R.EXITO, st: e.status === 'recebido' ? 'realizado' : 'previsto', fonte: 'exito', c, e, estimado: true });
+      // 07/12/2026: êxito/sucumbência parcelado vira uma receita por parcela (fluxo.js: fceExitoParcelas)
+      const lista = window.fceExitoParcelas ? window.fceExitoParcelas(e) : (d && Number(e.valor) ? [{ data: e.status === 'recebido' ? (e.recebido_em || d) : d, valor: Number(e.valor), rec: e.status === 'recebido' }] : []);
+      lista.forEach((q, qi) => {
+      if (!q.data || !Number(q.valor)) return;
+      L.push({ qi, qn: lista.length, data: q.data, tipo: 'r', valor: Number(q.valor), desc: c.cliente_nome + ' · ' + (e.desc || (e.tipo === 'sucumbencia' ? 'Sucumbência' : 'Êxito')) + (lista.length > 1 ? ' (' + (qi + 1) + '/' + lista.length + ')' : ''), cat: e.tipo === 'sucumbencia' ? CAT_R.SUCUMBENCIA : CAT_R.EXITO, st: q.rec ? 'realizado' : 'previsto', fonte: 'exito', c, e, estimado: true });
+      });
     });
   });
   // 2) consultas pagas (Asaas)
@@ -476,6 +480,12 @@ async function alternar(x) {
   const feito = x.st !== 'realizado';
   try {
     if (x.fonte === 'parcela') { const p = x.c.parcelas.find((z) => z.k === x.p.k); if (feito) { p.status = 'recebido'; p.recebido_em = p.recebido_em || (x.data <= hoje() ? x.data : hoje()); } else { p.status = 'pendente'; delete p.recebido_em; } await salvarContratoF(x.c); }
+    else if (x.fonte === 'exito' && x.e.forma === 'parcelado' && x.qn > 1) {
+      // parcelado: marca/desmarca a parcela e as anteriores (rec_n); todas recebidas = recebido
+      const ate = feito ? x.qi + 1 : x.qi;
+      x.e.rec_n = ate; if (ate >= x.qn) { x.e.status = 'recebido'; x.e.recebido_em = x.e.recebido_em || hoje(); } else { x.e.status = 'previsto'; delete x.e.recebido_em; }
+      await salvarContratoF(x.c);
+    }
     else if (x.fonte === 'exito') { x.e.status = feito ? 'recebido' : 'previsto'; if (feito) x.e.recebido_em = hoje(); else delete x.e.recebido_em; await salvarContratoF(x.c); }
     else if (x.fonte === 'despesa') await apiG('lanc_salvar', { ref: x.ref, tipo: 'despesa', data: x.data, valor: x.valor, descricao: x.desc, categoria: x.d.categoria, status: feito ? 'realizado' : 'previsto' });
     else if (x.fonte === 'avulso') await apiG('lanc_salvar', { id: x.l.id, tipo: x.l.tipo, data: x.data, valor: x.valor, descricao: x.l.descricao || '', categoria: x.l.categoria || '', status: feito ? 'realizado' : 'previsto', obs: x.l.obs || '' });
@@ -689,7 +699,7 @@ async function editarTarefa(x, casos) {
     const mapa = {}, z = (k) => (mapa[k] = mapa[k] || { f: 0, e: 0, s: 0, rec: 0 });
     ctr.forEach((c) => {
       (c.parcelas || []).forEach((p) => { const k = p.status === 'recebido' ? mDe(p.recebido_em || p.venc) : mDe(p.venc); if (!k) return; const v = Number(p.valor) || 0, x = z(k); x.f += v; if (p.status === 'recebido') x.rec += v; });
-      (c.exito || []).forEach((e) => { const k = mesE(e); if (!k) return; const v = Number(e.valor) || 0, x = z(k); if (e.tipo === 'sucumbencia') x.s += v; else x.e += v; if (e.status === 'recebido') x.rec += v; });
+      (c.exito || []).forEach((e) => { const ps = window.fceExitoParcelas ? window.fceExitoParcelas(e) : [{ k: mesE(e), valor: Number(e.valor) || 0, rec: e.status === 'recebido' }]; ps.forEach((q) => { const k = q.k; if (!k) return; const v = Number(q.valor) || 0, x = z(k); if (e.tipo === 'sucumbencia') x.s += v; else x.e += v; if (q.rec) x.rec += v; }); });
     });
     Object.keys(M).forEach((k) => { const m = /^(\d{4}-\d{2}):p(fixos|exito|sucumb)$/.exec(k); if (m) z(m[1]); });
     // só meses válidos (AAAA-MM); datas mal digitadas num contrato não podem travar a tela

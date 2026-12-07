@@ -100,6 +100,33 @@ const normMes = (v) => {
   return '';
 };
 const mesExito = (e) => (e.status === 'recebido' ? mesDe(e.recebido_em || e.data || normMes(e.previsao)) : (e.data ? mesDe(e.data) : normMes(e.previsao)));
+// 07/12/2026: forma de recebimento do êxito e da sucumbência: à vista (um lançamento) ou parcelado em n meses, a partir da data (ou mês) previsto.
+// Devolve [{ k: 'AAAA-MM', data: 'AAAA-MM-DD', valor, rec }]. A tabela, o gráfico e as receitas somam por esta lista, então qualquer mudança no contrato já reflete lá.
+const exitoParcelas = (e) => {
+  const v = Number(e.valor) || 0, rec = e.status === 'recebido', pm = normMes(e.previsao), d0 = String(e.data || (pm ? pm + '-15' : '')).slice(0, 10);
+  const n = e.forma === 'parcelado' ? Math.max(2, Math.min(60, Math.round(Number(e.n) || 2))) : 1;
+  if (n < 2) { const k = mesExito(e); return k ? [{ k, data: rec ? (e.recebido_em || d0) : d0, valor: v, rec }] : []; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d0)) return [];
+  const cents = Math.round(v * 100), base = Math.floor(cents / n), jaRec = rec ? n : Math.max(0, Math.min(n, Math.round(Number(e.rec_n) || 0)));
+  const r = [];
+  for (let i = 0; i < n; i++) { const dt = addMeses(d0, i); r.push({ k: mesDe(dt), data: dt, valor: (i === n - 1 ? cents - base * (n - 1) : base) / 100, rec: i < jaRec }); }
+  return r;
+};
+window.fceExitoParcelas = exitoParcelas;
+const resumoForma = (e) => {
+  if (e.forma !== 'parcelado') return '';
+  const ps = exitoParcelas(e); if (!ps.length) return 'Informe a data da 1ª parcela para distribuir o valor nos meses.';
+  const rc = ps.filter((q) => q.rec).length;
+  return ps.length + ' × ' + reais(ps[0].valor) + ' · de ' + rotMes(ps[0].k) + ' a ' + rotMes(ps[ps.length - 1].k) + (rc ? ' · ' + rc + ' já recebida(s)' : '');
+};
+const NPARC = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 20, 24, 30, 36, 48, 60];
+const campoForma = (e) => {
+  const par = e.forma === 'parcelado', n = Math.max(2, Number(e.n) || 2);
+  return '<div><label>Forma de recebimento</label><select class="sel" data-g="forma"><option value="avista"' + (par ? '' : ' selected') + '>À vista</option><option value="parcelado"' + (par ? ' selected' : '') + '>Parcelado</option></select></div>' +
+    (par ? '<div><label>Nº de parcelas</label><select class="sel" data-g="n">' + (NPARC.includes(n) ? NPARC : NPARC.concat([n]).sort((a, b) => a - b)).map((x) => '<option value="' + x + '"' + (x === n ? ' selected' : '') + '>' + x + ' parcelas</option>').join('') + '</select></div>' +
+      '<div><label>Parcelas já recebidas</label><input class="inp" data-g="rec_n" inputmode="numeric" value="' + (e.status === 'recebido' ? n : (Number(e.rec_n) || 0)) + '"></div>' +
+      '<div style="grid-column:1/-1"><small class="mut" data-resumo>' + esc(resumoForma(e)) + '</small></div>' : '');
+};
 const lerArquivo = (f) => new Promise((ok, falha) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).replace(/^data:[^,]*,/, '')); fr.onerror = () => falha(new Error('Não consegui ler o arquivo.')); fr.readAsDataURL(f); });
 
 // monta os totais por mês a partir de uma lista de contratos
@@ -116,9 +143,7 @@ function porMes(contratos) {
       x.parc.push({ c, p });
     });
     (c.exito || []).forEach((e) => {
-      const k = mesExito(e); if (!k) return;
-      const v = Number(e.valor) || 0;
-      m(k).exi += v;
+      exitoParcelas(e).forEach((q) => { if (!q.k) return; m(q.k).exi += q.valor; });
     });
   });
   return mapa;
@@ -135,7 +160,7 @@ function faixaMeses(mapa) {
 function totais(c) {
   const hoje = hojeISO(); let tot = 0, rec = 0, pen = 0, atr = 0, exi = 0;
   (c.parcelas || []).forEach((p) => { const v = Number(p.valor) || 0; tot += v; if (p.status === 'recebido') rec += v; else if (p.venc < hoje) { atr += v; pen += v; } else pen += v; });
-  (c.exito || []).forEach((e) => { if (e.status !== 'recebido') exi += Number(e.valor) || 0; });
+  (c.exito || []).forEach((e) => { const ps = e.forma === 'parcelado' ? exitoParcelas(e) : []; if (ps.length) exi += ps.filter((q) => !q.rec).reduce((t, q) => t + q.valor, 0); else if (e.status !== 'recebido') exi += Number(e.valor) || 0; });
   return { tot, rec, pen, atr, exi };
 }
 
@@ -206,14 +231,17 @@ VIEWS.fluxo = async (arg, forcar) => {
   ctr.forEach((c) => (c.exito || []).forEach((e, i) => { if (e.tipo === 'sucumbencia') sucs.push({ c, e, i }); }));
   sucs.sort((a, b) => ((a.e.status === 'recebido') - (b.e.status === 'recebido')) || String(a.e.data || a.e.previsao || '9999').localeCompare(String(b.e.data || b.e.previsao || '9999')));
   const sPrev = sucs.filter((x) => x.e.status !== 'recebido'), sRecS = sucs.filter((x) => x.e.status === 'recebido');
-  const tPrev = sPrev.reduce((t, x) => t + (Number(x.e.valor) || 0), 0), tAno = sPrev.filter((x) => (x.e.data || x.e.previsao) && mesExito(x.e) <= somaMes(mHoje, 12)).reduce((t, x) => t + (Number(x.e.valor) || 0), 0);
-  h += '<div class="sec-tit">Honorários sucumbenciais</div><div class="card"><div class="corpo"><div class="fx-tot" style="margin:0 0 6px"><span>Previsto: <b>' + reais(tPrev) + '</b></span><span>Nos próximos 12 meses: <b>' + reais(tAno) + '</b></span><span>Já recebido: <b>' + reais(sRecS.reduce((t, x) => t + (Number(x.e.valor) || 0), 0)) + '</b></span><button class="btn sm" id="fxSuc" style="margin-left:auto">+ Lançar sucumbência</button></div>';
+  const partes = (e) => (e.forma === 'parcelado' ? exitoParcelas(e) : []);
+  const tPrev = sucs.reduce((t, x) => t + (partes(x.e).length ? partes(x.e).filter((q) => !q.rec).reduce((s, q) => s + q.valor, 0) : (x.e.status !== 'recebido' ? Number(x.e.valor) || 0 : 0)), 0);
+  const tAno = sucs.reduce((t, x) => t + (partes(x.e).length ? partes(x.e).filter((q) => !q.rec && q.k <= somaMes(mHoje, 12)).reduce((s, q) => s + q.valor, 0) : (x.e.status !== 'recebido' && (x.e.data || x.e.previsao) && mesExito(x.e) <= somaMes(mHoje, 12) ? Number(x.e.valor) || 0 : 0)), 0);
+  const tRecS = sucs.reduce((t, x) => t + (partes(x.e).length ? partes(x.e).filter((q) => q.rec).reduce((s, q) => s + q.valor, 0) : (x.e.status === 'recebido' ? Number(x.e.valor) || 0 : 0)), 0);
+  h += '<div class="sec-tit">Honorários sucumbenciais</div><div class="card"><div class="corpo"><div class="fx-tot" style="margin:0 0 6px"><span>Previsto: <b>' + reais(tPrev) + '</b></span><span>Nos próximos 12 meses: <b>' + reais(tAno) + '</b></span><span>Já recebido: <b>' + reais(tRecS) + '</b></span><button class="btn sm" id="fxSuc" style="margin-left:auto">+ Lançar sucumbência</button></div>';
   if (!sucs.length) h += '<div class="vazio">' + ic('balanca') + '<div>Nenhuma sucumbência lançada. Use “Lançar sucumbência” ou lance dentro do contrato.</div></div>';
   sucs.forEach(({ c, e, i }) => {
     const rec = e.status === 'recebido', dt = e.data || (e.previsao ? e.previsao + '-01' : '');
     const st = rec ? '<span class="chip ok">Recebido ' + dataBR(e.recebido_em || dt) + '</span>' : (!dt ? '<span class="chip">Sem data</span>' : (dt < hoje ? '<span class="chip bad">Data passou</span>' : '<span class="chip warn">Previsto</span>'));
     h += '<div class="fx-suc"><div class="n"><a href="#/fluxo/' + c.id + '"><b>' + esc(c.cliente_nome) + '</b></a> · ' + esc(e.desc || 'Sucumbência') + '<small>' + (Number(e.base) > 0 ? 'Base ' + reais(e.base) + (Number(e.pct) > 0 ? ' × ' + String(e.pct).replace('.', ',') + '%' : '') : 'Valor estimado direto') + '</small></div>' +
-      '<div class="d">' + (e.data ? 'Pagamento ' + dataBR(e.data) : e.previsao ? 'Previsto ' + rotMesLongo(e.previsao) : '<span class="mut">Informe a data</span>') + '</div><div class="v">' + reais(e.valor) + '</div>' + st +
+      '<div class="d">' + (e.forma === 'parcelado' ? esc(resumoForma(e) || 'Parcelado: informe a data da 1ª parcela') : e.data ? 'Pagamento ' + dataBR(e.data) : e.previsao ? 'Previsto ' + rotMesLongo(e.previsao) : '<span class="mut">Informe a data</span>') + '</div><div class="v">' + reais(e.valor) + '</div>' + st +
       '<button class="btn sm' + (rec ? ' fant' : '') + '" data-sg="' + c.id + '|' + i + '">' + (rec ? 'Desfazer' : 'Marcar recebido') + '</button></div>';
   });
   h += '</div></div>';
@@ -429,12 +457,14 @@ async function editor(arg) {
       '<div><label>Base de cálculo (R$)</label><input class="inp" data-g="base" inputmode="decimal" value="' + campoNum(e.base) + '" title="Valor da causa ou da condenação"></div>' +
       '<div><label>Percentual (%)</label><input class="inp" data-g="pct" inputmode="decimal" value="' + (e.pct != null && e.pct !== '' ? String(e.pct).replace('.', ',') : '10') + '" title="CPC art. 85, § 2º: de 10% a 20%"></div>' +
       '<div><label>Valor estimado (R$)</label><input class="inp" data-g="valor" inputmode="decimal" value="' + campoNum(e.valor) + '"></div>' +
-      '<div><label>Data prevista de pagamento</label><input class="inp" type="date" data-g="data" value="' + esc(e.data || (e.previsao ? e.previsao + '-15' : '')) + '"></div>' +
+      '<div><label>' + (e.forma === 'parcelado' ? 'Data da 1ª parcela' : 'Data prevista de pagamento') + '</label><input class="inp" type="date" data-g="data" value="' + esc(e.data || (e.previsao ? e.previsao + '-15' : '')) + '"></div>' +
+      campoForma(e) +
       '<div><label>Situação</label><select class="sel" data-g="status"><option value="previsto"' + (e.status !== 'recebido' ? ' selected' : '') + '>Previsto</option><option value="recebido"' + (e.status === 'recebido' ? ' selected' : '') + '>Recebido</option></select></div>' +
       '</div></div>' : '<div class="fx-bloco" data-x="' + i + '"><div class="topo"><b>Honorários de êxito (contratuais)</b><button class="btn sm fant" data-rmx="' + i + '">Remover</button></div><div class="lin">' +
       '<div><label>Em que situação</label><input class="inp" data-g="desc" value="' + esc(e.desc) + '" placeholder="Ex.: sentença favorável / acordo"></div>' +
       '<div><label>Valor (R$)</label><input class="inp" data-g="valor" inputmode="decimal" value="' + campoNum(e.valor) + '"></div>' +
-      '<div><label>Mês previsto</label><input class="inp" type="month" data-g="previsao" placeholder="ex.: 2027-02 ou fevereiro/2027" value="' + esc(e.previsao || '') + '"></div>' +
+      '<div><label>' + (e.forma === 'parcelado' ? 'Mês da 1ª parcela' : 'Mês previsto') + '</label><input class="inp" type="month" data-g="previsao" placeholder="ex.: 2027-02 ou fevereiro/2027" value="' + esc(e.previsao || '') + '"></div>' +
+      campoForma(e) +
       '<div><label>Situação</label><select class="sel" data-g="status"><option value="previsto"' + (e.status !== 'recebido' ? ' selected' : '') + '>Previsto</option><option value="recebido"' + (e.status === 'recebido' ? ' selected' : '') + '>Recebido</option></select></div>' +
       '</div></div>').join('') || '<p class="mut" style="font-size:13px">Nenhum honorário de êxito ou sucumbência lançado.</p>';
   };
@@ -479,7 +509,9 @@ async function editor(arg) {
   $('#fExito').addEventListener('input', (ev) => {
     const el = ev.target, w = el.closest('[data-x]'); if (!w || !el.dataset.g) return;
     const e = c.exito[Number(w.dataset.x)], g = el.dataset.g;
-    e[g] = ['valor', 'base', 'pct'].includes(g) ? paraNum(el.value) : el.value;
+    e[g] = ['valor', 'base', 'pct', 'n', 'rec_n'].includes(g) ? paraNum(el.value) : el.value;
+    if (g === 'forma' && e.forma === 'parcelado' && !(Number(e.n) >= 2)) e.n = 6;
+    if (g === 'rec_n') e.rec_n = Math.max(0, Math.min(Number(e.n) || 2, Math.round(e.rec_n || 0)));
     if ((g === 'base' || g === 'pct') && e.tipo === 'sucumbencia') {
       const pct = e.pct === undefined || e.pct === '' ? 10 : Number(e.pct);
       if (Number(e.base) > 0 && pct > 0) { e.valor = Math.round(Number(e.base) * pct) / 100; const vi = w.querySelector('[data-g="valor"]'); if (vi) vi.value = campoNum(e.valor); }
@@ -487,6 +519,7 @@ async function editor(arg) {
     if (g === 'data') e.previsao = e.data ? e.data.slice(0, 7) : '';
     if (g === 'previsao' && normMes(el.value)) e.previsao = normMes(el.value);
     if (g === 'status') { if (e.status === 'recebido') e.recebido_em = e.recebido_em || hojeISO(); else delete e.recebido_em; }
+    if (g === 'forma' || (g === 'status' && e.forma === 'parcelado')) { desenharExito(); } else { const rs = w.querySelector('[data-resumo]'); if (rs) rs.textContent = resumoForma(e); }
     desenharGraf();
   });
   $('#fExito').addEventListener('click', (ev) => { const r = ev.target.closest('[data-rmx]'); if (!r) return; c.exito.splice(Number(r.dataset.rmx), 1); desenharExito(); desenharGraf(); });
