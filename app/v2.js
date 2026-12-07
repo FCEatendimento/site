@@ -690,12 +690,13 @@ async function editarTarefa(x, casos) {
       (c.exito || []).forEach((e) => { const k = mesE(e); if (!k) return; const v = Number(e.valor) || 0, x = z(k); if (e.tipo === 'sucumbencia') x.s += v; else x.e += v; if (e.status === 'recebido') x.rec += v; });
     });
     Object.keys(M).forEach((k) => { const m = /^(\d{4}-\d{2}):p(fixos|exito|sucumb)$/.exec(k); if (m) z(m[1]); });
-    const ks = Object.keys(mapa).sort();
+    // só meses válidos (AAAA-MM); datas mal digitadas num contrato não podem travar a tela
+    const ks = Object.keys(mapa).filter((k) => /^\d{4}-(0[1-9]|1[0-2])$/.test(k)).sort();
     let ini = ks.length && ks[0] < mHoje ? ks[0] : mHoje; if (ini < somaMes(mHoje, -12)) ini = somaMes(mHoje, -12);
-    let fim = ks.length && ks[ks.length - 1] > FIM ? ks[ks.length - 1] : FIM;
+    let fim = ks.length && ks[ks.length - 1] > FIM ? ks[ks.length - 1] : FIM; if (fim > somaMes(mHoje, 72)) fim = somaMes(mHoje, 72);
     const num = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
     let tF = 0, tE = 0, tS = 0, tR = 0, linhas = '';
-    for (let k = ini; k <= fim; k = somaMes(k, 1)) {
+    for (let k = ini, n = 0; k <= fim && n < 120; k = somaMes(k, 1), n++) {
       const x = mapa[k] || { f: 0, e: 0, s: 0, rec: 0 };
       const o = { fixos: num(M[k + ':pfixos']), exito: num(M[k + ':pexito']), sucumb: num(M[k + ':psucumb']) };
       const f = o.fixos ?? x.f, e = o.exito ?? x.e, s = o.sucumb ?? x.s, t = f + e + s, pc = Math.round((t / meta) * 100);
