@@ -90,7 +90,16 @@ const nomeForma = (f) => (FORMAS.find((x) => x[0] === f) || [0, f || ''])[1];
 
 // mês em que a parcela "conta": recebida → mês do recebimento; pendente → mês do vencimento
 const mesParc = (p) => (p.status === 'recebido' ? mesDe(p.recebido_em || p.venc) : mesDe(p.venc));
-const mesExito = (e) => (e.status === 'recebido' ? mesDe(e.recebido_em || e.data || e.previsao) : (e.data ? mesDe(e.data) : (e.previsao || '')));
+// 07/12/2026: no Safari o campo "mês" vira texto livre ("fevereiro/2027"); converte para AAAA-MM e ignora o que não for mês
+const MES_N = { janeiro: 1, fevereiro: 2, 'março': 3, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12, jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+const normMes = (v) => {
+  const t = String(v || '').trim().toLowerCase(); let m;
+  if ((m = /^(\d{4})-(\d{1,2})/.exec(t)) && +m[2] >= 1 && +m[2] <= 12) return m[1] + '-' + m[2].padStart(2, '0');
+  if ((m = /^(\d{1,2})[\/.-](\d{4})$/.exec(t)) && +m[1] >= 1 && +m[1] <= 12) return m[2] + '-' + m[1].padStart(2, '0');
+  if ((m = /^([a-zç]+)\.?[\s\/-]*(?:de\s+)?(\d{4})$/.exec(t)) && MES_N[m[1]]) return m[2] + '-' + String(MES_N[m[1]]).padStart(2, '0');
+  return '';
+};
+const mesExito = (e) => (e.status === 'recebido' ? mesDe(e.recebido_em || e.data || normMes(e.previsao)) : (e.data ? mesDe(e.data) : normMes(e.previsao)));
 const lerArquivo = (f) => new Promise((ok, falha) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).replace(/^data:[^,]*,/, '')); fr.onerror = () => falha(new Error('Não consegui ler o arquivo.')); fr.readAsDataURL(f); });
 
 // monta os totais por mês a partir de uma lista de contratos
@@ -425,7 +434,7 @@ async function editor(arg) {
       '</div></div>' : '<div class="fx-bloco" data-x="' + i + '"><div class="topo"><b>Honorários de êxito (contratuais)</b><button class="btn sm fant" data-rmx="' + i + '">Remover</button></div><div class="lin">' +
       '<div><label>Em que situação</label><input class="inp" data-g="desc" value="' + esc(e.desc) + '" placeholder="Ex.: sentença favorável / acordo"></div>' +
       '<div><label>Valor (R$)</label><input class="inp" data-g="valor" inputmode="decimal" value="' + campoNum(e.valor) + '"></div>' +
-      '<div><label>Mês previsto</label><input class="inp" type="month" data-g="previsao" value="' + esc(e.previsao || '') + '"></div>' +
+      '<div><label>Mês previsto</label><input class="inp" type="month" data-g="previsao" placeholder="ex.: 2027-02 ou fevereiro/2027" value="' + esc(e.previsao || '') + '"></div>' +
       '<div><label>Situação</label><select class="sel" data-g="status"><option value="previsto"' + (e.status !== 'recebido' ? ' selected' : '') + '>Previsto</option><option value="recebido"' + (e.status === 'recebido' ? ' selected' : '') + '>Recebido</option></select></div>' +
       '</div></div>').join('') || '<p class="mut" style="font-size:13px">Nenhum honorário de êxito ou sucumbência lançado.</p>';
   };
@@ -476,6 +485,7 @@ async function editor(arg) {
       if (Number(e.base) > 0 && pct > 0) { e.valor = Math.round(Number(e.base) * pct) / 100; const vi = w.querySelector('[data-g="valor"]'); if (vi) vi.value = campoNum(e.valor); }
     }
     if (g === 'data') e.previsao = e.data ? e.data.slice(0, 7) : '';
+    if (g === 'previsao' && normMes(el.value)) e.previsao = normMes(el.value);
     if (g === 'status') { if (e.status === 'recebido') e.recebido_em = e.recebido_em || hojeISO(); else delete e.recebido_em; }
     desenharGraf();
   });
