@@ -683,7 +683,9 @@ async function editarTarefa(x, casos) {
     if (!document.body.contains(card)) return;
     const ctr = (F && F.contratos) || [], meta = Number(F && F.meta) || 40000, M = (G && G.metas) || {};
     const mDe = (d) => String(d || '').slice(0, 7), mHoje = mesDe(hoje());
-    const mesE = (e) => (e.status === 'recebido' ? mDe(e.recebido_em || e.data || e.previsao) : (e.data ? mDe(e.data) : (e.previsao || '')));
+    const MN = { janeiro: 1, fevereiro: 2, 'março': 3, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+    const nM = (v) => { const t = String(v || '').trim().toLowerCase(); let m; if ((m = /^(\d{4})-(\d{2})/.exec(t))) return m[1] + '-' + m[2]; if ((m = /^([a-zç]+)[\s\/-]*(?:de\s+)?(\d{4})$/.exec(t)) && MN[m[1]]) return m[2] + '-' + String(MN[m[1]]).padStart(2, '0'); return ''; };
+    const mesE = (e) => (e.status === 'recebido' ? mDe(e.recebido_em || e.data || nM(e.previsao)) : (e.data ? mDe(e.data) : nM(e.previsao)));
     const mapa = {}, z = (k) => (mapa[k] = mapa[k] || { f: 0, e: 0, s: 0, rec: 0 });
     ctr.forEach((c) => {
       (c.parcelas || []).forEach((p) => { const k = p.status === 'recebido' ? mDe(p.recebido_em || p.venc) : mDe(p.venc); if (!k) return; const v = Number(p.valor) || 0, x = z(k); x.f += v; if (p.status === 'recebido') x.rec += v; });
