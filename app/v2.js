@@ -91,6 +91,13 @@ table.v2-pl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:860px
 .v2-cal .d .n{font-weight:700;color:var(--mut)}.v2-cal .d .r{color:var(--ok);font-weight:650}.v2-cal .d .x{color:var(--bad);font-weight:650}
 @media (max-width:620px){.v2-cal .d{min-height:54px;font-size:10px;padding:4px}}
 .v2-metas td input{width:112px;height:32px;text-align:right}
+.v2-pj{font-size:13px}table.tb.v2-pj th{padding:6px 10px}table.tb.v2-pj td{padding:2px 10px;line-height:1.3}
+table.tb.v2-pj td input.inp{width:118px;height:26px;padding:0 8px;text-align:right;font-size:13px;border-radius:6px;border-color:transparent;background:transparent}
+table.tb.v2-pj td input.inp:hover{border-color:var(--line-2)}table.tb.v2-pj td input.inp:focus{border-color:var(--gold);background:var(--surface)}
+table.tb.v2-pj td input.inp.ed{border-color:var(--gold);background:var(--gold-soft,#f7efe0);font-weight:650}
+table.tb.v2-pj tr.hoje td{background:var(--surface-2)}table.tb.v2-pj tr.hoje td:first-child{font-weight:700;color:var(--gold)}table.tb.v2-pj tr.pass td{color:var(--mut)}
+table.tb.v2-pj tfoot td{font-weight:700;border-top:2px solid var(--line);padding:6px 10px}.v2-pj .v2-prev{font-size:10.5px;color:var(--mut);margin:0 0 2px;text-align:right}
+.v2-pj-det{margin-top:12px}.v2-pj-det summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--gold);padding:6px 0}
 .v2-metas .v2-prev{font-size:11px;color:var(--mut);margin-top:3px;white-space:nowrap}
 .v2-alerta{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:10px 14px;font-size:13px;margin:12px 0 0}
 .v2-alerta.bad{border-color:var(--bad);background:var(--bad-soft)}
@@ -660,6 +667,65 @@ async function editarTarefa(x, casos) {
   } catch (e) { toast(e.message, true); }
 }
 
+// ---------- Contratos (#/fluxo): tabela "Projeção de recebimentos, mês a mês" (07/12/2026) ----------
+// Linhas finas, um mês por linha. Honorários fixos, de êxito e sucumbenciais são editáveis: o valor digitado
+// substitui a projeção calculada dos contratos naquele mês (gravado como "AAAA-MM:pfixos", ":pexito", ":psucumb").
+// Campo em branco volta ao valor calculado. A lista de parcelas continua abaixo, recolhida.
+{
+  const baseFluxo = VIEWS.fluxo;
+  VIEWS.fluxo = async (arg, forcar) => {
+    await baseFluxo(arg, forcar);
+    if (arg || !/^#\/fluxo\/?$/.test(location.hash)) return;
+    const tit = [...$$('#cont .sec-tit')].find((e) => /Projeção de recebimentos/.test(e.textContent));
+    const card = tit && tit.nextElementSibling; if (!card) return;
+    let F, G;
+    try { [F, G] = await Promise.all([apiF('listar'), cacheG('gestao', 'gestao', forcar)]); } catch (e) { return; }
+    if (!document.body.contains(card)) return;
+    const ctr = (F && F.contratos) || [], meta = Number(F && F.meta) || 40000, M = (G && G.metas) || {};
+    const mDe = (d) => String(d || '').slice(0, 7), mHoje = mesDe(hoje());
+    const mesE = (e) => (e.status === 'recebido' ? mDe(e.recebido_em || e.data || e.previsao) : (e.data ? mDe(e.data) : (e.previsao || '')));
+    const mapa = {}, z = (k) => (mapa[k] = mapa[k] || { f: 0, e: 0, s: 0, rec: 0 });
+    ctr.forEach((c) => {
+      (c.parcelas || []).forEach((p) => { const k = p.status === 'recebido' ? mDe(p.recebido_em || p.venc) : mDe(p.venc); if (!k) return; const v = Number(p.valor) || 0, x = z(k); x.f += v; if (p.status === 'recebido') x.rec += v; });
+      (c.exito || []).forEach((e) => { const k = mesE(e); if (!k) return; const v = Number(e.valor) || 0, x = z(k); if (e.tipo === 'sucumbencia') x.s += v; else x.e += v; if (e.status === 'recebido') x.rec += v; });
+    });
+    Object.keys(M).forEach((k) => { const m = /^(\d{4}-\d{2}):p(fixos|exito|sucumb)$/.exec(k); if (m) z(m[1]); });
+    const ks = Object.keys(mapa).sort();
+    let ini = ks.length && ks[0] < mHoje ? ks[0] : mHoje; if (ini < somaMes(mHoje, -12)) ini = somaMes(mHoje, -12);
+    let fim = ks.length && ks[ks.length - 1] > FIM ? ks[ks.length - 1] : FIM;
+    const num = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
+    let tF = 0, tE = 0, tS = 0, tR = 0, linhas = '';
+    for (let k = ini; k <= fim; k = somaMes(k, 1)) {
+      const x = mapa[k] || { f: 0, e: 0, s: 0, rec: 0 };
+      const o = { fixos: num(M[k + ':pfixos']), exito: num(M[k + ':pexito']), sucumb: num(M[k + ':psucumb']) };
+      const f = o.fixos ?? x.f, e = o.exito ?? x.e, s = o.sucumb ?? x.s, t = f + e + s, pc = Math.round((t / meta) * 100);
+      tF += f; tE += e; tS += s; tR += x.rec;
+      const cel = (campo, ef, calc) => '<td><input class="inp' + (o[campo] !== null ? ' ed' : '') + '" data-pj="' + k + ':p' + campo + '" inputmode="decimal" value="' + (ef || o[campo] !== null ? campoNum(ef) : '') + '" placeholder="0,00" title="' + (o[campo] !== null ? 'Valor ajustado à mão. Calculado dos contratos: ' + R(calc) + '. Apague para voltar ao calculado.' : 'Calculado dos contratos') + '">' + (o[campo] !== null ? '<div class="v2-prev">calculado ' + R(calc) + '</div>' : '') + '</td>';
+      linhas += '<tr class="' + (k === mHoje ? 'hoje' : '') + (k < mHoje ? ' pass' : '') + '"><td style="text-align:left">' + rotMesL(k) + '</td>' + cel('fixos', f, x.f) + cel('exito', e, x.e) + cel('sucumb', s, x.s) +
+        '<td><b>' + R(t) + '</b></td><td>' + R(x.rec) + '</td><td><b style="color:var(--' + (pc >= 100 ? 'ok' : 'mut') + ')">' + pc + '%</b></td></tr>';
+    }
+    const tab = document.createElement('div');
+    tab.innerHTML = '<div class="tab-wrap"><table class="tb v2-pj"><thead><tr><th style="text-align:left">Mês</th><th>Honorários fixos</th><th>Honorários de êxito</th><th>Honorários sucumbenciais</th><th>Total previsto</th><th>Recebido</th><th>% da meta</th></tr></thead><tbody>' + linhas +
+      '</tbody><tfoot><tr><td style="text-align:left">Total</td><td>' + R(tF) + '</td><td>' + R(tE) + '</td><td>' + R(tS) + '</td><td>' + R(tF + tE + tS) + '</td><td>' + R(tR) + '</td><td></td></tr></tfoot></table></div>' +
+      '<p class="pp mut" style="margin:8px 2px 0">Os valores vêm dos contratos lançados. Para ajustar a projeção de um mês, digite outro valor: ele fica em destaque e o calculado aparece embaixo. Apague o campo para voltar ao calculado. Meta mensal: ' + R(meta) + '.</p>';
+    const corpo = $('.corpo', card) || card;
+    const det = document.createElement('details'); det.className = 'v2-pj-det';
+    det.innerHTML = '<summary>Ver as parcelas de cada mês</summary>';
+    while (corpo.firstChild) det.appendChild(corpo.firstChild);
+    corpo.append(tab, det);
+    $$('[data-pj]', tab).forEach((i) => i.onchange = async () => {
+      const v = String(i.value).trim(), [mes, campo] = i.dataset.pj.split(':');
+      const nome = { pfixos: 'Honorários fixos', pexito: 'Honorários de êxito', psucumb: 'Honorários sucumbenciais' }[campo];
+      try {
+        await apiG('meta_salvar', { mes: i.dataset.pj, valor: v ? paraNum(v).toFixed(2) : '' });
+        const prox = await new Promise((ok) => setTimeout(() => ok(document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.pj : ''), 0));
+        toast(nome + ' de ' + rotMesL(mes) + (v ? ' ajustado.' : ' voltou ao calculado.')); delete S.cache.gestao;
+        const y = window.scrollY; await VIEWS.fluxo(null, false); window.scrollTo(0, y);
+        const el = prox && $('[data-pj="' + prox + '"]'); if (el) { el.focus({ preventScroll: true }); el.select(); }
+      } catch (e) { toast(e.message, true); }
+    });
+  };
+}
 // ---------- Caso: cabeçalho (dados e botões) vira coluna à esquerda das abas ----------
 {
   const baseCaso = VIEWS.caso;
