@@ -291,6 +291,8 @@ VIEWS.fluxo = async (arg, forcar) => {
 async function salvarContrato(c) {
   const d = await api('salvar', { id: c.id || '', cliente_id: c.cliente_id || '', cliente_nome: c.cliente_nome, descricao: c.descricao || '', acesso_id: c.acesso_id || '', plano: c.plano || [], parcelas: c.parcelas || [], exito: c.exito || [] });
   if (!c.id) c.id = d.id;
+  // 07/12/2026: a planilha de Gestão guarda os contratos em cache por 60 s; descarta para refletir o que acabou de ser salvo
+  try { ['gestao', 'trabalho'].forEach((k) => { delete S.cache[k]; }); } catch (e) {}
   return d;
 }
 
