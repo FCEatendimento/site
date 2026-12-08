@@ -2288,8 +2288,7 @@ VIEWS.financeiro = async (_, forcar) => {
   const kpi = (rot, val, sub, i) => '<div class="card kpi"><div class="ico">' + ic(i, 's') + '</div><div class="rot">' + rot + '</div><div class="val">' + val + '</div><div class="sub">' + sub + '</div></div>';
   const aReceber = ho.filter((x) => x.status !== 'PAGA').reduce((s, x) => s + Number(x.valor || 0) * (x.parcelas ? (x.parcelas - x.pagas) / x.parcelas : 1), 0);
   let h = '<div class="kpis" style="margin-top:12px">' + kpi('Recebido no mês', brlc(m.recebido), 'líquido das taxas', 'din') + kpi('Contratado no mês', brlc(m.contratado), 'honorários assinados', 'caneta') +
-    kpi('Consultas pagas', num(m.consultas), 'neste mês', 'video') + kpi('A receber', brlc(aReceber), 'parcelas em aberto', 'relogio') + kpi('Investido em anúncios', brlc(m.gasto_ads), 'Google + Meta no mês', 'mega') +
-    kpi('Retorno', Number(m.gasto_ads) > 0 ? (Number(m.contratado) / Number(m.gasto_ads)).toFixed(1).replace('.', ',') + 'x' : '—', 'contratado ÷ anúncios', 'grafico') + '</div>';
+    kpi('A receber', brlc(aReceber), 'parcelas em aberto', 'relogio') + '</div>';
   const mx = Math.max(1, ...ms.map((x) => Math.max(Number(x.recebido), Number(x.contratado))));
   h += '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="cab"><h2>Últimos 6 meses</h2></div><div class="corpo"><div class="barras" style="height:150px">' +
     ms.map((x) => '<div class="b" title="' + x.mes + ' · recebido ' + brl(x.recebido) + ' · contratado ' + brl(x.contratado) + '"><div class="par"><i style="height:' + (100 * x.recebido / mx) + '%"></i><i class="s" style="height:' + (100 * x.contratado / mx) + '%"></i></div><span>' + x.mes + '</span></div>').join('') +
