@@ -2290,16 +2290,6 @@ VIEWS.financeiro = async (_, forcar) => {
   let h = '<div class="kpis" style="margin-top:12px">' + kpi('Recebido no mês', brlc(m.recebido), 'líquido das taxas', 'din') + kpi('Contratado no mês', brlc(m.contratado), 'honorários assinados', 'caneta') +
     kpi('A receber', brlc(aReceber), 'parcelas em aberto', 'relogio') + '</div>';
   const mx = Math.max(1, ...ms.map((x) => Math.max(Number(x.recebido), Number(x.contratado))));
-  h += '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="cab"><h2>Últimos 6 meses</h2></div><div class="corpo"><div class="barras" style="height:150px">' +
-    ms.map((x) => '<div class="b" title="' + x.mes + ' · recebido ' + brl(x.recebido) + ' · contratado ' + brl(x.contratado) + '"><div class="par"><i style="height:' + (100 * x.recebido / mx) + '%"></i><i class="s" style="height:' + (100 * x.contratado / mx) + '%"></i></div><span>' + x.mes + '</span></div>').join('') +
-    '</div><div class="legenda"><span><i style="background:var(--gold)"></i>Recebido</span><span><i style="background:var(--navy)"></i>Contratado</span></div></div></div>';
-  const ass = pr.filter((p) => p.status === 'ASSINADO_CLIENTE');
-  const and = pr.filter((p) => ['AGUARDANDO_DADOS', 'DADOS_RECEBIDOS', 'CONTRATO_ENVIADO'].includes(p.status));
-  h += '<div class="card"><div class="cab"><h2>Contratos em andamento</h2></div><div class="lista" style="margin-top:8px">';
-  if (!ass.length && !and.length) h += '<div class="vazio">' + ic('caneta') + '<div>Nenhum contrato pendente.</div></div>';
-  ass.forEach((p) => { h += '<div class="item"><div class="ic-circ warn">' + ic('caneta', 's') + '</div><div class="mid"><div class="t">' + esc(p.nome) + ' · ' + brl(p.valor_total) + '</div><div class="d">O cliente já assinou, falta a sua assinatura</div></div>' + (p.zapsign_url_fabio ? '<a class="btn sm pri" href="' + esc(p.zapsign_url_fabio) + '" target="_blank" rel="noopener">Assinar</a>' : '') + '</div>'; });
-  and.forEach((p) => { h += '<a class="item" href="#/caso/' + p.caso_id + '"><div class="ic-circ">' + ic('relogio', 's') + '</div><div class="mid"><div class="t">' + esc(p.nome) + ' · ' + brl(p.valor_total) + '</div><div class="d">' + esc(STATUS_PROP[p.status] || p.status) + ' · ' + esc(quando(p.updated_at, true)) + '</div></div>' + ic('seta', 's') + '</a>'; });
-  h += '</div></div></div>';
   h += '<div class="sec-tit">Honorários</div><div class="card tab-wrap"><table class="tb"><thead><tr><th>Cliente</th><th>Valor</th><th>Parcelas</th><th>Situação</th></tr></thead><tbody>' +
     (ho.length ? ho.map((x) => '<tr class="clic" data-href="#/caso/' + x.caso_id + '"><td>' + esc(x.nome) + '</td><td>' + brl(x.valor) + '</td><td>' + (x.parcelas ? x.pagas + '/' + x.parcelas : '—') + '</td><td><span class="chip ' + (x.status === 'PAGA' ? 'ok' : 'warn') + '">' + esc(String(x.status).toLowerCase()) + '</span></td></tr>').join('') : '<tr><td colspan="4" class="mut" style="text-align:center">Nenhum honorário cobrado ainda.</td></tr>') + '</tbody></table></div>';
   h += '<div class="sec-tit">Consultas</div><div class="card tab-wrap"><table class="tb"><thead><tr><th>Cliente</th><th>Valor</th><th>Enviada</th><th>Paga</th></tr></thead><tbody>' +
