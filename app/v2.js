@@ -437,7 +437,7 @@ VIEWS.gestao = async (_, forcar) => {
     '<span style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="pp mut" for="gIni">Desde</label><select class="sel" id="gIni" style="width:auto;height:34px">' + [mHoje, somaMes(mHoje, -3), somaMes(mHoje, -6), '2026-01'].filter((v, i, a) => a.indexOf(v) === i).map((m) => '<option value="' + m + '"' + (m === ini ? ' selected' : '') + '>' + rotMesL(m) + '</option>').join('') + '</select>' +
     '<label class="pp mut" for="gSaldo">Saldo em caixa no início</label><input class="inp" id="gSaldo" inputmode="decimal" style="width:130px;height:34px" value="' + campoNum((g.metas || {}).saldo_inicial || 0) + '"></span></div><div id="gCorpo"></div>' +
     '<p class="pp mut" style="margin:10px 2px">Honorários dos contratos entram sozinhos quando o contrato é assinado (ou anexado na ficha do cliente); recebimentos do Asaas aparecem como realizados. Despesas fixas se repetem até dez/2027: toque na linha para informar o valor pago ou marcar como paga. ' +
-    '<a href="#/despesas" style="color:var(--gold);font-weight:600">Despesas fixas</a> · <a href="#/fluxo" style="color:var(--gold);font-weight:600">Contratos e sucumbência</a></p>';
+    '<a href="#/despesas" style="color:var(--gold);font-weight:600">Despesas</a> · <a href="#/fluxo" style="color:var(--gold);font-weight:600">Contratos e sucumbência</a></p>';
   // gráfico e categorias ficam abaixo da planilha (08/12/2026)
   $('#cont').innerHTML = h + gBaixo;
   const corpo = () => { if (S.gVis === 'calendario') pintarCal(L); else if (S.gVis === 'metas') pintarMetas(PM, padrao); else pintarPlanilha(L, PM); };
