@@ -424,21 +424,22 @@ VIEWS.gestao = async (_, forcar) => {
   if (semValor.length) h += '<div class="v2-alerta">' + ic('alerta', 's') + ' ' + semValor.length + ' despesa(s) fixa(s) sem valor ficam fora da planilha: ' + esc(semValor.slice(0, 8).join(', ')) + (semValor.length > 8 ? '…' : '') + '. <a href="#/despesas" style="color:var(--gold);font-weight:650">Preencher em Despesas fixas</a></div>';
   // gráfico mês a mês
   const ms = Object.keys(PM), topo = Math.max(1, ...ms.map((k) => Math.max(PM[k].r, PM[k].d, PM[k].meta))) * 1.1;
-  h += '<div class="card" style="margin-top:14px"><div class="cab"><h2>Receitas × despesas até dez/2027</h2></div><div class="corpo"><div class="v2-graf"><div class="v2-bars">' +
+  let gBaixo = '<div class="card" style="margin-top:14px"><div class="cab"><h2>Receitas × despesas até dez/2027</h2></div><div class="corpo"><div class="v2-graf"><div class="v2-bars">' +
     ms.map((k) => { const p = PM[k], pc = p.meta ? Math.round(100 * p.r / p.meta) : 0; return '<div class="c' + (k === mHoje ? ' hoje' : '') + '" title="' + rotMesL(k) + ': receitas ' + R(p.r) + ' · despesas ' + R(p.d) + ' · meta ' + R(p.meta) + '"><div class="pc' + (pc >= 100 ? ' ok' : '') + '">' + pc + '%</div><div class="par" style="position:relative"><i class="r" style="height:' + (p.r ? Math.max(3, Math.round(150 * p.r / topo)) : 0) + 'px"></i><i class="d" style="height:' + (p.d ? Math.max(3, Math.round(150 * p.d / topo)) : 0) + 'px"></i>' + (p.meta ? '<span class="mt" style="bottom:' + Math.round(150 * p.meta / topo) + 'px"></span>' : '') + '</div><div class="m">' + rotMes(k) + '</div></div>'; }).join('') +
     '</div></div><div class="legenda" style="margin-top:8px"><span><i style="background:var(--ok)"></i>Receitas</span><span><i style="background:var(--bad)"></i>Despesas</span><span><i style="background:var(--gold)"></i>Meta (% acima da barra)</span></div></div></div>';
   // despesas por categoria (próximos 12 meses)
   const lim = somaMes(mHoje, 12), cats = {};
   L.filter((l) => l.tipo === 'd' && mesDe(l.data) >= mHoje && mesDe(l.data) < lim).forEach((l) => { cats[l.cat] = (cats[l.cat] || 0) + l.valor; });
   const cl = Object.entries(cats).sort((a, b) => b[1] - a[1]), cmax = cl.length ? cl[0][1] : 1;
-  if (cl.length) h += '<div class="card" style="margin-top:14px"><div class="cab"><h2>Despesas por categoria · próximos 12 meses</h2></div><div class="corpo"><div class="v2-cat">' + cl.map(([k, v]) => '<span>' + esc(k) + '</span><span class="b"><i style="width:' + Math.round(100 * v / cmax) + '%"></i></span><b>' + R(v) + '</b>').join('') + '</div></div></div>';
+  if (cl.length) gBaixo += '<div class="card" style="margin-top:14px"><div class="cab"><h2>Despesas por categoria · próximos 12 meses</h2></div><div class="corpo"><div class="v2-cat">' + cl.map(([k, v]) => '<span>' + esc(k) + '</span><span class="b"><i style="width:' + Math.round(100 * v / cmax) + '%"></i></span><b>' + R(v) + '</b>').join('') + '</div></div></div>';
   // seletor de visão
   h += '<div class="v2-barra" style="margin-top:18px"><div class="v2-seg" id="gVis">' + [['planilha', 'Planilha'], ['calendario', 'Calendário'], ['metas', 'Metas']].map(([k, t]) => '<button data-v="' + k + '" class="' + (S.gVis === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' +
     '<span style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="pp mut" for="gIni">Desde</label><select class="sel" id="gIni" style="width:auto;height:34px">' + [mHoje, somaMes(mHoje, -3), somaMes(mHoje, -6), '2026-01'].filter((v, i, a) => a.indexOf(v) === i).map((m) => '<option value="' + m + '"' + (m === ini ? ' selected' : '') + '>' + rotMesL(m) + '</option>').join('') + '</select>' +
     '<label class="pp mut" for="gSaldo">Saldo em caixa no início</label><input class="inp" id="gSaldo" inputmode="decimal" style="width:130px;height:34px" value="' + campoNum((g.metas || {}).saldo_inicial || 0) + '"></span></div><div id="gCorpo"></div>' +
     '<p class="pp mut" style="margin:10px 2px">Honorários dos contratos entram sozinhos quando o contrato é assinado (ou anexado na ficha do cliente); recebimentos do Asaas aparecem como realizados. Despesas fixas se repetem até dez/2027: toque na linha para informar o valor pago ou marcar como paga. ' +
     '<a href="#/despesas" style="color:var(--gold);font-weight:600">Despesas fixas</a> · <a href="#/fluxo" style="color:var(--gold);font-weight:600">Contratos e sucumbência</a></p>';
-  $('#cont').innerHTML = h;
+  // gráfico e categorias ficam abaixo da planilha (08/12/2026)
+  $('#cont').innerHTML = h + gBaixo;
   const corpo = () => { if (S.gVis === 'calendario') pintarCal(L); else if (S.gVis === 'metas') pintarMetas(PM, padrao); else pintarPlanilha(L, PM); };
   corpo();
   $$('#gVis button').forEach((b) => b.onclick = () => { S.gVis = b.dataset.v; $$('#gVis button').forEach((z) => z.classList.toggle('on', z === b)); corpo(); });

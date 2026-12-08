@@ -208,7 +208,7 @@ VIEWS.fluxo = async (arg, forcar) => {
     kpi('Atrasado', reaisK(sAtr), sAtr ? 'cobrar' : 'nada em atraso', 'alerta') +
     kpi('Êxito previsto', reaisK(sExi), 'honorários de êxito e sucumbência', 'balanca') + '</div>';
 
-  h += '<div class="card" style="margin-top:16px"><div class="cab"><h2>Percentual da meta por mês</h2></div><div class="corpo"><div class="fx-meta"><div><label for="fxMeta">Meta mensal (R$)</label><input class="inp" id="fxMeta" inputmode="decimal" value="' + campoNum(meta) + '"></div><button class="btn sm" id="fxMetaSalvar">Salvar meta</button></div><div id="fxGraf" style="margin-top:6px">' + grafico(ctr, meta) + '</div></div></div>';
+  const cardMeta = '<div class="card" style="margin-top:16px"><div class="cab"><h2>Percentual da meta por mês</h2></div><div class="corpo"><div class="fx-meta"><div><label for="fxMeta">Meta mensal (R$)</label><input class="inp" id="fxMeta" inputmode="decimal" value="' + campoNum(meta) + '"></div><button class="btn sm" id="fxMetaSalvar">Salvar meta</button></div><div id="fxGraf" style="margin-top:6px">' + grafico(ctr, meta) + '</div></div></div>';
 
   // projeção mês a mês
   const ms = Object.keys(mapa).sort();
@@ -225,6 +225,7 @@ VIEWS.fluxo = async (arg, forcar) => {
     h += '</div>';
   });
   h += '</div></div>';
+  h += cardMeta; // percentual da meta por mês fica abaixo da projeção (08/12/2026)
 
   // honorários sucumbenciais (03/12/2026)
   const sucs = [];
