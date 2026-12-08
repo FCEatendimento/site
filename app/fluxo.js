@@ -10,6 +10,7 @@ const API = 'https://emerim.app.n8n.cloud/webhook/fce-fluxo-app';
 const css = document.createElement('style');
 css.textContent = `
 .fx-wrap{margin-top:12px}
+.fx-mnav{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}.fx-fchs{margin-top:8px;display:flex;flex-direction:column;gap:6px;text-align:left}.fx-fch{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;padding:7px 0;border-top:1px solid var(--line,#e5e0d4);color:inherit;text-decoration:none}.fx-fch>b{flex:1 1 160px}.fx-fch span b{font-weight:650}
 .fx-meta{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .fx-meta label{font-size:12.5px;font-weight:600;display:block;margin:0 0 5px}
 .fx-meta .inp{width:150px}
@@ -200,13 +201,15 @@ VIEWS.fluxo = async (arg, forcar) => {
   ctr.forEach((c) => { const t = totais(c); sTot += t.tot; sRec += t.rec; sPen += t.pen - t.atr; sAtr += t.atr; sExi += t.exi; });
   const kpi = (rot, val, sub, i) => '<div class="card kpi"><div class="ico">' + ic(i, 's') + '</div><div class="rot">' + rot + '</div><div class="val">' + val + '</div><div class="sub">' + sub + '</div></div>';
   const pcMes = Math.round(((x.rec + x.pen + x.atr + x.exi) / meta) * 100);
-  let h = '<div class="fx-wrap"><div class="kpis">' +
-    kpi('Neste mês', pcMes + '%', 'da meta de ' + reaisK(meta), 'grafico') +
-    kpi('Contratado', reaisK(sTot), ctr.length + ' contrato' + (ctr.length === 1 ? '' : 's'), 'caneta') +
-    kpi('Recebido', reaisK(sRec), 'parcelas pagas', 'din') +
-    kpi('A receber', reaisK(sPen), 'no prazo', 'relogio') +
-    kpi('Atrasado', reaisK(sAtr), sAtr ? 'cobrar' : 'nada em atraso', 'alerta') +
-    kpi('Êxito previsto', reaisK(sExi), 'honorários de êxito e sucumbência', 'balanca') + '</div>';
+  // destaques (08/12/2026): contratos fechados no mês (com nome e valores) e valor recebido no mês
+  const mSel = (S.fxMes && /^\d{4}-\d{2}$/.test(S.fxMes)) ? S.fxMes : mHoje, xs = mapa[mSel] || { rec: 0 };
+  const mFech = (c) => { let k = String(c.criado_em || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(k)) k = (c.parcelas || []).map((p) => String(p.venc || '').slice(0, 7)).filter(Boolean).sort()[0] || ''; return k; };
+  const fech = ctr.filter((c) => mFech(c) === mSel);
+  const somaE = (c, t) => (c.exito || []).filter((e) => e.tipo === t).reduce((q, e) => q + (Number(e.valor) || 0), 0);
+  const linhaC = (c) => { const t = totais(c), ex = somaE(c, 'exito'), su = somaE(c, 'sucumbencia'); return '<a class="fx-fch" href="#/fluxo/' + c.id + '"><b>' + esc(c.cliente_nome) + '</b><span>Fixos <b>' + reais(t.tot) + '</b></span><span>Êxito <b>' + reais(ex) + '</b></span><span>Sucumb. <b>' + reais(su) + '</b></span></a>'; };
+  let h = '<div class="fx-wrap"><div class="fx-mnav"><button class="btn sm" id="fxMAnt" aria-label="Mês anterior">‹</button><b>' + rotMesLongo(mSel) + '</b><button class="btn sm" id="fxMProx" aria-label="Próximo mês">›</button></div><div class="kpis">' +
+    '<div class="card kpi" style="grid-column:span 2"><div class="ico">' + ic('caneta', 's') + '</div><div class="rot">Contratos fechados no mês</div><div class="val">' + fech.length + '</div><div class="sub">' + (fech.length ? '' : 'nenhum contrato neste mês') + '</div>' + (fech.length ? '<div class="fx-fchs">' + fech.map(linhaC).join('') + '</div>' : '') + '</div>' +
+    kpi('Recebido no mês', reaisK(xs.rec), 'parcelas e êxito recebidos em ' + rotMesLongo(mSel), 'din') + '</div>';
 
   const cardMeta = '<div class="card" style="margin-top:16px"><div class="cab"><h2>Percentual da meta por mês</h2></div><div class="corpo"><div class="fx-meta"><div><label for="fxMeta">Meta mensal (R$)</label><input class="inp" id="fxMeta" inputmode="decimal" value="' + campoNum(meta) + '"></div><button class="btn sm" id="fxMetaSalvar">Salvar meta</button></div><div id="fxGraf" style="margin-top:6px">' + grafico(ctr, meta) + '</div></div></div>';
 
@@ -258,6 +261,8 @@ VIEWS.fluxo = async (arg, forcar) => {
   h += '<p class="mut" style="font-size:12.5px;margin:12px 2px">Recebido conta no mês do recebimento; pendente, no mês do vencimento. O êxito e a sucumbência só entram no gráfico quando você informa o mês previsto. Os recebimentos pelo Asaas continuam no <a href="#/financeiro" style="color:var(--gold);font-weight:600">Financeiro</a>.</p></div>';
   $('#cont').innerHTML = h;
 
+  $('#fxMAnt').onclick = () => { S.fxMes = somaMes(mSel, -1); VIEWS.fluxo(null, false); };
+  $('#fxMProx').onclick = () => { S.fxMes = somaMes(mSel, 1); VIEWS.fluxo(null, false); };
   $('#fxNovo').onclick = () => { PRE = null; location.hash = '#/fluxo/novo'; };
   $('#fxPdf').onclick = () => escolherPdf(null);
   $('#fxSuc').onclick = () => lancarSucumbencia();
