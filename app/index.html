@@ -2367,10 +2367,7 @@ VIEWS.despesas = async (_, forcar) => {
   let h = '<div class="kpis" style="margin-top:12px">' +
     kpi('Custos fixos', brlc(fixoSemAds), 'por mês, sem anúncios', 'recibo') +
     kpi('Anúncios no mês', brlc(adsReal), 'gasto real · verba ' + brlc(verbaAds), 'mega') +
-    kpi('Total do mês', brlc(totalMes), 'fixos + anúncios', 'din') +
-    kpi('Recebido no mês', brlc(receb), 'líquido das taxas', 'check') +
-    kpi('Resultado', '<span style="color:var(--' + (receb - totalMes >= 0 ? 'ok' : 'bad') + ')">' + brlc(receb - totalMes) + '</span>', 'recebido − despesas', 'grafico') +
-    kpi('Sem valor', num(semValor.length), semValor.length ? 'toque para preencher' : 'tudo preenchido', 'alerta') + '</div>';
+    kpi('Total do mês', brlc(totalMes), 'fixos + anúncios', 'din') + '</div>';
   if (semValor.length) h += '<div class="card" style="margin-top:14px;border-color:var(--warn)"><div class="corpo pq">' + ic('alerta', 's') + ' Falta o valor de: ' + semValor.map((x) => '<a href="#" data-ed="' + x.id + '" style="color:var(--gold);font-weight:600">' + esc(x.nome) + '</a>').join(', ') + '. Assim o total do mês fica completo.</div></div>';
   const grupos = {};
   itens.forEach((x) => { (grupos[x.categoria] = grupos[x.categoria] || []).push(x); });
