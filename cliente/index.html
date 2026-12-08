@@ -117,7 +117,7 @@ footer{padding:80px 0 60px;color:var(--mut);font-size:14px;border-top:1px solid 
 </head>
 <body>
 <div id="gate" class="gate"><div>
-<div class="lock g"><img class="logo" src="/img/logo-escuro.svg" alt="FCE Advogados"></div>
+<div class="lock g"><img class="logo" src="/img/logo-fce.png" alt="FCE Advogados"></div>
 <p class="kick">Área do cliente</p>
 <h1>Seu caso, com reserva <em>e clareza.</em></h1>
 <div class="rule" style="margin-inline:auto"><i></i><b></b><i></i></div>
@@ -127,10 +127,10 @@ footer{padding:80px 0 60px;color:var(--mut);font-size:14px;border-top:1px solid 
 <p class="aviso">Acesso restrito ao cliente e ao escritório. Em caso de dúvida ou perda da senha, fale com o Dr. Fábio.</p>
 </div></div>
 <div id="portal" hidden>
-<header class="top"><div class="in"><div class="lock"><img src="/img/logo.svg" alt="FCE Advogados" id="logo1"></div><nav id="nav"></nav><button id="sair" type="button">Sair</button></div></header>
+<header class="top"><div class="in"><div class="lock"><img src="/img/logo-fce-claro.png" alt="FCE Advogados" id="logo1"></div><nav id="nav"></nav><button id="sair" type="button">Sair</button></div></header>
 <section class="hero"><div class="wrap"><p class="kick" id="hk"></p><h1 id="ht"></h1><p id="hx" style="margin-top:22px"></p></div></section>
 <div id="corpo"></div>
-<main class="wrap"><footer><div class="lock" style="margin-bottom:16px"><img src="/img/logo.svg" id="logo2" alt="FCE Advogados" style="height:30px"></div>Dr. Fábio Emerim · OAB/RS 88.912 · FCE Advogados (OAB/RS 15.656)<br>Rua Araguaia, 509, Jardim Mauá, Novo Hamburgo/RS · atendimento@fceadvogados.com.br · (51) 99206-8037</footer></main>
+<main class="wrap"><footer><div class="lock" style="margin-bottom:16px"><img src="/img/logo-fce-claro.png" id="logo2" alt="FCE Advogados" style="height:30px"></div>Dr. Fábio Emerim · OAB/RS 88.912 · FCE Advogados (OAB/RS 15.656)<br>Rua Araguaia, 509, Jardim Mauá, Novo Hamburgo/RS · atendimento@fceadvogados.com.br · (51) 99206-8037</footer></main>
 </div>
 <script>
 (function(){
@@ -275,7 +275,7 @@ $('f').addEventListener('submit',function(e){
   }).catch(function(){er.textContent='Sem conexão com o servidor. Tente novamente em instantes.'}).then(function(){b.disabled=false;b.textContent='Entrar'})
 });
 $('sair').addEventListener('click',function(){sair(false)});
-function logos(){var dk=matchMedia('(prefers-color-scheme:dark)').matches,s=dk?'/img/logo-escuro.svg':'/img/logo.svg',alto=document.body.classList.contains('alto');$('logo1').src=(dk||alto)?'/img/logo-escuro.svg':'/img/logo.svg';$('logo2').src=s}
+function logos(){var dk=matchMedia('(prefers-color-scheme:dark)').matches,s=dk?'/img/logo-fce.png':'/img/logo-fce-claro.png',alto=document.body.classList.contains('alto');$('logo1').src=(dk||alto)?'/img/logo-fce.png':'/img/logo-fce-claro.png';$('logo2').src=s}
 function topo(){var a=window.scrollY<40;if(a!==document.body.classList.contains('alto')){document.body.classList.toggle('alto',a);logos()}}
 window.addEventListener('scroll',topo,{passive:true});document.body.classList.add('alto');
 logos();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',logos);
