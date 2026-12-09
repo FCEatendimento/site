@@ -99,6 +99,11 @@ th{font:600 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:
 .wpp{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:10px;background:#25D366;color:#fff;text-decoration:none;font:600 15px var(--sans);padding:13px 20px 13px 16px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.28)}.wpp svg{width:26px;height:26px;flex:none}.wpp:hover{filter:brightness(1.06)}.wpp:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media(max-width:560px){.wpp{right:12px;bottom:12px;padding:12px 16px 12px 13px;font-size:14px}}
 #portal[hidden] .wpp{display:none}
+.cartao{display:block;text-decoration:none;color:inherit;padding:20px clamp(18px,3vw,28px);transition:border-color .2s}.cartao:hover,.cartao:focus-visible{border-color:var(--gold)}.cartao .cab{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.cartao .cv{display:block;margin-top:10px;color:var(--goldt);font:600 13px var(--sans);letter-spacing:.04em}.cartao .cs{display:block;margin-top:4px}
+#detalhe{padding-top:84px;min-height:70vh}
+.voltar{display:inline-block;margin:0 0 18px;color:var(--goldt);font:600 13px var(--sans);letter-spacing:.06em;text-decoration:none}.dt1{font:300 clamp(28px,5vw,42px)/1.15 var(--serif);margin:0 0 8px}.cs2{color:var(--mut);margin:0 0 6px}.cdl{display:grid;grid-template-columns:minmax(0,170px) 1fr;gap:10px 22px;margin:18px 0 0;max-width:860px}.cdl dt{font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt);padding-top:3px}.cdl dd{margin:0}
+@media(max-width:600px){.cdl{grid-template-columns:1fr;gap:2px}.cdl dd{margin-bottom:12px}}
+#detalhe .res{margin:0 0 22px;padding-left:16px;border-left:2px solid var(--gold);max-width:760px}#detalhe .res h4{margin:0 0 6px;font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt)}#detalhe .res p{margin:0}
 .caso{border:1px solid var(--line);background:var(--card);margin:0 0 14px;max-width:860px}
 .caso summary{cursor:pointer;list-style:none;padding:20px clamp(18px,3vw,28px);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.caso summary::-webkit-details-marker{display:none}
 .caso summary::after{content:'+';margin-left:auto;font-size:24px;color:var(--goldt)}.caso[open] summary::after{content:'–'}
@@ -140,8 +145,9 @@ footer{padding:80px 0 60px;color:var(--mut);font-size:14px;border-top:1px solid 
 </div></div>
 <div id="portal" hidden>
 <header class="top"><div class="in"><div class="lock"><img src="/img/logo-fce-claro.png" alt="FCE Advogados" id="logo1"></div><nav id="nav"></nav><button id="sair" type="button">Sair</button></div></header>
-<section class="hero"><div class="wrap"><p class="kick" id="hk"></p><h1 id="ht"></h1><p id="hx" style="margin-top:22px"></p></div></section>
+<section class="hero" id="hero"><div class="wrap"><p class="kick" id="hk"></p><h1 id="ht"></h1><p id="hx" style="margin-top:22px"></p></div></section>
 <div id="corpo"></div>
+<div id="detalhe" hidden></div>
 <a id="wpp" class="wpp" href="https://wa.me/5551993685595" target="_blank" rel="noopener" aria-label="Falar diretamente com o jurídico pelo WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.27-1.38a9.9 9.9 0 0 0 4.72 1.2h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.84 9.84 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.22-8.23 8.22zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.01 2.57c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.23-.17-.48-.29z"/></svg><span>Falar diretamente com o jurídico</span></a>
 <main class="wrap"><footer><div class="lock" style="margin-bottom:16px"><img src="/img/logo-fce-claro.png" id="logo2" alt="FCE Advogados" style="height:30px"></div>Dr. Fábio Emerim · OAB/RS 88.912 · FCE Advogados (OAB/RS 15.656)<br>Rua Araguaia, 509, Jardim Mauá, Novo Hamburgo/RS · atendimento@fceadvogados.com.br · (51) 99206-8037</footer></main>
 </div>
@@ -169,7 +175,27 @@ function main(){var m=el('main','wrap');return m}
 var GLOSSARIO=[['Liminar / tutela de urgência','Decisão rápida do juiz, antes do fim do processo, para evitar que o dano aconteça enquanto se discute o caso.'],['Citação','Aviso formal à outra parte de que existe um processo contra ela e de que ela pode se defender.'],['Intimação','Aviso formal de uma decisão ou de um prazo. A partir dele, o prazo começa a correr.'],['Contestação','A defesa da outra parte, apresentada depois de citada.'],['Sentença','A decisão do juiz que encerra a primeira fase do processo. Ainda cabe recurso.'],['Agravo','Recurso contra uma decisão do juiz tomada no meio do processo, como a que nega ou concede uma liminar.'],['Apelação','Recurso contra a sentença, julgado por um tribunal com vários desembargadores.'],['Trânsito em julgado','Momento em que não cabe mais recurso e a decisão se torna definitiva.']];
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 function mesTxt(m){var p=/^(\d{4})-(\d{2})$/.exec(String(m||''));return p?MESES[+p[2]-1]+' de '+p[1]:String(m||'')}
+var CASOS=[];
+function resumosDe(k){return(Array.isArray(k.resumos)?k.resumos:[]).filter(function(r){return r&&r.texto&&r.publicado!==false}).sort(function(a,b){return String(b.mes||'').localeCompare(String(a.mes||''))})}
+function detalhe(){
+  var m=/^#caso-(.+)$/.exec(location.hash),det=$('detalhe'),k=null;
+  if(m){var id=decodeURIComponent(m[1]);k=CASOS.filter(function(x){return x.cid===id})[0]||null}
+  var hero=$('hero'),corpo=$('corpo');if(!det)return;
+  det.textContent='';det.hidden=!k;if(hero)hero.hidden=!!k;corpo.hidden=!!k;
+  if(!k){if(m)location.hash='#meus-casos';else if(location.hash.length>1){var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}return}
+  var w=main(),sec=el('section','sec');sec.style.paddingTop='28px';
+  var vb=el('a','voltar','← Meus casos');vb.href='#meus-casos';sec.appendChild(vb);
+  var h=el('h1','dt1',k.titulo);sec.appendChild(h);
+  var cab2=el('p','cs2');cab2.appendChild(el('span','chip '+(k.status==='encerrado'?'enc':'and'),k.status==='encerrado'?'Encerrado':'Em andamento'));var sub=[k.tribunal,k.numero].filter(Boolean).join(' · ');if(sub)cab2.appendChild(document.createTextNode(' '+sub));sec.appendChild(cab2);
+  var dl=el('dl');[['Fase',k.fase],['Próximo passo',k.proximo],['Prazo',k.prazo]].forEach(function(kv){if(!kv[1])return;dl.appendChild(el('dt',null,kv[0]));dl.appendChild(el('dd',null,kv[1]))});if(dl.firstChild){dl.className='cdl';sec.appendChild(dl)}
+  sec.appendChild(el('p','sub3','Relatório mensal'));
+  var rs=resumosDe(k);if(!rs.length)sec.appendChild(el('p','note','O relatório deste caso será publicado aqui todo mês.'));
+  rs.forEach(function(r){var rr=el('div','res');if(r.mes)rr.appendChild(el('h4',null,mesTxt(r.mes)));var p=el('p',null,r.texto);p.style.whiteSpace='pre-line';rr.appendChild(p);sec.appendChild(rr)});
+  w.appendChild(sec);det.appendChild(w);window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',detalhe);
 function blocos(c,nav,corpo){
+  CASOS=[];
   var ca=c.caso,li=c.linha;
   var cs=Array.isArray(c.casos)?c.casos.filter(function(x){return x&&x.titulo}):[];
   if(!cs.length&&ca&&typeof ca==='object'&&(ca.fase||ca.proximo||ca.resumo))cs=[{id:'principal',titulo:'Meu caso',status:'andamento',fase:ca.fase,proximo:ca.proximo,prazo:ca.prazo,resumos:ca.resumo?[{mes:'',texto:ca.resumo}]:[]}];
@@ -178,16 +204,14 @@ function blocos(c,nav,corpo){
   function link(id,t){var a=el('a',null,t);a.href='#'+id;nav.appendChild(a)}
   var w=main();
   if(cs.length){link('meus-casos','Meus casos');var s=el('section','sec');s.id='meus-casos';s.appendChild(cab({kicker:'Meus casos',titulo:'Cada caso, *mês a mês*'}));
-    cs.slice(0,30).forEach(function(k,n){
-      var d=el('details','caso');if(cs.length===1||n===0&&k.status!=='encerrado')d.open=cs.length===1;
-      var sm=el('summary');var t=el('span','ct',k.titulo);sm.appendChild(t);sm.appendChild(el('span','chip '+(k.status==='encerrado'?'enc':'and'),k.status==='encerrado'?'Encerrado':'Em andamento'));
-      var sub=[k.tribunal,k.numero].filter(Boolean).join(' · ');if(sub)sm.appendChild(el('span','cs',sub));d.appendChild(sm);
-      var b=el('div','cb');var dl=el('dl');[['Fase',k.fase],['Próximo passo',k.proximo],['Prazo',k.prazo]].forEach(function(kv){if(!kv[1])return;dl.appendChild(el('dt',null,kv[0]));dl.appendChild(el('dd',null,kv[1]))});if(dl.firstChild)b.appendChild(dl);
-      var rs=(Array.isArray(k.resumos)?k.resumos:[]).filter(function(r){return r&&r.texto}).sort(function(a,b2){return String(b2.mes||'').localeCompare(String(a.mes||''))});
-      b.appendChild(el('p','sub3','Resumo mensal'));
-      if(!rs.length)b.appendChild(el('p','note','O resumo deste caso será publicado aqui todo mês.'));
-      rs.forEach(function(r){var rr=el('div','res');if(r.mes)rr.appendChild(el('h4',null,mesTxt(r.mes)));var p=el('p',null,r.texto);p.style.whiteSpace='pre-line';rr.appendChild(p);b.appendChild(rr)});
-      d.appendChild(b);s.appendChild(d)});
+    CASOS=cs.slice(0,30).map(function(k,n){k.cid=String(k.id||('c'+n));return k});
+    CASOS.forEach(function(k){
+      var rs=resumosDe(k);
+      var d=el('a','caso cartao');d.href='#caso-'+encodeURIComponent(k.cid);
+      var sm=el('div','cab');sm.appendChild(el('span','ct',k.titulo));sm.appendChild(el('span','chip '+(k.status==='encerrado'?'enc':'and'),k.status==='encerrado'?'Encerrado':'Em andamento'));d.appendChild(sm);
+      var sub=[k.tribunal,k.numero].filter(Boolean).join(' · ');if(sub)d.appendChild(el('span','cs',sub));
+      d.appendChild(el('span','cv',rs.length?'Relatório de '+mesTxt(rs[0].mes)+' · ler o caso':'Abrir o caso'));
+      s.appendChild(d)});
     w.appendChild(s)}
   if(temLinha){link('linha-do-tempo','Linha do tempo');var s2=el('section','sec');s2.id='linha-do-tempo';
     s2.appendChild(cab({kicker:'Linha do tempo',titulo:'O caminho *até a solução*'}));
@@ -244,19 +268,20 @@ function pagamentos(c){
     var tb=el('td');if(p.doc&&!p._ok){var b=el('button','dl','Baixar boleto');b.type='button';b.addEventListener('click',function(){baixar({id:p.doc},b)});tb.appendChild(b)}else tb.textContent=p.doc&&p._ok?'Quitado':'—';r.appendChild(tb);t.appendChild(r)});
   tw.appendChild(t);sec.appendChild(tw);sec.appendChild(el('p','note','Se você pagou e a situação ainda não mudou, envie o comprovante na aba Documentos. A confirmação é feita pelo escritório.'));return sec}
 function render(d){
-  var wl=$('wpp');if(wl&&d.nome)wl.href='https://wa.me/5551993685595?text='+encodeURIComponent('Olá, sou '+d.nome+', cliente da FCE Advogados. Gostaria de falar com o jurídico.');
+  var wl=$('wpp');if(wl&&d.nome)wl.href='https://wa.me/5551993685595?text='+encodeURIComponent('Oi, sou '+d.nome+'. Tenho uma dúvida e gostaria de falar com o jurídico.');
   var c=d.conteudo||{},h=c.hero||{};
-  $('hk').textContent=h.kicker||'';
+  $('hk').textContent=/proposta|honor[aá]rios/i.test(h.kicker||'')?'':(h.kicker||'');
   var ht=$('ht');ht.textContent='';ht.appendChild(document.createTextNode(h.titulo||''));if(h.em){ht.appendChild(el('br'));ht.appendChild(el('em',null,h.em))}
-  $('hx').textContent=h.texto||'';
+  $('hx').textContent='Acompanhe aqui seus casos e o relatório de cada mês.';
   var nav=$('nav');nav.textContent='';var corpo=$('corpo');corpo.textContent='';
   var cur=null;function ensure(){if(!cur){cur=main();corpo.appendChild(cur)}return cur}
   function fechar(){cur=null}
   blocos(c,nav,corpo);
   var pagOk=false;function pagDepois(){if(pagOk)return;pagOk=true;var lp=el('a',null,'Pagamentos');lp.href='#pagamentos';nav.appendChild(lp);ensure().appendChild(pagamentos(c))}
-  var scs=(c.secoes||[]).slice(),di=scs.findIndex(function(x){return x&&(x.id==='documentos'||x.tipo==='docs')});if(di>0)scs.unshift(scs.splice(di,1)[0]);
+  pagDepois();
+  var scs=(c.secoes||[]).slice();
   scs.forEach(function(s){
-    if(s.id==='proposta'||s.id==='honorarios'||s.id==='andamento')return;
+    if(s.id==='proposta'||s.id==='honorarios'||s.id==='andamento'||s.id==='documentos'||s.tipo==='docs')return;
     if(s.id&&s.kicker){var a=el('a',null,s.menu||MENU[s.id]||s.kicker);a.href='#'+s.id;nav.appendChild(a)}
     if(s.tipo==='foto'){fechar();var f=el('div','photo'+(s.legenda||s.alto?' alto':''));f.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.legenda)f.appendChild(el('p','leg',s.legenda));corpo.appendChild(f);return}
     if(s.tipo==='banda'){fechar();var b=el('section','band'+(s.img?' ph':''));if(s.img)b.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.id)b.id=s.id;var w=el('div','wrap');w.appendChild(cab(s));var g=el('div','grid');(s.cards||[]).forEach(function(k){var cd=el('div','card');cd.appendChild(el('h3',null,k.h));if(k.t)cd.appendChild(el('p',null,k.t));if(k.itens){var u=el('ul');k.itens.forEach(function(i){u.appendChild(el('li',null,i))});cd.appendChild(u)}g.appendChild(cd)});w.appendChild(g);add(w,nota(s.nota));b.appendChild(w);corpo.appendChild(b);return}
@@ -290,7 +315,7 @@ function alert2(m){var e=$('err');e.textContent=m;if($('portal').hidden)return;v
 function boasVindas(nome){var pn=String(nome||'').trim().split(/\s+/)[0]||'';var v=el('div','bv');v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-labelledby','bvt');var c=el('div','cx');var h=el('h2');h.id='bvt';h.appendChild(document.createTextNode('Seja bem-vindo(a), '));var em=el('em',null,pn+'.');h.appendChild(em);c.appendChild(h);
 ['Este é o seu espaço reservado na FCE Advogados. Aqui você acompanha, com clareza, a proposta, os documentos e o andamento do seu caso.','Nosso trabalho é transformar um problema que parece sem saída em um caminho com etapas, prazos e decisões que você entende.','O acesso é pessoal e sigiloso: não compartilhe a sua senha. Se precisar de qualquer coisa, chame o jurídico pelo WhatsApp, na seção Onde estamos.'].forEach(function(t){c.appendChild(el('p',null,t))});
 c.appendChild(el('p','ass','Dr. Fábio Emerim · OAB/RS 88.912 · FCE Advogados'));var b=el('button','btn aco','Entrar na minha área');b.type='button';b.onclick=function(){v.remove();document.body.style.overflow='';window.scrollTo(0,0)};c.appendChild(b);v.appendChild(c);document.body.appendChild(v);document.body.style.overflow='hidden';b.focus()}
-function mostrar(d){$('gate').hidden=true;$('portal').hidden=false;render(d);window.scrollTo(0,0);if(d.primeiro===true)boasVindas(d.nome)}
+function mostrar(d){$('gate').hidden=true;$('portal').hidden=false;render(d);window.scrollTo(0,0);detalhe();if(d.primeiro===true)boasVindas(d.nome)}
 function sair(silencioso){var t=token;guardar('');if(t&&!silencioso)api({action:'sair',token:t}).catch(function(){});$('portal').hidden=true;$('gate').hidden=false;$('pw').value='';$('corpo').textContent='';window.scrollTo(0,0);if(silencioso)$('err').textContent='Sua sessão terminou. Entre novamente.'}
 function carregar(){return api({action:'dados',token:token}).then(function(d){if(d&&d.ok){mostrar(d);return true}guardar('');return false}).catch(function(){return false})}
 $('f').addEventListener('submit',function(e){
