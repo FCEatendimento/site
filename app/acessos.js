@@ -142,11 +142,13 @@ function itemLinha(e, i, n) {
     '<button class="btn sm fant" data-mv="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Subir">↑</button><button class="btn sm fant" data-mv="1"' + (i === n - 1 ? ' disabled' : '') + ' aria-label="Descer">↓</button><button class="btn sm fant" data-rm aria-label="Remover etapa">Remover</button></div>' +
     '<div class="ed-grade">' + campo('', 'Título', 'titulo', e.titulo, '', 'Ex.: Medidas extrajudiciais') + campo('', 'Data ou período (opcional)', 'data', e.data, '', 'Ex.: Dez/2026') + campo('full', 'O que acontece nessa etapa (opcional)', 'texto', e.texto, 'area', 'Em palavras simples') + '</div></div>';
 }
-function itemPag(g, i, docs) {
+function itemPag(g, i, docs, casos) {
+  const optC = '<option value="">Todos os casos</option>' + (casos || []).filter((k) => k.titulo).map((k) => '<option value="' + esc(k.id) + '"' + (String(g.caso || '') === String(k.id) ? ' selected' : '') + '>' + esc(k.titulo) + '</option>').join('');
   const opts = '<option value="">Sem boleto</option>' + docs.filter((x) => x.origem !== 'cliente').map((x) => '<option value="' + esc(x.id) + '"' + (g.doc === x.id ? ' selected' : '') + '>' + esc(x.titulo) + '</option>').join('');
   const v = g.valor === undefined || g.valor === '' ? '' : (typeof g.valor === 'number' ? g.valor.toFixed(2).replace('.', ',') : g.valor);
   return '<div class="ed-item" data-g="' + i + '"><div class="tp"><b>Parcela ' + (i + 1) + '</b><button class="btn sm fant" data-rm aria-label="Remover parcela">Remover</button></div><div class="ed-grade">' +
     campo('full', 'Descrição', 'pdesc', g.desc, '', 'Ex.: Parcela 1/12 ou Êxito: liminar') +
+    '<label class="ac-campo full"><span>Caso a que se refere</span><select class="inp" data-f="pcaso">' + optC + '</select></label>' +
     '<label class="ac-campo"><span>Vencimento</span><input class="inp" type="date" data-f="pvenc" value="' + esc(g.venc || '') + '"></label>' +
     '<label class="ac-campo"><span>Valor (R$)</span><input class="inp" inputmode="decimal" data-f="pvalor" value="' + esc(v) + '" placeholder="2500,00"></label>' +
     '<label class="ac-campo"><span>Situação</span><select class="inp" data-f="pstatus"><option value="aberto"' + (g.status !== 'pago' && !g.pago_em ? ' selected' : '') + '>Em aberto</option><option value="pago"' + (g.status === 'pago' || g.pago_em ? ' selected' : '') + '>Pago</option></select></label>' +
@@ -205,36 +207,19 @@ async function editarPagina(id) {
       return k;
     });
     pags = $$('[data-g]', cont).map((el) => ({ desc: val(el, 'pdesc'), venc: val(el, 'pvenc'), valor: val(el, 'pvalor'), status: val(el, 'pstatus'), pago_em: val(el, 'ppago'), doc: val(el, 'pdoc') }));
-    linha = $$('[data-l]', cont).map((el) => ({ status: val(el, 'status'), titulo: val(el, 'titulo'), data: val(el, 'data'), texto: val(el, 'texto') }));
   };
   const desenhar = () => {
-    cont.innerHTML = '<p class="ac-intro">Página de <b>' + esc(d.nome) + '</b> (login ' + esc(d.login) + '). O que você preencher aparece na Área do Cliente, em “Meu caso”, “Linha do tempo” e “Processos”. Escreva em linguagem simples, sem juridiquês. Só aparece para o cliente depois de salvar.</p>' +
+    cont.innerHTML = '<p class="ac-intro">Página de <b>' + esc(d.nome) + '</b> (login ' + esc(d.login) + '). O cliente vê duas áreas: “Meus casos” (um relatório por mês, em cada caso) e “Pagamentos”. Escreva em linguagem simples, sem juridiquês. Só aparece para o cliente depois de salvar.</p>' +
       '<div class="card ed-bloco" style="padding:16px"><h3>Casos do cliente</h3><p class="mut">Cada caso que o escritório cria aqui entra na pasta do cliente e aparece na aba “Meus casos” assim que você salvar. O resumo de cada mês nasce como rascunho: o cliente só o vê quando você marcar “Liberar para o cliente”. Nada é enviado por mensagem.</p>' +
       casos.map((k, i) => itemCaso(k, i)).join('') +
       '<div class="ed-acoes"><button class="btn sm pri" id="edAddC">+ Caso</button></div></div>' +
-      '<div class="card ed-bloco" style="padding:16px"><h3>Linha do tempo</h3><p class="mut">Marque uma etapa como “Estamos aqui”. As concluídas ficam em dourado e as demais, apagadas.</p>' +
-      linha.map((e, i) => itemLinha(e, i, linha.length)).join('') +
-      '<div class="ed-acoes"><button class="btn sm pri" id="edAddL">+ Etapa</button><button class="btn sm fant" id="edMod1">Modelo: imóvel em leilão</button><button class="btn sm fant" id="edMod2">Modelo: dívida bancária</button></div></div>' +
-      '<div class="card ed-bloco" style="padding:16px"><h3>Pagamentos dos honorários</h3><p class="mut">Parcelas que o cliente vê na aba Pagamentos. Marque “Pago” e a data quando o pagamento cair; vincule o boleto enviado em Documentos.</p>' +
-      pags.map((g, i) => itemPag(g, i, docs)).join('') +
+      '<div class="card ed-bloco" style="padding:16px"><h3>Pagamentos dos honorários</h3><p class="mut">Cronograma que o cliente vê na aba Pagamentos: vencimentos, boleto para baixar e a conferência do pagamento. Escolha o caso de cada parcela, marque “Pago” com a data quando o pagamento cair e vincule o boleto enviado logo abaixo, em Boletos.</p>' +
+      pags.map((g, i) => itemPag(g, i, docs, casos)).join('') +
       '<div class="ed-acoes"><button class="btn sm pri" id="edAddG">+ Parcela</button><button class="btn sm fant" id="edGerar">Gerar parcelas</button></div></div>' +
-      '<div class="card ed-bloco" style="padding:16px"><h3>Documentos</h3><p class="mut">O cliente envia os dele pela área do cliente. Aqui você vê tudo e envia para ele o contrato, o Registrato, o relatório atualizado de cada caso ou processo, boletos e outros documentos. O cliente vê cada tipo em seu próprio grupo.</p>' +
+      '<div class="card ed-bloco" style="padding:16px"><h3>Boletos e arquivos</h3><p class="mut">O cliente vê apenas os boletos que você ligar a uma parcela, lá em Pagamentos. Contrato, Registrato e outros arquivos ficam guardados aqui para o escritório e não aparecem para ele.</p>' +
       (docs.length ? docs.map((x) => '<div class="ed-item" data-d="' + esc(x.id) + '"><div class="tp"><b style="min-width:0;overflow-wrap:anywhere">' + esc(x.titulo) + '</b><button class="btn sm fant" data-dl>Baixar</button><button class="btn sm fant" data-dx>Apagar</button></div><div class="mut" style="font-size:12.5px">' + esc([x.categoria, x.nome, x.origem === 'cliente' ? 'enviado pelo cliente' : 'do escritório', x.tam ? Math.max(1, Math.round(x.tam / 1024)) + ' KB' : ''].filter(Boolean).join(' · ')) + '</div></div>').join('') : '<p class="mut">Nenhum documento ainda.</p>') +
-      '<div class="ed-item"><div class="tp"><b>Enviar ao cliente</b></div><div class="ed-grade"><label class="ac-campo"><span>Tipo</span><select class="inp" id="edDCat"><option>Contrato</option><option>Registrato</option><option>Relatório do caso</option><option>Boleto</option><option>Do processo</option><option>Outros</option></select></label>' + campo('', 'Descrição', 'dtit', '', '', 'Ex.: Relatório atualizado, proc. 5001234-56.2026') + '<label class="ac-campo full"><span>Arquivo (até 9 MB)</span><input type="file" id="edDArq" class="inp"></label></div><div class="ed-acoes"><button class="btn sm pri" id="edDEnv">Enviar documento</button></div></div></div>' +
+      '<div class="ed-item"><div class="tp"><b>Enviar ao cliente</b></div><div class="ed-grade"><label class="ac-campo"><span>Tipo</span><select class="inp" id="edDCat"><option>Boleto</option><option>Contrato</option><option>Registrato</option><option>Relatório do caso</option><option>Do processo</option><option>Outros</option></select></label>' + campo('', 'Descrição', 'dtit', '', '', 'Ex.: Relatório atualizado, proc. 5001234-56.2026') + '<label class="ac-campo full"><span>Arquivo (até 9 MB)</span><input type="file" id="edDArq" class="inp"></label></div><div class="ed-acoes"><button class="btn sm pri" id="edDEnv">Enviar documento</button></div></div></div>' +
       '<div class="ed-barra"><a class="btn fant" href="#/acessos">Cancelar</a><button class="btn pri" id="edSalvar">Salvar</button></div>';
-    $('#edAddL').onclick = () => { coletar(); linha.push({ status: linha.some((x) => x.status === 'atual') ? 'futura' : 'atual', titulo: '' }); desenhar(); };
-    const modelo = (k) => async () => {
-      coletar();
-      if (linha.some((x) => x.titulo) && !(await confirmar('Trocar a linha do tempo?', 'As etapas atuais serão substituídas pelo modelo.', 'Usar o modelo', true))) return;
-      linha = MODELOS[k].map((t, i) => ({ titulo: t, status: i === 0 ? 'atual' : 'futura' })); desenhar();
-    };
-    $('#edMod1').onclick = modelo('imovel'); $('#edMod2').onclick = modelo('divida');
-    $$('[data-l]', cont).forEach((el) => {
-      const i = Number(el.dataset.l);
-      $('[data-rm]', el).onclick = () => { coletar(); linha.splice(i, 1); desenhar(); };
-      $$('[data-mv]', el).forEach((b) => { b.onclick = () => { coletar(); const j = i + Number(b.dataset.mv); if (j < 0 || j >= linha.length) return; const t = linha[i]; linha[i] = linha[j]; linha[j] = t; desenhar(); }; });
-      $('[data-f="status"]', el).onchange = (ev) => { if (ev.target.value === 'atual') $$('[data-l] [data-f="status"]', cont).forEach((o) => { if (o !== ev.target && o.value === 'atual') o.value = 'feita'; }); };
-    });
     $('#edAddC').onclick = () => { coletar(); const k = { id: novoId(), titulo: '', status: 'andamento', resumos: [] }; garantirResumo(k); casos.push(k); desenhar(); };
     $$('[data-c]', cont).forEach((el) => {
       const i = Number(el.dataset.c);
@@ -279,7 +264,7 @@ async function editarPagina(id) {
       if (casos.some((k) => (k.resumos || []).some((r) => r.publicado && !r.texto))) { toast('Um resumo marcado para liberar está sem texto.', true); return; }
       const casosOut = casos.map((k) => { const o = { id: k.id || novoId(), titulo: k.titulo, status: k.status === 'encerrado' ? 'encerrado' : 'andamento' }; ['tribunal', 'numero', 'fase', 'proximo', 'prazo'].forEach((c) => { if (k[c]) o[c] = k[c]; }); o.resumos = (k.resumos || []).filter((r) => r.texto && r.mes).map((r) => ({ mes: r.mes, texto: r.texto, publicado: !!r.publicado })).sort((x, y) => String(y.mes).localeCompare(String(x.mes))); return o; });
       const casoOut = Object.assign({}, caso); Object.keys(casoOut).forEach((k) => { const v = casoOut[k]; if (!v || (Array.isArray(v) && !v.length)) delete casoOut[k]; });
-      const pagOut = pags.filter((g) => g.desc || g.venc || g.valor).map((g) => { const v = parseFloat(String(g.valor || '0').replace(/\./g, '').replace(',', '.')) ; const o = { desc: g.desc, venc: g.venc, valor: isNaN(v) ? 0 : v, status: g.pago_em || g.status === 'pago' ? 'pago' : 'aberto' }; if (g.pago_em) o.pago_em = g.pago_em; if (g.doc) o.doc = g.doc; return o; });
+      const pagOut = pags.filter((g) => g.desc || g.venc || g.valor).map((g) => { const v = parseFloat(String(g.valor || '0').replace(/\./g, '').replace(',', '.')) ; const o = { desc: g.desc, venc: g.venc, valor: isNaN(v) ? 0 : v, status: g.pago_em || g.status === 'pago' ? 'pago' : 'aberto' }; if (g.pago_em) o.pago_em = g.pago_em; if (g.doc) o.doc = g.doc; if (g.caso) o.caso = g.caso; return o; });
       if (pagOut.some((g) => !g.desc || !g.venc || !(g.valor > 0))) { toast('Cada parcela precisa de descrição, vencimento e valor.', true); return; }
       const obOut = { partida: ob.partida || [], meta: ob.meta || [] };
       const lim = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (o[k]) r[k] = o[k]; }); return r; };

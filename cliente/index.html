@@ -176,6 +176,8 @@ var GLOSSARIO=[['Liminar / tutela de urgência','Decisão rápida do juiz, antes
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 function mesTxt(m){var p=/^(\d{4})-(\d{2})$/.exec(String(m||''));return p?MESES[+p[2]-1]+' de '+p[1]:String(m||'')}
 var CASOS=[];
+// só duas áreas visíveis ao cliente: Meus casos e Pagamentos (Linha do tempo, Quem somos, Como trabalhamos, Documentos e Onde estamos ficam guardados)
+var SO_CASOS_E_PAGAMENTOS=true;
 function resumosDe(k){return(Array.isArray(k.resumos)?k.resumos:[]).filter(function(r){return r&&r.texto&&r.publicado!==false}).sort(function(a,b){return String(b.mes||'').localeCompare(String(a.mes||''))})}
 function detalhe(){
   var m=/^#caso-(.+)$/.exec(location.hash),det=$('detalhe'),k=null;
@@ -199,7 +201,7 @@ function blocos(c,nav,corpo){
   var ca=c.caso,li=c.linha;
   var cs=Array.isArray(c.casos)?c.casos.filter(function(x){return x&&x.titulo}):[];
   if(!cs.length&&ca&&typeof ca==='object'&&(ca.fase||ca.proximo||ca.resumo))cs=[{id:'principal',titulo:'Meu caso',status:'andamento',fase:ca.fase,proximo:ca.proximo,prazo:ca.prazo,resumos:ca.resumo?[{mes:'',texto:ca.resumo}]:[]}];
-  var temLinha=Array.isArray(li)&&li.length;
+  var temLinha=false;
   if(!cs.length&&!temLinha)return;
   function link(id,t){var a=el('a',null,t);a.href='#'+id;nav.appendChild(a)}
   var w=main();
@@ -263,10 +265,11 @@ function pagamentos(c){
   var tot=0,pago=0,prox=null;pg.forEach(function(p){var v=Number(p.valor)||0;tot+=v;var ok=p.status==='pago'||!!p.pago_em;p._ok=ok;if(ok)pago+=v;else if(p.venc&&(!prox||p.venc<prox.venc))prox=p});
   var res=el('div','pg-res');[['Total contratado',brl(tot)],['Já pago',brl(pago)],['Em aberto',brl(tot-pago)],['Próximo vencimento',prox?dbr(prox.venc):'—']].forEach(function(x){var dv=el('div');dv.appendChild(el('span',null,x[0]));dv.appendChild(el('b',null,x[1]));res.appendChild(dv)});sec.appendChild(res);
   var tw=el('div','tw'),t=el('table'),tr=el('tr');['Parcela','Vencimento','Valor','Situação','Boleto'].forEach(function(k){tr.appendChild(el('th',null,k))});t.appendChild(tr);
-  pg.forEach(function(p){var r=el('tr');r.appendChild(el('td',null,p.desc||''));r.appendChild(el('td',null,dbr(p.venc)));r.appendChild(el('td',null,brl(p.valor)));
+  var cn={};(Array.isArray(c.casos)?c.casos:[]).forEach(function(k){if(k&&k.id)cn[String(k.id)]=k.titulo});
+  pg.forEach(function(p){var r=el('tr');var d0=el('td',null,p.desc||'');if(p.caso&&cn[String(p.caso)]){d0.appendChild(el('br'));d0.appendChild(el('span','s',cn[String(p.caso)]))}r.appendChild(d0);r.appendChild(el('td',null,dbr(p.venc)));r.appendChild(el('td',null,brl(p.valor)));
     var td=el('td');var atrasado=!p._ok&&p.venc&&p.venc<hj;td.appendChild(el('span','chip '+(p._ok?'ok':atrasado?'at':'pe'),p._ok?('Pago'+(p.pago_em?' em '+dbr(p.pago_em):'')):atrasado?'Vencido':'Em aberto'));r.appendChild(td);
     var tb=el('td');if(p.doc&&!p._ok){var b=el('button','dl','Baixar boleto');b.type='button';b.addEventListener('click',function(){baixar({id:p.doc},b)});tb.appendChild(b)}else tb.textContent=p.doc&&p._ok?'Quitado':'—';r.appendChild(tb);t.appendChild(r)});
-  tw.appendChild(t);sec.appendChild(tw);sec.appendChild(el('p','note','Se você pagou e a situação ainda não mudou, envie o comprovante na aba Documentos. A confirmação é feita pelo escritório.'));return sec}
+  tw.appendChild(t);sec.appendChild(tw);sec.appendChild(el('p','note','Se você pagou e a situação ainda não mudou, fale com o jurídico pelo botão do WhatsApp. A confirmação é feita pelo escritório.'));return sec}
 function render(d){
   var wl=$('wpp');if(wl&&d.nome)wl.href='https://wa.me/5551993685595?text='+encodeURIComponent('Oi, sou '+d.nome+'. Tenho uma dúvida e gostaria de falar com o jurídico.');
   var c=d.conteudo||{},h=c.hero||{};
@@ -281,7 +284,7 @@ function render(d){
   pagDepois();
   var scs=(c.secoes||[]).slice();
   scs.forEach(function(s){
-    if(s.id==='proposta'||s.id==='honorarios'||s.id==='andamento'||s.id==='documentos'||s.tipo==='docs')return;
+    if(SO_CASOS_E_PAGAMENTOS)return;
     if(s.id&&s.kicker){var a=el('a',null,s.menu||MENU[s.id]||s.kicker);a.href='#'+s.id;nav.appendChild(a)}
     if(s.tipo==='foto'){fechar();var f=el('div','photo'+(s.legenda||s.alto?' alto':''));f.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.legenda)f.appendChild(el('p','leg',s.legenda));corpo.appendChild(f);return}
     if(s.tipo==='banda'){fechar();var b=el('section','band'+(s.img?' ph':''));if(s.img)b.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.id)b.id=s.id;var w=el('div','wrap');w.appendChild(cab(s));var g=el('div','grid');(s.cards||[]).forEach(function(k){var cd=el('div','card');cd.appendChild(el('h3',null,k.h));if(k.t)cd.appendChild(el('p',null,k.t));if(k.itens){var u=el('ul');k.itens.forEach(function(i){u.appendChild(el('li',null,i))});cd.appendChild(u)}g.appendChild(cd)});w.appendChild(g);add(w,nota(s.nota));b.appendChild(w);corpo.appendChild(b);return}
