@@ -163,7 +163,7 @@ function blocos(c,nav,corpo){
   if(temCaso){link('meu-caso','Meu caso');var s=el('section','sec');s.id='meu-caso';s.appendChild(cab({kicker:'Meu caso',titulo:'Em que *fase* estamos'}));
     var b=el('div','fase');if(ca.fase)b.appendChild(el('p','fn',ca.fase));if(ca.resumo)b.appendChild(el('p',null,ca.resumo));
     var dl=el('dl');function par(k,v){if(!v)return;dl.appendChild(el('dt',null,k));var dd=el('dd');if(Array.isArray(v)){var u=el('ul');v.forEach(function(x){if(x)u.appendChild(el('li',null,x))});dd.appendChild(u)}else dd.appendChild(document.createTextNode(v));dl.appendChild(dd)}
-    par('Próximo passo',ca.proximo);par('Prazo',ca.prazo);par('O que falta de você',ca.falta);par('Atualizado em',ca.atualizado);
+    par('Próximo passo',ca.proximo);par('Prazo',ca.prazo);par('Atualizado em',ca.atualizado);
     if(dl.firstChild)b.appendChild(dl);s.appendChild(b);w.appendChild(s)}
   if(temObj||temLinha){link(temObj?'objetivos':'linha-do-tempo',temObj?'Objetivos':'Linha do tempo');var s2=el('section','sec');s2.id=temObj?'objetivos':'linha-do-tempo';
     s2.appendChild(cab(temObj?{kicker:'Objetivos',titulo:'Do ponto de partida *à solução*'}:{kicker:'Linha do tempo',titulo:'O caminho *até a solução*'}));
@@ -201,11 +201,15 @@ function docsSec(sec,s,d){
   var st2=up.querySelector('.st');st2.id='upstatus';
   sec.appendChild(up);
   if((s.pendencias||[]).length){sec.appendChild(el('p','sub3','O que precisamos de você'));(s.pendencias||[]).forEach(function(x){var r=el('div','doc'),a=el('div');a.appendChild(el('b',null,x.h));a.appendChild(el('br'));a.appendChild(el('span','s',x.t));r.appendChild(a);var cl=x.s==='Recebido'?'ok':'pe';r.appendChild(el('span','chip '+cl,x.s));sec.appendChild(r)})}
-  function lista(tit,arr,pode){if(!arr.length)return;sec.appendChild(el('p','sub3',tit));arr.forEach(function(x){var r=el('div','doc'),a=el('div');a.appendChild(el('b',null,x.titulo));a.appendChild(el('br'));a.appendChild(el('span','s',[x.categoria,x.nome,x.tam?tam(x.tam):'',x.data?new Date(x.data).toLocaleDateString('pt-BR'):''].filter(Boolean).join(' · ')));r.appendChild(a);
+  function lista(tit,arr,pode){if(!arr.length)return;sec.appendChild(el('p','sub3',tit));arr.forEach(function(x){var r=el('div','doc'),a=el('div');a.appendChild(el('b',null,x.titulo));a.appendChild(el('br'));a.appendChild(el('span','s',[x.categoria,x.nome,x.tam?tam(x.tam):'',x.data?((x.origem==='cliente'?'':'atualizado em ')+new Date(x.data).toLocaleDateString('pt-BR')):''].filter(Boolean).join(' · ')));r.appendChild(a);
     var ac=el('div','acs');var b=el('button','dl','Baixar');b.type='button';b.addEventListener('click',function(){baixar(x,b)});ac.appendChild(b);
     if(pode){var ap=el('button','dl','Apagar');ap.type='button';var pend=false;ap.addEventListener('click',function(){if(!pend){pend=true;ap.textContent='Confirmar?';setTimeout(function(){pend=false;ap.textContent='Apagar'},4000);return}ap.disabled=true;api({action:'apagar',token:token,doc:x.id}).then(function(r2){if(r2&&r2.ok)return atualizar();ap.disabled=false;alert2('Não foi possível apagar.')}).catch(function(){ap.disabled=false;alert2('Sem conexão.')})});ac.appendChild(ap)}
     r.appendChild(ac);sec.appendChild(r)})}
-  var dd=d.docs||[];lista('Enviados por você',dd.filter(function(x){return x.origem==='cliente'}),true);lista('Documentos do escritório',dd.filter(function(x){return x.origem!=='cliente'}),false);
+  var dd=d.docs||[];lista('Enviados por você',dd.filter(function(x){return x.origem==='cliente'}),true);
+  var of=dd.filter(function(x){return x.origem!=='cliente'});
+  var GR=[['Contratos',/contrato/i],['Registrato',/registrato/i],['Relatórios dos casos e dos processos',/relat/i]];
+  var usados={};GR.forEach(function(g){var arr=of.filter(function(x){return g[1].test(x.categoria||'')});arr.forEach(function(x){usados[x.id]=1});lista(g[0],arr,false)});
+  lista('Outros documentos do escritório',of.filter(function(x){return !usados[x.id]}),false);
   if(!dd.length)sec.appendChild(el('p','note','Nenhum documento por aqui ainda.'))
 }
 function brl(v){return 'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}

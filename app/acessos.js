@@ -170,12 +170,11 @@ async function editarPagina(id) {
   try { docs = await admin('docs', { id }); } catch (e) { docs = []; }
   const obTxt = (a) => (Array.isArray(a) ? a : []).map((x) => (x.h || '') + (x.t ? ' | ' + x.t : '')).join('\n');
   const obParse = (t) => String(t || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const i = l.indexOf('|'); return i < 0 ? { h: l } : { h: l.slice(0, i).trim(), t: l.slice(i + 1).trim() }; });
-  const faltaTxt = () => (Array.isArray(caso.falta) ? caso.falta.join('\n') : (caso.falta || ''));
   const cont = $('#cont');
   const val = (root, f) => { const e = $('[data-f="' + f + '"]', root); return e ? e.value.trim() : ''; };
   const coletar = () => {
     caso.fase = val(cont, 'fase'); caso.resumo = val(cont, 'resumo'); caso.proximo = val(cont, 'proximo'); caso.prazo = val(cont, 'prazo'); caso.atualizado = val(cont, 'atualizado');
-    caso.falta = ($('[data-f="falta"]', cont).value || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    delete caso.falta;
     ob = { partida: obParse(($('[data-f="obj_partida"]', cont) || {}).value), meta: obParse(($('[data-f="obj_meta"]', cont) || {}).value) };
     pags = $$('[data-g]', cont).map((el) => ({ desc: val(el, 'pdesc'), venc: val(el, 'pvenc'), valor: val(el, 'pvalor'), status: val(el, 'pstatus'), pago_em: val(el, 'ppago'), doc: val(el, 'pdoc') }));
     linha = $$('[data-l]', cont).map((el) => ({ status: val(el, 'status'), titulo: val(el, 'titulo'), data: val(el, 'data'), texto: val(el, 'texto') }));
@@ -186,7 +185,7 @@ async function editarPagina(id) {
       '<div class="card ed-bloco" style="padding:16px"><h3>Meu caso: fase atual</h3><p class="mut">Onde o cliente está agora e o que vem a seguir.</p><div class="ed-grade">' +
       campo('full', 'Fase atual', 'fase', caso.fase, '', 'Ex.: Medidas extrajudiciais em andamento') + campo('full', 'Resumo', 'resumo', caso.resumo, 'area', 'Uma ou duas frases sobre o momento') +
       campo('', 'Próximo passo', 'proximo', caso.proximo, '') + campo('', 'Prazo', 'prazo', caso.prazo, '', 'Ex.: até 10/12/2026') +
-      campo('full', 'O que falta de você (um item por linha)', 'falta', faltaTxt(), 'area', 'Ex.: Comprovante das benfeitorias') + campo('', 'Atualizado em', 'atualizado', caso.atualizado, '', hojeBR()) + '</div></div>' +
+      campo('', 'Atualizado em', 'atualizado', caso.atualizado, '', hojeBR()) + '</div></div>' +
       '<div class="card ed-bloco" style="padding:16px"><h3>Objetivos</h3><p class="mut">Um item por linha, no formato <b>Título | explicação</b>. Aparece na aba Objetivos, acima do caminho (linha do tempo).</p><div class="ed-grade">' +
       campo('full', 'Situação de quando o cliente chegou ao escritório', 'obj_partida', obTxt(ob.partida), 'area', 'Imóvel em risco | Financiamento da Caixa em atraso...') +
       campo('full', 'Situação almejada', 'obj_meta', obTxt(ob.meta), 'area', 'Proteger o imóvel | Buscar a anulação...') + '</div></div>' +
@@ -198,9 +197,9 @@ async function editarPagina(id) {
       '<div class="card ed-bloco" style="padding:16px"><h3>Pagamentos dos honorários</h3><p class="mut">Parcelas que o cliente vê na aba Pagamentos. Marque “Pago” e a data quando o pagamento cair; vincule o boleto enviado em Documentos.</p>' +
       pags.map((g, i) => itemPag(g, i, docs)).join('') +
       '<div class="ed-acoes"><button class="btn sm pri" id="edAddG">+ Parcela</button><button class="btn sm fant" id="edGerar">Gerar parcelas</button></div></div>' +
-      '<div class="card ed-bloco" style="padding:16px"><h3>Documentos</h3><p class="mut">O cliente envia os dele pela área do cliente. Aqui você vê tudo e também pode enviar boletos e documentos para ele.</p>' +
+      '<div class="card ed-bloco" style="padding:16px"><h3>Documentos</h3><p class="mut">O cliente envia os dele pela área do cliente. Aqui você vê tudo e envia para ele o contrato, o Registrato, o relatório atualizado de cada caso ou processo, boletos e outros documentos. O cliente vê cada tipo em seu próprio grupo.</p>' +
       (docs.length ? docs.map((x) => '<div class="ed-item" data-d="' + esc(x.id) + '"><div class="tp"><b style="min-width:0;overflow-wrap:anywhere">' + esc(x.titulo) + '</b><button class="btn sm fant" data-dl>Baixar</button><button class="btn sm fant" data-dx>Apagar</button></div><div class="mut" style="font-size:12.5px">' + esc([x.categoria, x.nome, x.origem === 'cliente' ? 'enviado pelo cliente' : 'do escritório', x.tam ? Math.max(1, Math.round(x.tam / 1024)) + ' KB' : ''].filter(Boolean).join(' · ')) + '</div></div>').join('') : '<p class="mut">Nenhum documento ainda.</p>') +
-      '<div class="ed-item"><div class="tp"><b>Enviar ao cliente</b></div><div class="ed-grade"><label class="ac-campo"><span>Tipo</span><select class="inp" id="edDCat"><option>Boleto</option><option>Contrato e honorários</option><option>Relatórios e análises</option><option>Do processo</option><option>Outros</option></select></label>' + campo('', 'Descrição', 'dtit', '', '', 'Ex.: Boleto da parcela 1/12') + '<label class="ac-campo full"><span>Arquivo (até 9 MB)</span><input type="file" id="edDArq" class="inp"></label></div><div class="ed-acoes"><button class="btn sm pri" id="edDEnv">Enviar documento</button></div></div></div>' +
+      '<div class="ed-item"><div class="tp"><b>Enviar ao cliente</b></div><div class="ed-grade"><label class="ac-campo"><span>Tipo</span><select class="inp" id="edDCat"><option>Contrato</option><option>Registrato</option><option>Relatório do caso</option><option>Boleto</option><option>Do processo</option><option>Outros</option></select></label>' + campo('', 'Descrição', 'dtit', '', '', 'Ex.: Relatório atualizado, proc. 5001234-56.2026') + '<label class="ac-campo full"><span>Arquivo (até 9 MB)</span><input type="file" id="edDArq" class="inp"></label></div><div class="ed-acoes"><button class="btn sm pri" id="edDEnv">Enviar documento</button></div></div></div>' +
       '<div class="ed-barra"><a class="btn fant" href="#/acessos">Cancelar</a><button class="btn pri" id="edSalvar">Salvar</button></div>';
     $('#edAddL').onclick = () => { coletar(); linha.push({ status: linha.some((x) => x.status === 'atual') ? 'futura' : 'atual', titulo: '' }); desenhar(); };
     $('#edAddP').onclick = () => { coletar(); procs.push({}); desenhar(); };
