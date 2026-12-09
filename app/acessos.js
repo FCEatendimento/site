@@ -21,6 +21,8 @@ css.textContent = `
 .ac-campo span{display:block;font-size:12.5px;font-weight:600;margin:0 0 5px}
 .ac-campo small{display:block;color:var(--mut);font-size:12px;margin-top:4px}
 .ac-msg{min-height:150px;font-size:13.5px}
+.ac-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px}.ac-info span{display:block;font-size:11.5px;color:var(--mut)}.ac-info b{font-size:13.5px;overflow-wrap:anywhere}.ac-info a{color:var(--gold)}
+.pv-wrap{margin-top:14px;display:flex;justify-content:center;background:var(--surface-2);border:1px solid var(--line-2);border-radius:14px;padding:12px}.pv-f{border:0;background:#fff;border-radius:10px;height:78vh;min-height:520px}.pv-f.cel{width:390px;max-width:100%}.pv-f.pc{width:100%}
 .ed-bloco{margin-top:16px}.ed-bloco>h3{margin:0 0 4px;font-size:16px}.ed-bloco>p.mut{margin:0 0 12px;font-size:13px}
 .ed-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.ed-grade .full{grid-column:1/-1}
 @media (max-width:620px){.ed-grade{grid-template-columns:1fr}}
@@ -116,13 +118,13 @@ async function novoAcesso(pre) {
 }
 
 function linha(a) {
-  const entrou = a.ultimo_acesso ? 'Último acesso em ' + fmtD(a.ultimo_acesso, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Ainda não entrou';
+  const dt = (v) => fmtD(v, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const entrou = a.ultimo_acesso ? 'Último acesso em ' + dt(a.ultimo_acesso) : 'Ainda não entrou';
   return '<div class="item ac-linha" data-id="' + esc(a.id) + '"><div class="ic-circ ' + (a.ativo ? 'ouro' : '') + '">' + ic('pessoa', 's') + '</div>' +
     '<div class="mid"><div class="t">' + esc(a.nome) + ' <span class="chip ' + (a.ativo ? 'ok' : 'bad') + '">' + (a.ativo ? 'Ativo' : 'Desativado') + '</span></div>' +
-    '<div class="d">Login <b>' + esc(a.login) + '</b> · ' + esc(entrou) + ' · ' + (a.docs ? a.docs + (Number(a.docs) === 1 ? ' documento' : ' documentos') : 'sem documentos') + '</div></div>' +
-    '<div class="dir"><a class="btn sm" href="#/acessos/' + esc(a.id) + '">Editar página</a><button class="btn sm fant" data-senha>Nova senha</button><button class="btn sm fant" data-ativo="' + (a.ativo ? '0' : '1') + '">' + (a.ativo ? 'Desativar' : 'Reativar') + '</button></div></div>';
+    '<div class="d">Login <b>' + esc(a.login) + '</b> · ' + esc(entrou) + ' · ' + (a.docs ? a.docs + (Number(a.docs) === 1 ? ' documento' : ' documentos') : 'sem documentos') + (a.criado_em ? ' · criado em ' + fmtD(a.criado_em, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '') + '</div></div>' +
+    '<div class="dir"><a class="btn sm pri" href="#/clienteve/' + esc(a.id) + '">Ver como o cliente</a><a class="btn sm" href="#/acessos/' + esc(a.id) + '">Editar página</a><button class="btn sm fant" data-senha>Nova senha</button><button class="btn sm fant" data-ativo="' + (a.ativo ? '0' : '1') + '">' + (a.ativo ? 'Desativar' : 'Reativar') + '</button></div></div>';
 }
-
 
 // ---------- Editor da página do cliente: fase atual, linha do tempo e processos ----------
 const MODELOS = {
@@ -158,7 +160,7 @@ function itemProc(p, i) {
 }
 
 async function editarPagina(id) {
-  titulo('Página do cliente', '<a class="btn sm fant" href="#/acessos">Voltar</a>');
+  titulo('Página do cliente', '<a class="btn sm pri" href="#/clienteve/' + esc(id) + '">Ver como o cliente</a> <a class="btn sm fant" href="#/acessos">Voltar</a>');
   carregando(3);
   const d = await admin('ler', { id });
   const caso = Object.assign({}, d.caso || {});
@@ -304,5 +306,46 @@ VIEWS.acessos = async (arg, forcar) => {
       catch (e) { toast(e.message || 'Não foi possível alterar o acesso.', true); ba.disabled = false; }
     };
   });
+};
+
+// ---------- Pré-visualização: o que o cliente vê na Área do Cliente ----------
+let prevOuvinte = null;
+VIEWS.clienteve = async (id) => {
+  titulo('Como o cliente vê', '<a class="btn sm fant" href="#/acessos">Voltar</a>');
+  carregando(3);
+  const [d, docs] = await Promise.all([admin('ler', { id }), admin('docs', { id }).catch(() => [])]);
+  const dados = { ok: true, nome: d.nome, conteudo: d.conteudo || {}, docs: (docs || []).filter((x) => x.publicado !== false).map((x) => ({ id: x.id, titulo: x.titulo, categoria: x.categoria, nome: x.nome, origem: x.origem, tam: x.tam, data: x.data })) };
+  const dt = (v) => fmtD(v, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const pend = (dados.conteudo.secoes || []).reduce((n, s) => n + ((s.pendencias || []).length), 0);
+  $('#cont').innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><div class="ac-info">' +
+    '<div><span>Cliente</span><b>' + esc(d.nome) + '</b></div><div><span>Login</span><b>' + esc(d.login) + '</b></div>' +
+    '<div><span>Situação</span><b>' + (d.ativo === false ? 'Desativado' : 'Ativo') + '</b></div>' +
+    '<div><span>Último acesso</span><b>' + (d.ultimo_acesso ? esc(dt(d.ultimo_acesso)) : 'Ainda não entrou') + '</b></div>' +
+    '<div><span>Criado em</span><b>' + (d.criado_em ? esc(fmtD(d.criado_em, { day: '2-digit', month: '2-digit', year: 'numeric' })) : '—') + '</b></div>' +
+    '<div><span>Endereço</span><b><a href="' + SITE + '" target="_blank" rel="noopener">' + esc(SITE.replace('https://', '')) + '</a></b></div>' +
+    '<div><span>Documentos que ele vê</span><b>' + dados.docs.length + '</b></div></div>' +
+    '<div class="ed-acoes" style="margin-top:12px"><a class="btn sm" href="#/acessos/' + esc(id) + '">Editar página</a><button class="btn sm fant" id="pvSenha">Nova senha</button><button class="btn sm fant" id="pvCopiar">Copiar endereço e login</button>' +
+    '<span style="flex:1"></span><div class="fseg" style="margin:0"><button class="on" data-w="cel">Celular</button><button data-w="pc">Computador</button></div></div>' +
+    '<p class="mut" style="font-size:12.5px;margin:10px 0 0">Esta é a página exatamente como <b>' + esc(d.nome.split(' ')[0]) + '</b> a enxerga, com o que está salvo agora. Nada é enviado ao cliente e nada é gravado por aqui.</p></div>' +
+    '<div class="pv-wrap" id="pvWrap"><iframe id="prevF" class="pv-f cel" title="Área do cliente" src="' + location.origin + '/cliente/?previa=1"></iframe></div>';
+  const fr = $('#prevF');
+  if (prevOuvinte) window.removeEventListener('message', prevOuvinte);
+  prevOuvinte = async (e) => {
+    if (e.origin !== location.origin || !e.data || !document.getElementById('prevF')) return;
+    if (e.data.fcePrev === 'pronto') fr.contentWindow.postMessage({ fcePrev: 'dados', d: dados }, location.origin);
+    if (e.data.fcePrev === 'baixar') {
+      try {
+        const f = await admin('doc_baixar', { doc: e.data.doc }); const bin = atob(f.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: f.mime || 'application/octet-stream' })); a.download = f.nome || 'documento'; document.body.appendChild(a); a.click(); a.remove();
+      } catch (er) { toast(er.message || 'Não foi possível baixar.', true); }
+    }
+  };
+  window.addEventListener('message', prevOuvinte);
+  $$('[data-w]').forEach((b) => { b.onclick = () => { $$('[data-w]').forEach((x) => x.classList.toggle('on', x === b)); fr.className = 'pv-f ' + b.dataset.w; }; });
+  $('#pvCopiar').onclick = () => copiar('Área do Cliente da FCE Advogados\nEndereço: ' + SITE + '\nLogin: ' + d.login, 'Endereço e login copiados.');
+  $('#pvSenha').onclick = async () => {
+    if (!(await confirmar('Gerar nova senha?', 'A senha atual de ' + d.nome + ' deixa de valer e as sessões abertas dele são encerradas. A nova senha aparece só desta vez e nada é enviado a ele.', 'Gerar nova senha', true))) return;
+    try { const r = await admin('nova_senha', { id }); await mostrarCredenciais(r, '', 'Nova senha'); } catch (er) { toast(er.message || 'Não foi possível trocar a senha.', true); }
+  };
 };
 })();

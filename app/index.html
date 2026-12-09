@@ -1143,11 +1143,12 @@ const GRUPOS = [
   ['atendimento', 'Atendimento', 'wpp', [['atendimento', 'WhatsApp', 'wpp']]],
   ['marketing', 'Marketing', 'mega', [['marketing', 'Anúncios', 'google'], ['conteudo', 'Conteúdo', 'cal'], ['redes', 'Para aprovar', 'checks']]],
   ['gestao', 'Gestão', 'grafico', [['gestao', 'Fluxo de caixa', 'grafico'], ['fluxo', 'Contratos', 'caneta'], ['despesas', 'Despesas', 'recibo'], ['financeiro', 'Recebimentos', 'din']]],
-  ['clientes', 'Clientes', 'pessoa', [['clientes', 'Clientes', 'pessoa'], ['bancario', 'Atendimento bancário', 'din'], ['processos', 'Processos', 'martelo'], ['acessos', 'Acesso do cliente', 'link'], ['cadastros', 'Cadastros', 'lista']]],
+  ['clientes', 'Clientes', 'pessoa', [['clientes', 'Clientes', 'pessoa'], ['bancario', 'Atendimento bancário', 'din'], ['processos', 'Processos', 'martelo'], ['cadastros', 'Cadastros', 'lista']]],
+  ['areacliente', 'Área do cliente', 'link', [['acessos', 'Acessos e páginas', 'link']]],
   ['trabalho', 'Trabalho', 'checks', [['trabalho', 'Tarefas', 'checks']]]
 ];
 // telas que pertencem a um grupo sem ter aba própria
-const GRUPO_EXTRA = { whatsapp: ['atendimento', 'atendimento'], analise: ['atendimento', 'atendimento'], atendimentos: ['atendimento', 'atendimento'], caso: ['clientes', ''], casos: ['clientes', ''], processo: ['clientes', 'processos'], radar: ['inicio', ''], noticias: ['inicio', ''] };
+const GRUPO_EXTRA = { whatsapp: ['atendimento', 'atendimento'], analise: ['atendimento', 'atendimento'], atendimentos: ['atendimento', 'atendimento'], caso: ['clientes', ''], casos: ['clientes', ''], processo: ['clientes', 'processos'], clienteve: ['areacliente', 'acessos'], radar: ['inicio', ''], noticias: ['inicio', ''] };
 function grupoMenu(k) {
   if (GRUPO_EXTRA[k]) return GRUPO_EXTRA[k];
   for (const g of GRUPOS) if (g[3].some((m) => m[0] === k)) return [g[0], k];
@@ -1189,7 +1190,7 @@ async function rota(forcar) {
   // aba de um módulo que ainda está carregando (diagnostico.js, teses.js): espera a página terminar de carregar
   if (!VIEWS[nome] && nome && document.readyState !== 'complete') { window.addEventListener('load', () => { if (rotaAtual !== (location.hash.replace(/^#\/?/, '') || 'inicio')) rota(forcar); }, { once: true }); return; }
   const k = VIEWS[nome] ? nome : 'inicio';
-  const MAIS_TAB = ['acessos', 'casos', 'diagnostico', 'teses', 'comercial', 'noticias', 'radar', 'bancario', 'aprovacoes', 'processos', 'processo', 'indicadores', 'financeiro', 'fluxo', 'despesas', 'marketing', 'redes', 'conteudo'];
+  const MAIS_TAB = ['acessos', 'clienteve', 'casos', 'diagnostico', 'teses', 'comercial', 'noticias', 'radar', 'bancario', 'aprovacoes', 'processos', 'processo', 'indicadores', 'financeiro', 'fluxo', 'despesas', 'marketing', 'redes', 'conteudo'];
   const grp = grupoMenu(k)[0];
   $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.k === grp));
   $$('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.k === grp || (a.dataset.k === 'mais' && (k === 'mais' || ['marketing', 'gestao'].includes(grp)))));
@@ -2400,7 +2401,7 @@ async function editarDespesa(x) {
 const MAIS_COR = { inicio: 'ouro', atendimento: 'ok', marketing: 'info', gestao: 'ok', clientes: 'nav', trabalho: 'warn' };
 const MAIS_DESC = {
   atendimento: 'Todas as conversas, coloridas pela fase', gestao: 'Planilha de receitas e despesas, calendário e metas até dez/2027', clientes: 'Clientes contratados e a ficha de cada um', trabalho: 'Prazos, extrajudiciais, pendências e tarefas',
-  aprovacoes: 'Decisões de caso e avisos', acessos: 'Login e senha da Área do Cliente (site)', atendimentos: 'WhatsApp, em análise e clientes', cadastros: 'Dados dos clientes e o que falta', casos: 'Lista e quadro por etapa, inclusive encerrados',
+  aprovacoes: 'Decisões de caso e avisos', acessos: 'Login, senha e o que cada cliente vê', atendimentos: 'WhatsApp, em análise e clientes', cadastros: 'Dados dos clientes e o que falta', casos: 'Lista e quadro por etapa, inclusive encerrados',
   bancario: 'Atendimento, esteira e carteira dos clientes com dívida bancária', processos: 'Prazos e processos (TJRS, TRF4, TJSP, TRF2, STJ e STF)', agenda: 'Consultas, prazos e leilões', diagnostico: 'Roteiro da consulta: perguntas, providências, honorário e objeções',
   redes: 'Anúncios e posts para aprovar', marketing: 'Métricas do Google Ads, Meta Ads e LinkedIn Ads', conteudo: 'Pendências, posts e calendário de conteúdo', comercial: 'Metas, funil, CAC/LTV e honorários',
   indicadores: 'Negócio, marketing, atendimento, operação e financeiro', financeiro: 'Recebimentos, contratos e honorários', fluxo: 'Contratos fechados, meta mensal e projeção de recebimentos', despesas: 'Despesas do escritório',
@@ -3649,7 +3650,7 @@ async function calendarioPrazos(el, forcar) {
 <script src="teses.js?v=1"></script>
 <script src="prazos.js?v=1"></script>
 <script src="radar.js?v=1"></script>
-<script src="acessos.js?v=5"></script>
+<script src="acessos.js?v=6"></script>
 <script src="fluxo.js?v=7"></script>
 <script src="bancario.js?v=8"></script>
 <script src="comercial.js?v=2"></script>
