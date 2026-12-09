@@ -1143,12 +1143,13 @@ const GRUPOS = [
   ['atendimento', 'Atendimento', 'wpp', [['atendimento', 'WhatsApp', 'wpp']]],
   ['marketing', 'Marketing', 'mega', [['marketing', 'Anúncios', 'google'], ['conteudo', 'Conteúdo', 'cal'], ['redes', 'Para aprovar', 'checks']]],
   ['gestao', 'Gestão', 'grafico', [['gestao', 'Fluxo de caixa', 'grafico'], ['fluxo', 'Contratos', 'caneta'], ['despesas', 'Despesas', 'recibo'], ['financeiro', 'Recebimentos', 'din']]],
-  ['clientes', 'Clientes', 'pessoa', [['clientes', 'Clientes', 'pessoa'], ['bancario', 'Atendimento bancário', 'din'], ['processos', 'Processos', 'martelo'], ['cadastros', 'Cadastros', 'lista']]],
+  ['clientes', 'Clientes', 'pessoa', [['clientes', 'Clientes', 'pessoa'], ['bancario', 'Atendimento bancário', 'din'], ['cadastros', 'Cadastros', 'lista']]],
+  ['processos', 'Processos', 'martelo', [['processos', 'Processos', 'martelo']]],
   ['areacliente', 'Área do cliente', 'link', [['acessos', 'Acessos e páginas', 'link']]],
   ['trabalho', 'Trabalho', 'checks', [['trabalho', 'Tarefas', 'checks']]]
 ];
 // telas que pertencem a um grupo sem ter aba própria
-const GRUPO_EXTRA = { whatsapp: ['atendimento', 'atendimento'], analise: ['atendimento', 'atendimento'], atendimentos: ['atendimento', 'atendimento'], caso: ['clientes', ''], casos: ['clientes', ''], processo: ['clientes', 'processos'], clienteve: ['areacliente', 'acessos'], radar: ['inicio', ''], noticias: ['inicio', ''] };
+const GRUPO_EXTRA = { whatsapp: ['atendimento', 'atendimento'], analise: ['atendimento', 'atendimento'], atendimentos: ['atendimento', 'atendimento'], caso: ['clientes', ''], casos: ['clientes', ''], processo: ['processos', 'processos'], clienteve: ['areacliente', 'acessos'], radar: ['inicio', ''], noticias: ['inicio', ''] };
 function grupoMenu(k) {
   if (GRUPO_EXTRA[k]) return GRUPO_EXTRA[k];
   for (const g of GRUPOS) if (g[3].some((m) => m[0] === k)) return [g[0], k];
