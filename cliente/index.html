@@ -176,8 +176,8 @@ var GLOSSARIO=[['Liminar / tutela de urgência','Decisão rápida do juiz, antes
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 function mesTxt(m){var p=/^(\d{4})-(\d{2})$/.exec(String(m||''));return p?MESES[+p[2]-1]+' de '+p[1]:String(m||'')}
 var CASOS=[];
-// só duas áreas visíveis ao cliente: Meus casos e Pagamentos (Linha do tempo, Quem somos, Como trabalhamos, Documentos e Onde estamos ficam guardados)
-var SO_CASOS_E_PAGAMENTOS=true;
+// além de Meus casos e Pagamentos, só estas seções do modelo aparecem ao cliente (Como trabalhamos, Documentos, Proposta etc. ficam guardados)
+var MOSTRAR=['quem','onde'];
 function resumosDe(k){return(Array.isArray(k.resumos)?k.resumos:[]).filter(function(r){return r&&r.texto&&r.publicado!==false}).sort(function(a,b){return String(b.mes||'').localeCompare(String(a.mes||''))})}
 function detalhe(){
   var m=/^#caso-(.+)$/.exec(location.hash),det=$('detalhe'),k=null;
@@ -284,7 +284,7 @@ function render(d){
   pagDepois();
   var scs=(c.secoes||[]).slice();
   scs.forEach(function(s){
-    if(SO_CASOS_E_PAGAMENTOS)return;
+    if(MOSTRAR.indexOf(s.id)<0)return;
     if(s.id&&s.kicker){var a=el('a',null,s.menu||MENU[s.id]||s.kicker);a.href='#'+s.id;nav.appendChild(a)}
     if(s.tipo==='foto'){fechar();var f=el('div','photo'+(s.legenda||s.alto?' alto':''));f.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.legenda)f.appendChild(el('p','leg',s.legenda));corpo.appendChild(f);return}
     if(s.tipo==='banda'){fechar();var b=el('section','band'+(s.img?' ph':''));if(s.img)b.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.id)b.id=s.id;var w=el('div','wrap');w.appendChild(cab(s));var g=el('div','grid');(s.cards||[]).forEach(function(k){var cd=el('div','card');cd.appendChild(el('h3',null,k.h));if(k.t)cd.appendChild(el('p',null,k.t));if(k.itens){var u=el('ul');k.itens.forEach(function(i){u.appendChild(el('li',null,i))});cd.appendChild(u)}g.appendChild(cd)});w.appendChild(g);add(w,nota(s.nota));b.appendChild(w);corpo.appendChild(b);return}
