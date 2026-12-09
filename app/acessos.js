@@ -23,6 +23,7 @@ css.textContent = `
 .ac-msg{min-height:150px;font-size:13.5px}
 .ac-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px}.ac-info span{display:block;font-size:11.5px;color:var(--mut)}.ac-info b{font-size:13.5px;overflow-wrap:anywhere}.ac-info a{color:var(--gold)}
 .pv-wrap{margin-top:14px;display:flex;justify-content:center;background:var(--surface-2);border:1px solid var(--line-2);border-radius:14px;padding:12px}.pv-f{border:0;background:#fff;border-radius:10px;height:78vh;min-height:520px}.pv-f.cel{width:390px;max-width:100%}.pv-f.pc{width:100%}
+.ed-res{border:1px dashed var(--line-2);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--surface)}.ed-res .tp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.ed-res .tp b{margin-right:auto;font-size:13px}
 .ed-bloco{margin-top:16px}.ed-bloco>h3{margin:0 0 4px;font-size:16px}.ed-bloco>p.mut{margin:0 0 12px;font-size:13px}
 .ed-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.ed-grade .full{grid-column:1/-1}
 @media (max-width:620px){.ed-grade{grid-template-columns:1fr}}
@@ -152,6 +153,22 @@ function itemPag(g, i, docs) {
     '<label class="ac-campo"><span>Pago em</span><input class="inp" type="date" data-f="ppago" value="' + esc(g.pago_em || '') + '"></label>' +
     '<label class="ac-campo full"><span>Boleto</span><select class="inp" data-f="pdoc">' + opts + '</select></label></div></div>';
 }
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const mesAtual = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); };
+const mesRot = (m) => { const p = /^(\d{4})-(\d{2})$/.exec(m || ''); return p ? MESES[+p[2] - 1] + ' de ' + p[1] : (m || ''); };
+const novoId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// todo caso em andamento ganha o rascunho do resumo do mês corrente (o cliente só vê depois de liberado)
+function garantirResumo(k) { if (k.status === 'encerrado') return; k.resumos = k.resumos || []; if (!k.resumos.some((r) => r.mes === mesAtual())) k.resumos.push({ mes: mesAtual(), texto: '', publicado: false }); }
+function itemCaso(k, i) {
+  const rs = (k.resumos || []).map((r, j) => '<div class="ed-res" data-r="' + j + '"><div class="tp"><b>Resumo de ' + esc(mesRot(r.mes)) + '</b><span class="chip ' + (r.publicado ? 'ok' : 'warn') + '">' + (r.publicado ? 'Visível ao cliente' : 'Rascunho') + '</span><button class="btn sm fant" data-rmr aria-label="Remover resumo">Remover</button></div>' +
+    '<div class="ed-grade"><label class="ac-campo"><span>Mês</span><input class="inp" type="month" data-f="rmes" value="' + esc(r.mes || '') + '"></label>' +
+    '<label class="ac-campo" style="align-self:end"><span style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-f="rpub"' + (r.publicado ? ' checked' : '') + '> Liberar para o cliente</span></label>' +
+    campo('full', 'O que aconteceu no mês e o que vem a seguir (linguagem simples)', 'rtexto', r.texto, 'area', 'Ex.: Em dezembro protocolamos... Agora aguardamos...') + '</div></div>').join('');
+  return '<div class="ed-item" data-c="' + i + '"><div class="tp"><b>Caso ' + (i + 1) + '</b><select class="inp" data-f="cstatus" style="width:auto"><option value="andamento"' + (k.status !== 'encerrado' ? ' selected' : '') + '>Em andamento</option><option value="encerrado"' + (k.status === 'encerrado' ? ' selected' : '') + '>Encerrado</option></select><button class="btn sm fant" data-rmc aria-label="Remover caso">Remover</button></div>' +
+    '<div class="ed-grade">' + campo('full', 'Nome do caso', 'ctitulo', k.titulo, '', 'Ex.: Financiamento da Caixa — anulação da execução') + campo('', 'Tribunal / vara (se houver processo)', 'ctrib', k.tribunal, '', 'Ex.: Justiça Federal de Novo Hamburgo') + campo('', 'Número do processo', 'cnum', k.numero, '') +
+    campo('full', 'Fase atual, em palavras simples', 'cfase', k.fase, '', 'Ex.: Aguardando o juiz decidir o pedido de urgência') + campo('', 'Próximo passo', 'cprox', k.proximo, '') + campo('', 'Prazo', 'cprazo', k.prazo, '', 'Ex.: 15 dias úteis') + '</div>' +
+    '<p class="sub3" style="margin:6px 0 8px;font-weight:600;font-size:13px">Resumos mensais</p>' + rs + '<div class="ed-acoes"><button class="btn sm fant" data-addr>+ Resumo do mês</button></div></div>';
+}
 function itemProc(p, i) {
   return '<div class="ed-item" data-p="' + i + '"><div class="tp"><b>Ação ' + (i + 1) + '</b><button class="btn sm fant" data-rm aria-label="Remover ação">Remover</button></div><div class="ed-grade">' +
     campo('full', 'Nome da ação', 'titulo', p.titulo, '', 'Ex.: Ação contra a Caixa (anulação da execução)') + campo('', 'Tribunal / vara', 'tribunal', p.tribunal, '', 'Ex.: Justiça Federal de Novo Hamburgo') + campo('', 'Número do processo', 'numero', p.numero, '') +
@@ -168,6 +185,12 @@ async function editarPagina(id) {
   let procs = Array.isArray(d.processos) ? d.processos.map((x) => Object.assign({}, x)) : [];
   let ob = d.objetivos && typeof d.objetivos === 'object' ? d.objetivos : {};
   let pags = Array.isArray(d.pagamentos) ? d.pagamentos.map((x) => Object.assign({}, x)) : [];
+  let casos = Array.isArray((d.conteudo || {}).casos) ? d.conteudo.casos.map((x) => Object.assign({}, x, { resumos: (x.resumos || []).map((r) => Object.assign({}, r)) })) : [];
+  if (!casos.length) {
+    if (procs.length) casos = procs.map((p) => ({ id: novoId(), titulo: p.titulo || 'Processo', status: 'andamento', tribunal: p.tribunal, numero: p.numero, fase: p.fase, proximo: p.proximo, prazo: p.prazo, resumos: p.ultima ? [{ mes: mesAtual(), texto: p.ultima, publicado: false }] : [] }));
+    else if (caso.fase || caso.proximo || caso.resumo) casos = [{ id: novoId(), titulo: 'Meu caso', status: 'andamento', fase: caso.fase, proximo: caso.proximo, prazo: caso.prazo, resumos: caso.resumo ? [{ mes: mesAtual(), texto: caso.resumo, publicado: true }] : [] }];
+  }
+  casos.forEach(garantirResumo);
   let docs = [];
   try { docs = await admin('docs', { id }); } catch (e) { docs = []; }
   const obTxt = (a) => (Array.isArray(a) ? a : []).map((x) => (x.h || '') + (x.t ? ' | ' + x.t : '')).join('\n');
@@ -175,27 +198,23 @@ async function editarPagina(id) {
   const cont = $('#cont');
   const val = (root, f) => { const e = $('[data-f="' + f + '"]', root); return e ? e.value.trim() : ''; };
   const coletar = () => {
-    caso.fase = val(cont, 'fase'); caso.resumo = val(cont, 'resumo'); caso.proximo = val(cont, 'proximo'); caso.prazo = val(cont, 'prazo'); caso.atualizado = val(cont, 'atualizado');
-    delete caso.falta;
-    ob = { partida: obParse(($('[data-f="obj_partida"]', cont) || {}).value), meta: obParse(($('[data-f="obj_meta"]', cont) || {}).value) };
+    casos = $$('[data-c]', cont).map((el, n) => {
+      const k = Object.assign({}, casos[n] || {});
+      k.titulo = val(el, 'ctitulo'); k.status = val(el, 'cstatus') || 'andamento'; k.tribunal = val(el, 'ctrib'); k.numero = val(el, 'cnum'); k.fase = val(el, 'cfase'); k.proximo = val(el, 'cprox'); k.prazo = val(el, 'cprazo');
+      k.resumos = $$('[data-r]', el).map((re) => ({ mes: val(re, 'rmes'), texto: val(re, 'rtexto'), publicado: !!($('[data-f="rpub"]', re) || {}).checked }));
+      return k;
+    });
     pags = $$('[data-g]', cont).map((el) => ({ desc: val(el, 'pdesc'), venc: val(el, 'pvenc'), valor: val(el, 'pvalor'), status: val(el, 'pstatus'), pago_em: val(el, 'ppago'), doc: val(el, 'pdoc') }));
     linha = $$('[data-l]', cont).map((el) => ({ status: val(el, 'status'), titulo: val(el, 'titulo'), data: val(el, 'data'), texto: val(el, 'texto') }));
-    procs = $$('[data-p]', cont).map((el) => ({ titulo: val(el, 'titulo'), tribunal: val(el, 'tribunal'), numero: val(el, 'numero'), fase: val(el, 'fase'), ultima: val(el, 'ultima'), proximo: val(el, 'proximo'), prazo: val(el, 'prazo'), atualizado: val(el, 'atualizado') }));
   };
   const desenhar = () => {
     cont.innerHTML = '<p class="ac-intro">Página de <b>' + esc(d.nome) + '</b> (login ' + esc(d.login) + '). O que você preencher aparece na Área do Cliente, em “Meu caso”, “Linha do tempo” e “Processos”. Escreva em linguagem simples, sem juridiquês. Só aparece para o cliente depois de salvar.</p>' +
-      '<div class="card ed-bloco" style="padding:16px"><h3>Meu caso: fase atual</h3><p class="mut">Onde o cliente está agora e o que vem a seguir.</p><div class="ed-grade">' +
-      campo('full', 'Fase atual', 'fase', caso.fase, '', 'Ex.: Medidas extrajudiciais em andamento') + campo('full', 'Resumo', 'resumo', caso.resumo, 'area', 'Uma ou duas frases sobre o momento') +
-      campo('', 'Próximo passo', 'proximo', caso.proximo, '') + campo('', 'Prazo', 'prazo', caso.prazo, '', 'Ex.: até 10/12/2026') +
-      campo('', 'Atualizado em', 'atualizado', caso.atualizado, '', hojeBR()) + '</div></div>' +
-      '<div class="card ed-bloco" style="padding:16px"><h3>Objetivos</h3><p class="mut">Um item por linha, no formato <b>Título | explicação</b>. Aparece na aba Objetivos, acima do caminho (linha do tempo).</p><div class="ed-grade">' +
-      campo('full', 'Situação de quando o cliente chegou ao escritório', 'obj_partida', obTxt(ob.partida), 'area', 'Imóvel em risco | Financiamento da Caixa em atraso...') +
-      campo('full', 'Situação almejada', 'obj_meta', obTxt(ob.meta), 'area', 'Proteger o imóvel | Buscar a anulação...') + '</div></div>' +
+      '<div class="card ed-bloco" style="padding:16px"><h3>Casos do cliente</h3><p class="mut">Cada caso que o escritório cria aqui entra na pasta do cliente e aparece na aba “Meus casos” assim que você salvar. O resumo de cada mês nasce como rascunho: o cliente só o vê quando você marcar “Liberar para o cliente”. Nada é enviado por mensagem.</p>' +
+      casos.map((k, i) => itemCaso(k, i)).join('') +
+      '<div class="ed-acoes"><button class="btn sm pri" id="edAddC">+ Caso</button></div></div>' +
       '<div class="card ed-bloco" style="padding:16px"><h3>Linha do tempo</h3><p class="mut">Marque uma etapa como “Estamos aqui”. As concluídas ficam em dourado e as demais, apagadas.</p>' +
       linha.map((e, i) => itemLinha(e, i, linha.length)).join('') +
       '<div class="ed-acoes"><button class="btn sm pri" id="edAddL">+ Etapa</button><button class="btn sm fant" id="edMod1">Modelo: imóvel em leilão</button><button class="btn sm fant" id="edMod2">Modelo: dívida bancária</button></div></div>' +
-      '<div class="card ed-bloco" style="padding:16px"><h3>Processos judiciais</h3><p class="mut">Uma ficha por ação. O cliente também vê um glossário com as palavras mais comuns.</p>' +
-      procs.map((p, i) => itemProc(p, i)).join('') + '<div class="ed-acoes"><button class="btn sm pri" id="edAddP">+ Ação judicial</button></div></div>' +
       '<div class="card ed-bloco" style="padding:16px"><h3>Pagamentos dos honorários</h3><p class="mut">Parcelas que o cliente vê na aba Pagamentos. Marque “Pago” e a data quando o pagamento cair; vincule o boleto enviado em Documentos.</p>' +
       pags.map((g, i) => itemPag(g, i, docs)).join('') +
       '<div class="ed-acoes"><button class="btn sm pri" id="edAddG">+ Parcela</button><button class="btn sm fant" id="edGerar">Gerar parcelas</button></div></div>' +
@@ -204,7 +223,6 @@ async function editarPagina(id) {
       '<div class="ed-item"><div class="tp"><b>Enviar ao cliente</b></div><div class="ed-grade"><label class="ac-campo"><span>Tipo</span><select class="inp" id="edDCat"><option>Contrato</option><option>Registrato</option><option>Relatório do caso</option><option>Boleto</option><option>Do processo</option><option>Outros</option></select></label>' + campo('', 'Descrição', 'dtit', '', '', 'Ex.: Relatório atualizado, proc. 5001234-56.2026') + '<label class="ac-campo full"><span>Arquivo (até 9 MB)</span><input type="file" id="edDArq" class="inp"></label></div><div class="ed-acoes"><button class="btn sm pri" id="edDEnv">Enviar documento</button></div></div></div>' +
       '<div class="ed-barra"><a class="btn fant" href="#/acessos">Cancelar</a><button class="btn pri" id="edSalvar">Salvar</button></div>';
     $('#edAddL').onclick = () => { coletar(); linha.push({ status: linha.some((x) => x.status === 'atual') ? 'futura' : 'atual', titulo: '' }); desenhar(); };
-    $('#edAddP').onclick = () => { coletar(); procs.push({}); desenhar(); };
     const modelo = (k) => async () => {
       coletar();
       if (linha.some((x) => x.titulo) && !(await confirmar('Trocar a linha do tempo?', 'As etapas atuais serão substituídas pelo modelo.', 'Usar o modelo', true))) return;
@@ -217,7 +235,13 @@ async function editarPagina(id) {
       $$('[data-mv]', el).forEach((b) => { b.onclick = () => { coletar(); const j = i + Number(b.dataset.mv); if (j < 0 || j >= linha.length) return; const t = linha[i]; linha[i] = linha[j]; linha[j] = t; desenhar(); }; });
       $('[data-f="status"]', el).onchange = (ev) => { if (ev.target.value === 'atual') $$('[data-l] [data-f="status"]', cont).forEach((o) => { if (o !== ev.target && o.value === 'atual') o.value = 'feita'; }); };
     });
-    $$('[data-p]', cont).forEach((el) => { $('[data-rm]', el).onclick = () => { coletar(); procs.splice(Number(el.dataset.p), 1); desenhar(); }; });
+    $('#edAddC').onclick = () => { coletar(); const k = { id: novoId(), titulo: '', status: 'andamento', resumos: [] }; garantirResumo(k); casos.push(k); desenhar(); };
+    $$('[data-c]', cont).forEach((el) => {
+      const i = Number(el.dataset.c);
+      $('[data-rmc]', el).onclick = async () => { if (!(await confirmar('Remover o caso?', 'O caso e todos os resumos dele saem da pasta e o cliente deixa de vê-los depois de salvar.', 'Remover', true))) return; coletar(); casos.splice(i, 1); desenhar(); };
+      $('[data-addr]', el).onclick = () => { coletar(); const k = casos[i]; const m = mesAtual(); const ja = (k.resumos || []).find((r) => r.mes === m); if (ja) { toast('Já existe o resumo de ' + mesRot(m) + '. Edite-o abaixo.', true); return; } (k.resumos = k.resumos || []).push({ mes: m, texto: '', publicado: false }); desenhar(); };
+      $$('[data-r]', el).forEach((re) => { $('[data-rmr]', re).onclick = () => { coletar(); casos[i].resumos.splice(Number(re.dataset.r), 1); desenhar(); }; });
+    });
     $('#edAddG').onclick = () => { coletar(); pags.push({ status: 'aberto' }); desenhar(); };
     $$('[data-g]', cont).forEach((el) => { $('[data-rm]', el).onclick = () => { coletar(); pags.splice(Number(el.dataset.g), 1); desenhar(); }; });
     $('#edGerar').onclick = async () => {
@@ -250,15 +274,17 @@ async function editarPagina(id) {
     $('#edSalvar').onclick = async (ev) => {
       coletar();
       const l2 = linha.filter((x) => x.titulo), p2 = procs.filter((x) => x.titulo);
-      if (linha.length !== l2.length || procs.length !== p2.length) { toast('Preencha o título de cada etapa e o nome de cada ação, ou remova a linha vazia.', true); return; }
+      if (linha.length !== l2.length) { toast('Preencha o título de cada etapa da linha do tempo, ou remova a etapa vazia.', true); return; }
+      if (casos.some((k) => !k.titulo)) { toast('Dê um nome a cada caso, ou remova o caso vazio.', true); return; }
+      if (casos.some((k) => (k.resumos || []).some((r) => r.publicado && !r.texto))) { toast('Um resumo marcado para liberar está sem texto.', true); return; }
+      const casosOut = casos.map((k) => { const o = { id: k.id || novoId(), titulo: k.titulo, status: k.status === 'encerrado' ? 'encerrado' : 'andamento' }; ['tribunal', 'numero', 'fase', 'proximo', 'prazo'].forEach((c) => { if (k[c]) o[c] = k[c]; }); o.resumos = (k.resumos || []).filter((r) => r.texto && r.mes).map((r) => ({ mes: r.mes, texto: r.texto, publicado: !!r.publicado })).sort((x, y) => String(y.mes).localeCompare(String(x.mes))); return o; });
       const casoOut = Object.assign({}, caso); Object.keys(casoOut).forEach((k) => { const v = casoOut[k]; if (!v || (Array.isArray(v) && !v.length)) delete casoOut[k]; });
-      if (!casoOut.atualizado && Object.keys(casoOut).length) casoOut.atualizado = hojeBR();
       const pagOut = pags.filter((g) => g.desc || g.venc || g.valor).map((g) => { const v = parseFloat(String(g.valor || '0').replace(/\./g, '').replace(',', '.')) ; const o = { desc: g.desc, venc: g.venc, valor: isNaN(v) ? 0 : v, status: g.pago_em || g.status === 'pago' ? 'pago' : 'aberto' }; if (g.pago_em) o.pago_em = g.pago_em; if (g.doc) o.doc = g.doc; return o; });
       if (pagOut.some((g) => !g.desc || !g.venc || !(g.valor > 0))) { toast('Cada parcela precisa de descrição, vencimento e valor.', true); return; }
       const obOut = { partida: ob.partida || [], meta: ob.meta || [] };
       const lim = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (o[k]) r[k] = o[k]; }); return r; };
       try {
-        await agir(ev.currentTarget, () => admin('salvar', { id, caso: Object.keys(casoOut).length ? casoOut : null, linha: l2.length ? l2.map(lim) : null, processos: p2.length ? p2.map(lim) : null, objetivos: (obOut.partida.length || obOut.meta.length) ? obOut : null, pagamentos: pagOut.length ? pagOut : null }), 'Página salva. O cliente já vê as mudanças.');
+        await agir(ev.currentTarget, () => admin('salvar', { id, casos: casosOut.length ? casosOut : null, caso: Object.keys(casoOut).length ? casoOut : null, linha: l2.length ? l2.map(lim) : null, processos: p2.length ? p2.map(lim) : null, objetivos: (obOut.partida.length || obOut.meta.length) ? obOut : null, pagamentos: pagOut.length ? pagOut : null }), 'Página salva. Os casos já aparecem na pasta do cliente; só os resumos liberados ficam visíveis.');
         location.hash = '#/acessos';
       } catch (e) { /* agir já mostrou o aviso */ }
     };
@@ -314,10 +340,10 @@ VIEWS.clienteve = async (id) => {
   titulo('Como o cliente vê', '<a class="btn sm fant" href="#/acessos">Voltar</a>');
   carregando(3);
   const [d, docs] = await Promise.all([admin('ler', { id }), admin('docs', { id }).catch(() => [])]);
-  const dados = { ok: true, nome: d.nome, conteudo: d.conteudo || {}, docs: (docs || []).filter((x) => x.publicado !== false).map((x) => ({ id: x.id, titulo: x.titulo, categoria: x.categoria, nome: x.nome, origem: x.origem, tam: x.tam, data: x.data })) };
+  const cont0 = JSON.parse(JSON.stringify(d.conteudo || {})); if (Array.isArray(cont0.casos)) cont0.casos.forEach((k) => { k.resumos = (k.resumos || []).filter((r) => r.publicado === true); });
+  const dados = { ok: true, nome: d.nome, conteudo: cont0, docs: (docs || []).filter((x) => x.publicado !== false).map((x) => ({ id: x.id, titulo: x.titulo, categoria: x.categoria, nome: x.nome, origem: x.origem, tam: x.tam, data: x.data })) };
   const dt = (v) => fmtD(v, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const pend = (dados.conteudo.secoes || []).reduce((n, s) => n + ((s.pendencias || []).length), 0);
-  $('#cont').innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><div class="ac-info">' +
+    $('#cont').innerHTML = '<div class="card" style="margin-top:12px;padding:14px 16px"><div class="ac-info">' +
     '<div><span>Cliente</span><b>' + esc(d.nome) + '</b></div><div><span>Login</span><b>' + esc(d.login) + '</b></div>' +
     '<div><span>Situação</span><b>' + (d.ativo === false ? 'Desativado' : 'Ativo') + '</b></div>' +
     '<div><span>Último acesso</span><b>' + (d.ultimo_acesso ? esc(dt(d.ultimo_acesso)) : 'Ainda não entrou') + '</b></div>' +

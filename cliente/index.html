@@ -96,6 +96,15 @@ th{font:600 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:
 .tl li.feita:before{background:var(--gold);border-color:var(--gold)}.tl li.atual:before{border:2px solid var(--gold);box-shadow:0 0 0 5px rgba(184,146,74,.22)}
 .tl h3{margin:0 0 4px;font:500 18px var(--sans)}.tl li.futura h3{color:var(--mut)}.tl .dt{font:600 11.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt)}.tl p{margin:4px 0 0;color:var(--mut);font-size:15.5px}
 .tl .vc{display:inline-block;margin-left:8px;font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--goldt);border:1px solid var(--gold);padding:2px 8px;vertical-align:middle}
+.caso{border:1px solid var(--line);background:var(--card);margin:0 0 14px;max-width:860px}
+.caso summary{cursor:pointer;list-style:none;padding:20px clamp(18px,3vw,28px);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.caso summary::-webkit-details-marker{display:none}
+.caso summary::after{content:'+';margin-left:auto;font-size:24px;color:var(--goldt)}.caso[open] summary::after{content:'–'}
+.caso .ct{font:400 clamp(20px,3vw,25px)/1.25 var(--serif)}.caso .cs{flex-basis:100%;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.caso .chip{font:600 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border:1px solid var(--line)}.caso .chip.and{color:var(--goldt);border-color:var(--gold)}
+.caso .cb{padding:0 clamp(18px,3vw,28px) 24px;border-top:1px solid var(--line)}
+.caso dl{display:grid;grid-template-columns:minmax(0,170px) 1fr;gap:10px 22px;margin:18px 0 0}.caso dt{font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt);padding-top:3px}.caso dd{margin:0}
+@media(max-width:600px){.caso dl{grid-template-columns:1fr;gap:2px}.caso dd{margin-bottom:12px}}
+.caso .res{margin:0 0 18px;padding-left:14px;border-left:2px solid var(--gold)}.caso .res h4{margin:0 0 4px;font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt)}.caso .res p{margin:0}
 .proc{border:1px solid var(--line);background:var(--card);padding:24px clamp(18px,3vw,32px);margin:0 0 20px;max-width:860px}
 .proc h3{margin:0 0 4px;font:400 24px/1.25 var(--serif)}.proc .sub{color:var(--mut);font-size:14px;margin:0 0 16px;overflow-wrap:anywhere}
 .proc dl{display:grid;grid-template-columns:minmax(0,170px) 1fr;gap:10px 22px;margin:0}.proc dt{font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--goldt);padding-top:3px}.proc dd{margin:0}
@@ -154,29 +163,32 @@ function add(p,c){if(c)p.appendChild(c);return p}
 function secao(s,wrapCls){var w=el('section',wrapCls||'sec');if(s.id)w.id=s.id;return w}
 function main(){var m=el('main','wrap');return m}
 var GLOSSARIO=[['Liminar / tutela de urgência','Decisão rápida do juiz, antes do fim do processo, para evitar que o dano aconteça enquanto se discute o caso.'],['Citação','Aviso formal à outra parte de que existe um processo contra ela e de que ela pode se defender.'],['Intimação','Aviso formal de uma decisão ou de um prazo. A partir dele, o prazo começa a correr.'],['Contestação','A defesa da outra parte, apresentada depois de citada.'],['Sentença','A decisão do juiz que encerra a primeira fase do processo. Ainda cabe recurso.'],['Agravo','Recurso contra uma decisão do juiz tomada no meio do processo, como a que nega ou concede uma liminar.'],['Apelação','Recurso contra a sentença, julgado por um tribunal com vários desembargadores.'],['Trânsito em julgado','Momento em que não cabe mais recurso e a decisão se torna definitiva.']];
+var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function mesTxt(m){var p=/^(\d{4})-(\d{2})$/.exec(String(m||''));return p?MESES[+p[2]-1]+' de '+p[1]:String(m||'')}
 function blocos(c,nav,corpo){
-  var ca=c.caso,li=c.linha,pr=c.processos;
-  var temCaso=ca&&typeof ca==='object'&&(ca.fase||ca.proximo||ca.resumo);
-  var temLinha=Array.isArray(li)&&li.length,temProc=Array.isArray(pr)&&pr.length;
-  var ob=c.objetivos,temObj=ob&&typeof ob==='object'&&((ob.partida&&ob.partida.length)||(ob.meta&&ob.meta.length));
-  if(!temCaso&&!temLinha&&!temProc&&!temObj)return;
+  var ca=c.caso,li=c.linha;
+  var cs=Array.isArray(c.casos)?c.casos.filter(function(x){return x&&x.titulo}):[];
+  if(!cs.length&&ca&&typeof ca==='object'&&(ca.fase||ca.proximo||ca.resumo))cs=[{id:'principal',titulo:'Meu caso',status:'andamento',fase:ca.fase,proximo:ca.proximo,prazo:ca.prazo,resumos:ca.resumo?[{mes:'',texto:ca.resumo}]:[]}];
+  var temLinha=Array.isArray(li)&&li.length;
+  if(!cs.length&&!temLinha)return;
   function link(id,t){var a=el('a',null,t);a.href='#'+id;nav.appendChild(a)}
   var w=main();
-  if(temCaso){link('meu-caso','Meu caso');var s=el('section','sec');s.id='meu-caso';s.appendChild(cab({kicker:'Meu caso',titulo:'Em que *fase* estamos'}));
-    var b=el('div','fase');if(ca.fase)b.appendChild(el('p','fn',ca.fase));if(ca.resumo)b.appendChild(el('p',null,ca.resumo));
-    var dl=el('dl');function par(k,v){if(!v)return;dl.appendChild(el('dt',null,k));var dd=el('dd');if(Array.isArray(v)){var u=el('ul');v.forEach(function(x){if(x)u.appendChild(el('li',null,x))});dd.appendChild(u)}else dd.appendChild(document.createTextNode(v));dl.appendChild(dd)}
-    par('Próximo passo',ca.proximo);par('Prazo',ca.prazo);par('Atualizado em',ca.atualizado);
-    if(dl.firstChild)b.appendChild(dl);s.appendChild(b);w.appendChild(s)}
-  if(temObj||temLinha){link(temObj?'objetivos':'linha-do-tempo',temObj?'Objetivos':'Linha do tempo');var s2=el('section','sec');s2.id=temObj?'objetivos':'linha-do-tempo';
-    s2.appendChild(cab(temObj?{kicker:'Objetivos',titulo:'Do ponto de partida *à solução*'}:{kicker:'Linha do tempo',titulo:'O caminho *até a solução*'}));
-    if(temObj){var duo=el('div','duo');[['ini','Quando você chegou ao escritório',ob.partida],['meta','Onde queremos chegar',ob.meta]].forEach(function(g){var col=el('div','col '+g[0]);col.appendChild(el('p','lbl',g[1]));(g[2]||[]).forEach(function(x){var it=el('div','it');it.appendChild(el('b',null,x.h||''));if(x.t)it.appendChild(el('p',null,x.t));col.appendChild(it)});duo.appendChild(col)});s2.appendChild(duo)}
-    if(temLinha){if(temObj)s2.appendChild(el('p','sub3','O caminho, com o passar do tempo'));
-      var ol=el('ol','tl');li.slice(0,20).forEach(function(e){var st=e.status==='feita'||e.status==='atual'?e.status:'futura';var it=el('li',st);if(e.data)it.appendChild(el('div','dt',e.data));var h3=el('h3',null,e.titulo||'');if(st==='atual')h3.appendChild(el('span','vc','Você está aqui'));it.appendChild(h3);if(e.texto)it.appendChild(el('p',null,e.texto));ol.appendChild(it)});s2.appendChild(ol)}
+  if(cs.length){link('meus-casos','Meus casos');var s=el('section','sec');s.id='meus-casos';s.appendChild(cab({kicker:'Meus casos',titulo:'Cada caso, *mês a mês*'}));
+    cs.slice(0,30).forEach(function(k,n){
+      var d=el('details','caso');if(cs.length===1||n===0&&k.status!=='encerrado')d.open=cs.length===1;
+      var sm=el('summary');var t=el('span','ct',k.titulo);sm.appendChild(t);sm.appendChild(el('span','chip '+(k.status==='encerrado'?'enc':'and'),k.status==='encerrado'?'Encerrado':'Em andamento'));
+      var sub=[k.tribunal,k.numero].filter(Boolean).join(' · ');if(sub)sm.appendChild(el('span','cs',sub));d.appendChild(sm);
+      var b=el('div','cb');var dl=el('dl');[['Fase',k.fase],['Próximo passo',k.proximo],['Prazo',k.prazo]].forEach(function(kv){if(!kv[1])return;dl.appendChild(el('dt',null,kv[0]));dl.appendChild(el('dd',null,kv[1]))});if(dl.firstChild)b.appendChild(dl);
+      var rs=(Array.isArray(k.resumos)?k.resumos:[]).filter(function(r){return r&&r.texto}).sort(function(a,b2){return String(b2.mes||'').localeCompare(String(a.mes||''))});
+      b.appendChild(el('p','sub3','Resumo mensal'));
+      if(!rs.length)b.appendChild(el('p','note','O resumo deste caso será publicado aqui todo mês.'));
+      rs.forEach(function(r){var rr=el('div','res');if(r.mes)rr.appendChild(el('h4',null,mesTxt(r.mes)));var p=el('p',null,r.texto);p.style.whiteSpace='pre-line';rr.appendChild(p);b.appendChild(rr)});
+      d.appendChild(b);s.appendChild(d)});
+    w.appendChild(s)}
+  if(temLinha){link('linha-do-tempo','Linha do tempo');var s2=el('section','sec');s2.id='linha-do-tempo';
+    s2.appendChild(cab({kicker:'Linha do tempo',titulo:'O caminho *até a solução*'}));
+    var ol=el('ol','tl');li.slice(0,20).forEach(function(e){var st=e.status==='feita'||e.status==='atual'?e.status:'futura';var it=el('li',st);if(e.data)it.appendChild(el('div','dt',e.data));var h3=el('h3',null,e.titulo||'');if(st==='atual')h3.appendChild(el('span','vc','Você está aqui'));it.appendChild(h3);if(e.texto)it.appendChild(el('p',null,e.texto));ol.appendChild(it)});s2.appendChild(ol);
     w.appendChild(s2)}
-  if(temProc){link('processos','Processos');var s3=el('section','sec');s3.id='processos';s3.appendChild(cab({kicker:'Processos',titulo:'Suas ações *em linguagem simples*'}));
-    pr.slice(0,12).forEach(function(p){var f=el('div','proc');f.appendChild(el('h3',null,p.titulo||'Processo'));var sub=[p.tribunal,p.numero].filter(Boolean).join(' · ');if(sub)f.appendChild(el('p','sub',sub));
-      var d2=el('dl');[['Fase',p.fase],['Última movimentação',p.ultima],['Próximo passo',p.proximo],['Prazo',p.prazo],['Atualizado em',p.atualizado]].forEach(function(kv){if(!kv[1])return;d2.appendChild(el('dt',null,kv[0]));d2.appendChild(el('dd',null,kv[1]))});f.appendChild(d2);s3.appendChild(f)});
-    var g=el('div','glos');g.appendChild(el('h3',null,'Palavras que você vai ouvir'));GLOSSARIO.forEach(function(x){var dt=el('details');dt.appendChild(el('summary',null,x[0]));dt.appendChild(el('p',null,x[1]));g.appendChild(dt)});s3.appendChild(g);w.appendChild(s3)}
   corpo.appendChild(w)
 }
 var CATS=['Contrato do financiamento','Matrículas e certidões','Notificações e intimações','Contratos e extratos de dívidas','Comprovantes de pagamento','Processos judiciais','Fotos e obras do imóvel','Documentos pessoais','Outros'];
@@ -236,7 +248,9 @@ function render(d){
   var cur=null;function ensure(){if(!cur){cur=main();corpo.appendChild(cur)}return cur}
   function fechar(){cur=null}
   blocos(c,nav,corpo);
+  var lp=el('a',null,'Pagamentos');lp.href='#pagamentos';nav.appendChild(lp);ensure().appendChild(pagamentos(c));
   (c.secoes||[]).forEach(function(s){
+    if(s.id==='proposta'||s.id==='honorarios'||s.id==='andamento')return;
     if(s.id&&s.kicker){var a=el('a',null,s.menu||MENU[s.id]||s.kicker);a.href='#'+s.id;nav.appendChild(a)}
     if(s.tipo==='foto'){fechar();var f=el('div','photo'+(s.legenda||s.alto?' alto':''));f.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.legenda)f.appendChild(el('p','leg',s.legenda));corpo.appendChild(f);return}
     if(s.tipo==='banda'){fechar();var b=el('section','band'+(s.img?' ph':''));if(s.img)b.style.setProperty('--img','url('+(FOTOS[s.img]||FOTOS.saguao)+')');if(s.id)b.id=s.id;var w=el('div','wrap');w.appendChild(cab(s));var g=el('div','grid');(s.cards||[]).forEach(function(k){var cd=el('div','card');cd.appendChild(el('h3',null,k.h));if(k.t)cd.appendChild(el('p',null,k.t));if(k.itens){var u=el('ul');k.itens.forEach(function(i){u.appendChild(el('li',null,i))});cd.appendChild(u)}g.appendChild(cd)});w.appendChild(g);add(w,nota(s.nota));b.appendChild(w);corpo.appendChild(b);return}
