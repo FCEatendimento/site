@@ -280,7 +280,7 @@ function render(d){
   var cur=null;function ensure(){if(!cur){cur=main();corpo.appendChild(cur)}return cur}
   function fechar(){cur=null}
   blocos(c,nav,corpo);
-  var pagOk=false;function pagDepois(){if(pagOk)return;pagOk=true;var lp=el('a',null,'Pagamentos');lp.href='#pagamentos';nav.appendChild(lp);ensure().appendChild(pagamentos(c))}
+  var pagOk=false;function pagDepois(){if(pagOk)return;pagOk=true;if(!(Array.isArray(c.pagamentos)&&c.pagamentos.length))return;var lp=el('a',null,'Pagamentos');lp.href='#pagamentos';nav.appendChild(lp);ensure().appendChild(pagamentos(c))}
   pagDepois();
   var scs=(c.secoes||[]).slice();
   scs.forEach(function(s){
