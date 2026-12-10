@@ -180,14 +180,21 @@ var CASOS=[];
 var MOSTRAR=['quem','onde'];
 function resumosDe(k){return(Array.isArray(k.resumos)?k.resumos:[]).filter(function(r){return r&&r.texto&&r.publicado!==false}).sort(function(a,b){return String(b.mes||'').localeCompare(String(a.mes||''))})}
 function detalhe(){
-  var m=/^#caso-(.+)$/.exec(location.hash),det=$('detalhe'),k=null;
+  var m=/^#caso-(.+)$/.exec(location.hash),mg=/^#grupo-(.+)$/.exec(location.hash),det=$('detalhe'),k=null,gp=null;
   if(m){var id=decodeURIComponent(m[1]);k=CASOS.filter(function(x){return x.cid===id})[0]||null}
+  if(mg){var gn=decodeURIComponent(mg[1]);var gl=CASOS.filter(function(x){return x.grupo===gn});if(gl.length)gp={nome:gn,lista:gl}}
   var hero=$('hero'),corpo=$('corpo');if(!det)return;
-  det.textContent='';det.hidden=!k;if(hero)hero.hidden=!!k;corpo.hidden=!!k;
-  if(!k){if(m)location.hash='#meus-casos';else if(location.hash.length>1){var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}return}
+  det.textContent='';det.hidden=!(k||gp);if(hero)hero.hidden=!!(k||gp);corpo.hidden=!!(k||gp);
+  if(gp){var wg=main(),sg=el('section','sec');sg.style.paddingTop='28px';var vg=el('a','voltar','← Meus casos');vg.href='#meus-casos';sg.appendChild(vg);sg.appendChild(el('h1','dt1',gp.nome));
+    var anda=gp.lista.filter(function(x){return x.status!=='encerrado'}).length;var cg=el('p','cs2');cg.appendChild(el('span','chip '+(anda?'and':'enc'),anda?'Em andamento':'Encerrado'));cg.appendChild(document.createTextNode(' '+gp.lista.length+(gp.lista.length===1?' processo':' processos')));sg.appendChild(cg);
+    sg.appendChild(el('p','note','Toque em um processo para ver a situação e o relatório de cada mês. O principal vem primeiro; os demais decorrem dele (embargos, recursos).'));
+    gp.lista.forEach(function(x){var rs0=resumosDe(x);var d=el('a','caso cartao');d.href='#caso-'+encodeURIComponent(x.cid);var sm=el('div','cab');sm.appendChild(el('span','ct',x.titulo));sm.appendChild(el('span','chip '+(x.status==='encerrado'?'enc':'and'),x.status==='encerrado'?'Encerrado':'Em andamento'));d.appendChild(sm);
+      if(x.papel)d.appendChild(el('span','cs',x.papel));var sb=[x.tribunal,x.numero].filter(Boolean).join(' · ');if(sb)d.appendChild(el('span','cs',sb));d.appendChild(el('span','cv',rs0.length?'Relatório de '+mesTxt(rs0[0].mes)+' · ler o caso':'Abrir o caso'));sg.appendChild(d)});
+    wg.appendChild(sg);det.appendChild(wg);window.scrollTo(0,0);return}
+  if(!k){if(m||mg)location.hash='#meus-casos';else if(location.hash.length>1){var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}return}
   var w=main(),sec=el('section','sec');sec.style.paddingTop='28px';
-  var vb=el('a','voltar','← Meus casos');vb.href='#meus-casos';sec.appendChild(vb);
-  var h=el('h1','dt1',k.titulo);sec.appendChild(h);
+  var vb=el('a','voltar','← '+(k.grupo||'Meus casos'));vb.href=k.grupo?'#grupo-'+encodeURIComponent(k.grupo):'#meus-casos';sec.appendChild(vb);
+  var h=el('h1','dt1',k.titulo);sec.appendChild(h);if(k.papel)sec.appendChild(el('p','cs2',k.papel));
   var cab2=el('p','cs2');cab2.appendChild(el('span','chip '+(k.status==='encerrado'?'enc':'and'),k.status==='encerrado'?'Encerrado':'Em andamento'));var sub=[k.tribunal,k.numero].filter(Boolean).join(' · ');if(sub)cab2.appendChild(document.createTextNode(' '+sub));sec.appendChild(cab2);
   var dl=el('dl');[['Fase',k.fase],['Próximo passo',k.proximo],['Prazo',k.prazo]].forEach(function(kv){if(!kv[1])return;dl.appendChild(el('dt',null,kv[0]));dl.appendChild(el('dd',null,kv[1]))});if(dl.firstChild){dl.className='cdl';sec.appendChild(dl)}
   sec.appendChild(el('p','sub3','Relatório mensal'));
@@ -207,7 +214,14 @@ function blocos(c,nav,corpo){
   if(!cs.length){link('meus-casos','Meus casos');var s0=el('section','sec');s0.id='meus-casos';s0.appendChild(cab({kicker:'Meus casos',titulo:'Cada caso, *mês a mês*'}));s0.appendChild(el('p','note','Seus casos e o relatório de cada mês aparecem aqui assim que forem lançados pelo escritório.'));w.appendChild(s0)}
   if(cs.length){link('meus-casos','Meus casos');var s=el('section','sec');s.id='meus-casos';s.appendChild(cab({kicker:'Meus casos',titulo:'Cada caso, *mês a mês*'}));
     CASOS=cs.slice(0,30).map(function(k,n){k.cid=String(k.id||('c'+n));return k});
+    var vistos={};
     CASOS.forEach(function(k){
+      if(k.grupo){if(vistos[k.grupo])return;vistos[k.grupo]=1;
+        var gl=CASOS.filter(function(x){return x.grupo===k.grupo}),anda=gl.filter(function(x){return x.status!=='encerrado'}).length;
+        var dg=el('a','caso cartao');dg.href='#grupo-'+encodeURIComponent(k.grupo);
+        var sg=el('div','cab');sg.appendChild(el('span','ct',k.grupo));sg.appendChild(el('span','chip '+(anda?'and':'enc'),anda?'Em andamento':'Encerrado'));dg.appendChild(sg);
+        dg.appendChild(el('span','cs',gl.length+(gl.length===1?' processo':' processos')+' · principal e decorrentes'));
+        dg.appendChild(el('span','cv','Abrir os processos'));s.appendChild(dg);return}
       var rs=resumosDe(k);
       var d=el('a','caso cartao');d.href='#caso-'+encodeURIComponent(k.cid);
       var sm=el('div','cab');sm.appendChild(el('span','ct',k.titulo));sm.appendChild(el('span','chip '+(k.status==='encerrado'?'enc':'and'),k.status==='encerrado'?'Encerrado':'Em andamento'));d.appendChild(sm);
