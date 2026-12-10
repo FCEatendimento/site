@@ -49,6 +49,9 @@ body.alto .top a{color:#E1E3E6}body.alto .top a:hover{color:#D9B877}body.alto .t
 .hero h1{color:#F4F3EF}.hero em{color:#D9B877}.hero .kick{color:#D9B877}.hero p{color:#D3D6DA;max-width:560px}
 .sec{padding:56px 0 8px}
 .band{margin:48px calc(-1*max(16px,env(safe-area-inset-left,0px))) 0;padding:64px max(16px,env(safe-area-inset-left,0px));background:var(--bg2)}
+.seg{margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:0 max(16px,env(safe-area-inset-left,0px)) 24px;--bg:#16191D;--bg2:#1D2126;--fg:#E8E9EB;--mut:#D3D6DA;--line:rgba(255,255,255,.24);--goldt:#D9B877;--card:rgba(255,255,255,.08);--bad:#F29286;color:#E8E9EB;background:linear-gradient(180deg,rgba(18,20,24,.74),rgba(14,16,19,.9)),var(--img) center/cover,#1b1e23}
+.seg+.seg{border-top:1px solid rgba(255,255,255,.12)}
+.seg h1,.seg h2,.seg h3{color:#F4F3EF}.seg .kick,.seg a.voltar{color:#D9B877}.seg em{color:#D9B877}
 .photo{margin:70px calc(-1*max(16px,env(safe-area-inset-left,0px)));height:260px;background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1)),var(--img) center/cover}
 .grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);padding:26px 28px;min-width:0}
@@ -176,6 +179,16 @@ function nota(t){return t?el('p','note',t):null}
 function add(p,c){if(c)p.appendChild(c);return p}
 function secao(s,wrapCls){var w=el('section',wrapCls||'sec');if(s.id)w.id=s.id;return w}
 function main(){var m=el('main','wrap');return m}
+var SEGFOTO={'meus-casos':'predio',pagamentos:'balcao',documentos:'biblioteca',quem:'lounge',onde:'vista',proposta:'recepcao'};
+function segmentar(raiz){
+  var filhos=[].slice.call(raiz.children);raiz.textContent='';
+  filhos.forEach(function(f){
+    if(!(f.tagName==='MAIN'&&f.classList.contains('wrap'))){raiz.appendChild(f);return}
+    [].slice.call(f.children).forEach(function(sec){
+      if(sec.tagName!=='SECTION'||!sec.classList.contains('sec')){var m0=main();m0.appendChild(sec);raiz.appendChild(m0);return}
+      var foto=FOTOS[SEGFOTO[sec.id]||'saguao'];var sg=el('div','seg');sg.style.setProperty('--img','url('+foto+')');var m=main();m.appendChild(sec);sg.appendChild(m);raiz.appendChild(sg)})
+  })
+}
 var GLOSSARIO=[['Liminar / tutela de urgência','Decisão rápida do juiz, antes do fim do processo, para evitar que o dano aconteça enquanto se discute o caso.'],['Citação','Aviso formal à outra parte de que existe um processo contra ela e de que ela pode se defender.'],['Intimação','Aviso formal de uma decisão ou de um prazo. A partir dele, o prazo começa a correr.'],['Contestação','A defesa da outra parte, apresentada depois de citada.'],['Sentença','A decisão do juiz que encerra a primeira fase do processo. Ainda cabe recurso.'],['Agravo','Recurso contra uma decisão do juiz tomada no meio do processo, como a que nega ou concede uma liminar.'],['Apelação','Recurso contra a sentença, julgado por um tribunal com vários desembargadores.'],['Trânsito em julgado','Momento em que não cabe mais recurso e a decisão se torna definitiva.']];
 var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 function mesTxt(m){var p=/^(\d{4})-(\d{2})$/.exec(String(m||''));return p?MESES[+p[2]-1]+' de '+p[1]:String(m||'')}
@@ -199,7 +212,7 @@ function detalhe(){
     sg.appendChild(el('p','sub3','Os '+(gp.lista.length===1?'processo':gp.lista.length+' processos')));
     gp.lista.forEach(function(x){var b=el('div','res');b.appendChild(el('h4',null,x.papel||'Processo'));var l1=el('p',null,x.titulo+(x.status==='encerrado'?' · encerrado':' · em andamento'));l1.style.fontWeight='600';b.appendChild(l1);var sb=[x.tribunal,x.numero].filter(Boolean).join(' · ');if(sb)b.appendChild(el('p','cs',sb));
       [['Fase',x.fase],['Próximo passo',x.proximo],['Prazo',x.prazo]].forEach(function(kv){if(kv[1])b.appendChild(el('p',null,kv[0]+': '+kv[1]))});sg.appendChild(b)});
-    wg.appendChild(sg);det.appendChild(wg);window.scrollTo(0,0);return}
+    wg.appendChild(sg);var cg2=el('div','seg');cg2.style.setProperty('--img','url('+FOTOS.predio+')');cg2.appendChild(wg);det.appendChild(cg2);window.scrollTo(0,0);return}
   if(!k){if(m||mg)location.hash='#meus-casos';else if(location.hash.length>1){var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}return}
   var w=main(),sec=el('section','sec');sec.style.paddingTop='28px';
   var vb=el('a','voltar','← '+(k.grupo||'Meus casos'));vb.href=k.grupo?'#grupo-'+encodeURIComponent(k.grupo):'#meus-casos';sec.appendChild(vb);
@@ -209,7 +222,7 @@ function detalhe(){
   sec.appendChild(el('p','sub3','Relatório mensal'));
   var rs=resumosDe(k);if(!rs.length)sec.appendChild(el('p','note','O relatório deste caso será publicado aqui todo mês.'));
   rs.forEach(function(r){var rr=el('div','res');if(r.mes)rr.appendChild(el('h4',null,mesTxt(r.mes)));var p=el('p',null,r.texto);p.style.whiteSpace='pre-line';rr.appendChild(p);sec.appendChild(rr)});
-  w.appendChild(sec);det.appendChild(w);window.scrollTo(0,0)
+  w.appendChild(sec);var cd2=el('div','seg');cd2.style.setProperty('--img','url('+FOTOS.predio+')');cd2.appendChild(w);det.appendChild(cd2);window.scrollTo(0,0)
 }
 window.addEventListener('hashchange',detalhe);
 function blocos(c,nav,corpo){
@@ -325,7 +338,8 @@ function render(d){
     if(s.id==='documentos'||s.tipo==='docs')pagDepois();
     if(s.id==='honorarios')pagDepois();
   });
-  pagDepois()
+  pagDepois();
+  segmentar(corpo)
 }
 function baixar(x,b){
   if(PREV){window.parent.postMessage({fcePrev:'baixar',doc:x.id},location.origin);return}
