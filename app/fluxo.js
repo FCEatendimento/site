@@ -261,11 +261,11 @@ VIEWS.fluxo = async (arg, forcar) => {
   h += '<p class="mut" style="font-size:12.5px;margin:12px 2px">Recebido conta no mês do recebimento; pendente, no mês do vencimento. O êxito e a sucumbência só entram no gráfico quando você informa o mês previsto. Os recebimentos pelo Asaas continuam no <a href="#/financeiro" style="color:var(--gold);font-weight:600">Financeiro</a>.</p></div>';
   $('#cont').innerHTML = h;
 
-  $('#fxMAnt').onclick = () => { S.fxMes = somaMes(mSel, -1); VIEWS.fluxo(null, false); };
-  $('#fxMProx').onclick = () => { S.fxMes = somaMes(mSel, 1); VIEWS.fluxo(null, false); };
-  $('#fxNovo').onclick = () => { PRE = null; location.hash = '#/fluxo/novo'; };
-  $('#fxPdf').onclick = () => escolherPdf(null);
-  $('#fxSuc').onclick = () => lancarSucumbencia();
+  { const _b = $('#fxMAnt'); if (_b) _b.onclick = () => { S.fxMes = somaMes(mSel, -1); VIEWS.fluxo(null, false); }; }
+  { const _b = $('#fxMProx'); if (_b) _b.onclick = () => { S.fxMes = somaMes(mSel, 1); VIEWS.fluxo(null, false); }; }
+  { const _b = $('#fxNovo'); if (_b) _b.onclick = () => { PRE = null; location.hash = '#/fluxo/novo'; }; }
+  { const _b = $('#fxPdf'); if (_b) _b.onclick = () => escolherPdf(null); }
+  { const _b = $('#fxSuc'); if (_b) _b.onclick = () => lancarSucumbencia(); }
   $$('[data-sg]').forEach((b) => {
     b.onclick = async () => {
       const [id, i] = b.dataset.sg.split('|'); const c = D.contratos.find((z) => z.id === id); if (!c) return;
