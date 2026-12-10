@@ -275,7 +275,7 @@ function render(d){
   var c=d.conteudo||{},h=c.hero||{};
   $('hk').textContent='';
   var pn=String(d.nome||'').trim().split(/\s+/)[0]||'';var ht=$('ht');ht.textContent='';ht.appendChild(document.createTextNode('Bem-vindo'+(pn?', ':'')));if(pn)ht.appendChild(el('em',null,pn));
-  var hj0=new Date();$('hx').textContent='Atualizado em '+String(hj0.getDate()).padStart(2,'0')+'/'+String(hj0.getMonth()+1).padStart(2,'0')+'/'+hj0.getFullYear();
+  var hj0=new Date();$('hx').textContent=hj0.getDate()+' de '+['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][hj0.getMonth()]+' de '+hj0.getFullYear();
   var nav=$('nav');nav.textContent='';var corpo=$('corpo');corpo.textContent='';
   var cur=null;function ensure(){if(!cur){cur=main();corpo.appendChild(cur)}return cur}
   function fechar(){cur=null}
