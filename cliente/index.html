@@ -187,9 +187,14 @@ function detalhe(){
   det.textContent='';det.hidden=!(k||gp);if(hero)hero.hidden=!!(k||gp);corpo.hidden=!!(k||gp);
   if(gp){var wg=main(),sg=el('section','sec');sg.style.paddingTop='28px';var vg=el('a','voltar','← Meus casos');vg.href='#meus-casos';sg.appendChild(vg);sg.appendChild(el('h1','dt1',gp.nome));
     var anda=gp.lista.filter(function(x){return x.status!=='encerrado'}).length;var cg=el('p','cs2');cg.appendChild(el('span','chip '+(anda?'and':'enc'),anda?'Em andamento':'Encerrado'));cg.appendChild(document.createTextNode(' '+gp.lista.length+(gp.lista.length===1?' processo':' processos')));sg.appendChild(cg);
-    sg.appendChild(el('p','note','Toque em um processo para ver a situação e o relatório de cada mês. O principal vem primeiro; os demais decorrem dele (embargos, recursos).'));
-    gp.lista.forEach(function(x){var rs0=resumosDe(x);var d=el('a','caso cartao');d.href='#caso-'+encodeURIComponent(x.cid);var sm=el('div','cab');sm.appendChild(el('span','ct',x.titulo));sm.appendChild(el('span','chip '+(x.status==='encerrado'?'enc':'and'),x.status==='encerrado'?'Encerrado':'Em andamento'));d.appendChild(sm);
-      if(x.papel)d.appendChild(el('span','cs',x.papel));var sb=[x.tribunal,x.numero].filter(Boolean).join(' · ');if(sb)d.appendChild(el('span','cs',sb));d.appendChild(el('span','cv',rs0.length?'Relatório de '+mesTxt(rs0[0].mes)+' · ler o caso':'Abrir o caso'));sg.appendChild(d)});
+    var pr=gp.lista.filter(function(x){return x.papel&&/principal/i.test(x.papel)})[0]||gp.lista[0];
+    if(Array.isArray(pr.ficha)&&pr.ficha.length){sg.appendChild(el('p','sub3','Informações gerais'));var fd=el('dl');fd.className='cdl';pr.ficha.forEach(function(kv){if(!kv||!kv[1])return;fd.appendChild(el('dt',null,kv[0]));var dd=el('dd',null,kv[1]);dd.style.whiteSpace='pre-line';fd.appendChild(dd)});sg.appendChild(fd)}
+    sg.appendChild(el('p','sub3','Resumo'));
+    var rg=resumosDe(pr);if(!rg.length)sg.appendChild(el('p','note','O resumo será publicado aqui todo mês.'));
+    rg.forEach(function(r){var rr=el('div','res');if(r.mes)rr.appendChild(el('h4',null,mesTxt(r.mes)));var pp=el('p',null,r.texto);pp.style.whiteSpace='pre-line';rr.appendChild(pp);sg.appendChild(rr)});
+    sg.appendChild(el('p','sub3','Os '+(gp.lista.length===1?'processo':gp.lista.length+' processos')));
+    gp.lista.forEach(function(x){var b=el('div','res');b.appendChild(el('h4',null,x.papel||'Processo'));var l1=el('p',null,x.titulo+(x.status==='encerrado'?' · encerrado':' · em andamento'));l1.style.fontWeight='600';b.appendChild(l1);var sb=[x.tribunal,x.numero].filter(Boolean).join(' · ');if(sb)b.appendChild(el('p','cs',sb));
+      [['Fase',x.fase],['Próximo passo',x.proximo],['Prazo',x.prazo]].forEach(function(kv){if(kv[1])b.appendChild(el('p',null,kv[0]+': '+kv[1]))});sg.appendChild(b)});
     wg.appendChild(sg);det.appendChild(wg);window.scrollTo(0,0);return}
   if(!k){if(m||mg)location.hash='#meus-casos';else if(location.hash.length>1){var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}return}
   var w=main(),sec=el('section','sec');sec.style.paddingTop='28px';
