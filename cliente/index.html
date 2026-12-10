@@ -202,9 +202,9 @@ function blocos(c,nav,corpo){
   var cs=Array.isArray(c.casos)?c.casos.filter(function(x){return x&&x.titulo}):[];
   if(!cs.length&&ca&&typeof ca==='object'&&(ca.fase||ca.proximo||ca.resumo))cs=[{id:'principal',titulo:'Meu caso',status:'andamento',fase:ca.fase,proximo:ca.proximo,prazo:ca.prazo,resumos:ca.resumo?[{mes:'',texto:ca.resumo}]:[]}];
   var temLinha=false;
-  if(!cs.length&&!temLinha)return;
-  function link(id,t){var a=el('a',null,t);a.href='#'+id;nav.appendChild(a)}
+    function link(id,t){var a=el('a',null,t);a.href='#'+id;nav.appendChild(a)}
   var w=main();
+  if(!cs.length){link('meus-casos','Meus casos');var s0=el('section','sec');s0.id='meus-casos';s0.appendChild(cab({kicker:'Meus casos',titulo:'Cada caso, *mês a mês*'}));s0.appendChild(el('p','note','Seus casos e o relatório de cada mês aparecem aqui assim que forem lançados pelo escritório.'));w.appendChild(s0)}
   if(cs.length){link('meus-casos','Meus casos');var s=el('section','sec');s.id='meus-casos';s.appendChild(cab({kicker:'Meus casos',titulo:'Cada caso, *mês a mês*'}));
     CASOS=cs.slice(0,30).map(function(k,n){k.cid=String(k.id||('c'+n));return k});
     CASOS.forEach(function(k){
@@ -259,8 +259,8 @@ function docsSec(sec,s,d){
 function brl(v){return 'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function dbr(iso){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?m[3]+'/'+m[2]+'/'+m[1]:String(iso||'')}
 function pagamentos(c){
-  var pg=Array.isArray(c.pagamentos)?c.pagamentos.slice(0,40):[];var sec=secao({id:'pagamentos'});sec.appendChild(cab({kicker:'Pagamentos',titulo:'Honorários: boletos e *pagamentos*'}));
-  if(!pg.length){sec.appendChild(el('p','note','Os boletos de cada parcela aparecem aqui, com o vencimento e a confirmação do pagamento. Ainda não há parcelas lançadas.'));return sec}
+  var pg=Array.isArray(c.pagamentos)?c.pagamentos.slice(0,40):[];var sec=secao({id:'pagamentos'});sec.appendChild(cab({kicker:'Financeiro',titulo:'Cronograma de *pagamentos e boletos*'}));
+  if(!pg.length){sec.appendChild(el('p','note','O cronograma de pagamentos e os boletos de cada parcela aparecem aqui, com o vencimento e a confirmação do pagamento. Ainda não há parcelas lançadas.'));return sec}
   var hoje=new Date();var hj=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0')+'-'+String(hoje.getDate()).padStart(2,'0');
   var tot=0,pago=0,prox=null;pg.forEach(function(p){var v=Number(p.valor)||0;tot+=v;var ok=p.status==='pago'||!!p.pago_em;p._ok=ok;if(ok)pago+=v;else if(p.venc&&(!prox||p.venc<prox.venc))prox=p});
   var res=el('div','pg-res');[['Total contratado',brl(tot)],['Já pago',brl(pago)],['Em aberto',brl(tot-pago)],['Próximo vencimento',prox?dbr(prox.venc):'—']].forEach(function(x){var dv=el('div');dv.appendChild(el('span',null,x[0]));dv.appendChild(el('b',null,x[1]));res.appendChild(dv)});sec.appendChild(res);
@@ -273,14 +273,14 @@ function pagamentos(c){
 function render(d){
   var wl=$('wpp');if(wl&&d.nome)wl.href='https://wa.me/5551993685595?text='+encodeURIComponent('Oi, sou '+d.nome+'. Tenho uma dúvida e gostaria de falar com o jurídico.');
   var c=d.conteudo||{},h=c.hero||{};
-  $('hk').textContent=/proposta|honor[aá]rios/i.test(h.kicker||'')?'':(h.kicker||'');
-  var ht=$('ht');ht.textContent='';ht.appendChild(document.createTextNode(h.titulo||''));if(h.em){ht.appendChild(el('br'));ht.appendChild(el('em',null,h.em))}
-  $('hx').textContent='Acompanhe aqui seus casos e o relatório de cada mês.';
+  $('hk').textContent='';
+  var pn=String(d.nome||'').trim().split(/\s+/)[0]||'';var ht=$('ht');ht.textContent='';ht.appendChild(document.createTextNode('Bem-vindo'+(pn?', ':'')));if(pn)ht.appendChild(el('em',null,pn));
+  var hj0=new Date();$('hx').textContent='Atualizado em '+String(hj0.getDate()).padStart(2,'0')+'/'+String(hj0.getMonth()+1).padStart(2,'0')+'/'+hj0.getFullYear();
   var nav=$('nav');nav.textContent='';var corpo=$('corpo');corpo.textContent='';
   var cur=null;function ensure(){if(!cur){cur=main();corpo.appendChild(cur)}return cur}
   function fechar(){cur=null}
   blocos(c,nav,corpo);
-  var pagOk=false;function pagDepois(){if(pagOk)return;pagOk=true;if(!(Array.isArray(c.pagamentos)&&c.pagamentos.length))return;var lp=el('a',null,'Pagamentos');lp.href='#pagamentos';nav.appendChild(lp);ensure().appendChild(pagamentos(c))}
+  var pagOk=false;function pagDepois(){if(pagOk)return;pagOk=true;var lp=el('a',null,'Financeiro');lp.href='#pagamentos';nav.appendChild(lp);ensure().appendChild(pagamentos(c))}
   pagDepois();
   var scs=(c.secoes||[]).slice();
   scs.forEach(function(s){
@@ -300,7 +300,7 @@ function render(d){
     else if(s.tipo==='andamento'){if(s.texto){var p2=el('p','note',s.texto);p2.style.marginTop='0';sec.appendChild(p2)}(s.itens||[]).forEach(function(it){var st=el('div','step');st.appendChild(el('i',null,it.data||'·'));var dv=el('div');dv.appendChild(el('h3',null,it.h));if(it.t)dv.appendChild(el('p',null,it.t));st.appendChild(dv);sec.appendChild(st)})}
     ensure().appendChild(sec);
     if(s.id==='documentos'||s.tipo==='docs')pagDepois();
-    if(s.id==='honorarios'){var la=el('a',null,'Pagamentos');la.href='#pagamentos';nav.appendChild(la);ensure().appendChild(pagamentos(c))}
+    if(s.id==='honorarios')pagDepois();
   });
   pagDepois()
 }
