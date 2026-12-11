@@ -736,7 +736,14 @@ body{background:radial-gradient(1200px 520px at 80% -10%,rgba(201,164,98,.10),tr
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .chat{background-color:#0B141A;border-color:#1F2C34}:root:not([data-tema="claro"]) .bolha{color:#E9EDEF}:root:not([data-tema="claro"]) .bolha.in,:root:not([data-tema="claro"]) .bolha.in::before{background:#202C33}:root:not([data-tema="claro"]) .bolha.out,:root:not([data-tema="claro"]) .bolha.out::before{background:#005C4B}:root:not([data-tema="claro"]) .bolha .h{color:#8696A0}:root:not([data-tema="claro"]) .bolha .quem{color:#53BDEB}:root:not([data-tema="claro"]) .dia-sep{background:#182229;color:#8696A0}}
 .fseg.secao{margin:14px 0 4px}.fseg.secao a{gap:7px}
 /* fundo das abas: fotos do prédio desfocadas, com véu para o conteúdo continuar legível (12/11/2026) */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--bg) 80%,transparent),color-mix(in srgb,var(--bg) 90%,transparent)),var(--fundo-img,none) center 45%/cover no-repeat;transition:background-image .4s}
+body::before{display:none}
+/* fundo em "filme" (igual ao do site): fotos fixas que se fundem e se aproximam devagar conforme a rolagem; trilho dourado à direita (11/12/2026) */
+.filme{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg)}
+.filme .quadro{position:absolute;inset:-4%;background-size:cover;background-position:center;will-change:opacity,transform;opacity:0}
+.filme .veu{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 74%,transparent) 0%,color-mix(in srgb,var(--bg) 66%,transparent) 45%,color-mix(in srgb,var(--bg) 82%,transparent) 100%)}
+.trilho{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:6;width:2px;height:150px;background:rgba(150,150,150,.28);pointer-events:none}
+.trilho span{position:absolute;left:0;top:0;width:2px;background:#D1AE6C;box-shadow:0 0 8px rgba(209,174,108,.8)}
+@media(max-width:760px){.trilho{height:90px;right:4px}}
 body{background:var(--bg)}
 body[data-fundo=vista]{--fundo-img:url(fundos/vista.jpg)}body[data-fundo=elevadores]{--fundo-img:url(fundos/elevadores.jpg)}body[data-fundo=catracas]{--fundo-img:url(fundos/catracas.jpg)}
 body[data-fundo=lounge]{--fundo-img:url(fundos/lounge.jpg)}body[data-fundo=lounge2]{--fundo-img:url(fundos/lounge2.jpg)}body[data-fundo=balcao]{--fundo-img:url(fundos/balcao.jpg)}
@@ -2955,12 +2962,44 @@ VIEWS.cadastros = async (_, forcar) => {
 // ---------- fundo de cada aba: fotos do prédio, desfocadas (só no app interno) ----------
 const FUNDOS = { inicio: 'predio', teses: 'biblioteca', atendimentos: 'recepcao', whatsapp: 'recepcao', analise: 'biblioteca', clientes: 'saguao', cadastros: 'saguao', agenda: 'vista', aprovacoes: 'elevadores', processos: 'biblioteca', processo: 'biblioteca',
   marketing: 'lounge', redes: 'lounge', conteudo: 'lounge', indicadores: 'lounge2', financeiro: 'balcao', despesas: 'balcao', caso: 'catracas', casos: 'catracas', diagnostico: 'biblioteca', mais: 'predio' };
+const ORDEM_FILME = ['predio', 'catracas', 'elevadores', 'saguao', 'lounge2', 'recepcao', 'balcao', 'biblioteca', 'vista'];
+let FILME = null;
+function montarFilme() {
+  if (FILME) return FILME;
+  const f = document.createElement('div'); f.className = 'filme'; f.setAttribute('aria-hidden', 'true');
+  f.innerHTML = ORDEM_FILME.map(() => '<div class="quadro"></div>').join('') + '<div class="veu"></div>';
+  const t = document.createElement('div'); t.className = 'trilho'; t.setAttribute('aria-hidden', 'true'); t.innerHTML = '<span></span>';
+  document.documentElement.appendChild(f); document.documentElement.appendChild(t);
+  FILME = { f, t, q: [].slice.call(f.querySelectorAll('.quadro')), barra: t.firstChild, pend: false };
+  return FILME;
+}
+function desenharFilme() {
+  const F = montarFilme(); F.pend = false;
+  const noApp = !!document.querySelector('.app');
+  F.f.style.display = F.t.style.display = noApp ? '' : 'none';
+  if (!noApp) return;
+  const el = document.scrollingElement || document.documentElement, n = F.q.length;
+  const max = Math.max(1, el.scrollHeight - window.innerHeight), p = Math.min(1, Math.max(0, (window.scrollY || el.scrollTop || 0) / max)), tt = p * (n - 1);
+  const reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  F.q.forEach((q, i) => {
+    const d = tt - i, op = Math.max(0, 1 - Math.abs(d)), av = Math.min(1, Math.max(0, (d + 1) / 2));
+    q.style.opacity = op.toFixed(3);
+    q.style.transform = reduz ? 'none' : 'scale(' + (1.02 + 0.12 * av).toFixed(4) + ') translateY(' + ((av - 0.5) * -2.5).toFixed(3) + '%)';
+  });
+  F.barra.style.height = (p * 100).toFixed(1) + '%';
+}
+function pedirFilme() { const F = montarFilme(); if (!F.pend) { F.pend = true; requestAnimationFrame(desenharFilme); } }
 function trocarFundo() {
   const k = (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]) || 'inicio';
   const f = FUNDOS[k] || 'predio';
-  if (document.body.dataset.fundo !== f) document.body.dataset.fundo = f;
+  const ordem = [f].concat(ORDEM_FILME.filter((x) => x !== f)), F = montarFilme();
+  F.q.forEach((q, i) => { q.style.backgroundImage = 'url(fundos/' + ordem[i] + '.jpg)'; });
+  document.body.dataset.fundo = f;
+  pedirFilme(); setTimeout(pedirFilme, 400);
 }
 window.addEventListener('hashchange', trocarFundo);
+window.addEventListener('scroll', pedirFilme, { passive: true }); window.addEventListener('resize', pedirFilme);
+if (window.ResizeObserver) new ResizeObserver(pedirFilme).observe(document.documentElement);
 trocarFundo();
 // ---------- Notícias do dia no Início (imobiliário, bancário, agro, economia, Banco Central e tribunais) (12/11/2026) ----------
 const TEMAS_NT = [['', 'Todas'], ['BANCARIO', 'Bancário'], ['IMOBILIARIO', 'Imobiliário'], ['AGRO', 'Agro e rural'], ['ECONOMIA', 'Economia'], ['BACEN', 'Banco Central'], ['TRIBUNAIS', 'Tribunais']];
