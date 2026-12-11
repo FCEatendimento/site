@@ -141,7 +141,7 @@ footer{padding:36px 0 96px;color:var(--mut);font-size:14px;border-top:1px solid 
 </head>
 <body>
 <div id="gate" class="gate"><div>
-<div class="lock g"><img class="logo" src="/img/logo-fce.png" alt="FCE Advogados"></div>
+<div class="lock g"><img class="logo" src="/img/logo-fce.png?v=3" alt="FCE Advogados"></div>
 <p class="kick">Área do cliente</p>
 <h1>Seu caso, com reserva <em>e clareza.</em></h1>
 <div class="rule" style="margin-inline:auto"><i></i><b></b><i></i></div>
@@ -151,12 +151,12 @@ footer{padding:36px 0 96px;color:var(--mut);font-size:14px;border-top:1px solid 
 <p class="aviso">Acesso restrito ao cliente e ao escritório. Em caso de dúvida ou perda da senha, fale com o Dr. Fábio.</p>
 </div></div>
 <div id="portal" hidden>
-<header class="top"><div class="in"><div class="lock"><img src="/img/logo-fce-claro.png" alt="FCE Advogados" id="logo1"></div><nav id="nav"></nav><button id="sair" type="button">Sair</button></div></header>
+<header class="top"><div class="in"><div class="lock"><img src="/img/logo-fce-claro.png?v=3" alt="FCE Advogados" id="logo1"></div><nav id="nav"></nav><button id="sair" type="button">Sair</button></div></header>
 <section class="hero" id="hero"><div class="wrap"><p class="kick" id="hk"></p><h1 id="ht"></h1><p id="hx" style="margin-top:22px"></p></div></section>
 <div id="corpo"></div>
 <div id="detalhe" hidden></div>
 <a id="wpp" class="wpp" href="https://wa.me/5551993685595" target="_blank" rel="noopener" aria-label="Falar diretamente com o jurídico pelo WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.27-1.38a9.9 9.9 0 0 0 4.72 1.2h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.84 9.84 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.22-8.23 8.22zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.01 2.57c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.23-.17-.48-.29z"/></svg><span>Falar diretamente com o jurídico</span></a>
-<main class="wrap"><footer><div class="lock" style="margin-bottom:16px"><img src="/img/logo-fce-claro.png" id="logo2" alt="FCE Advogados" style="height:30px"></div>Dr. Fábio Emerim · OAB/RS 88.912 · FCE Advogados (OAB/RS 15.656)<br>Rua Araguaia, 509, Jardim Mauá, Novo Hamburgo/RS · atendimento@fceadvogados.com.br · (51) 99206-8037</footer></main>
+<main class="wrap"><footer><div class="lock" style="margin-bottom:16px"><img src="/img/logo-fce-claro.png?v=3" id="logo2" alt="FCE Advogados" style="height:30px"></div>Dr. Fábio Emerim · OAB/RS 88.912 · FCE Advogados (OAB/RS 15.656)<br>Rua Araguaia, 509, Jardim Mauá, Novo Hamburgo/RS · atendimento@fceadvogados.com.br · (51) 99206-8037</footer></main>
 </div>
 <script>
 (function(){
@@ -368,7 +368,7 @@ $('f').addEventListener('submit',function(e){
   }).catch(function(){er.textContent='Sem conexão com o servidor. Tente novamente em instantes.'}).then(function(){b.disabled=false;b.textContent='Entrar'})
 });
 $('sair').addEventListener('click',function(){sair(false)});
-function logos(){var dk=matchMedia('(prefers-color-scheme:dark)').matches,s=dk?'/img/logo-fce.png':'/img/logo-fce-claro.png',alto=document.body.classList.contains('alto');$('logo1').src=(dk||alto)?'/img/logo-fce.png':'/img/logo-fce-claro.png';$('logo2').src=s}
+function logos(){var dk=matchMedia('(prefers-color-scheme:dark)').matches,s=dk?'/img/logo-fce.png?v=3':'/img/logo-fce-claro.png?v=3',alto=document.body.classList.contains('alto');$('logo1').src=(dk||alto)?'/img/logo-fce.png?v=3':'/img/logo-fce-claro.png?v=3';$('logo2').src=s}
 function topo(){var a=window.scrollY<40;if(a!==document.body.classList.contains('alto')){document.body.classList.toggle('alto',a);logos()}}
 window.addEventListener('scroll',topo,{passive:true});document.body.classList.add('alto');
 logos();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',logos);
