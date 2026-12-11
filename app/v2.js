@@ -752,6 +752,43 @@ async function editarTarefa(x, casos) {
     cab.before(g); g.append(cab, dir); dir.append(abas, aba);
   };
 }
+// ---------- Caso: sua decisão (novo fluxo sem consulta paga, 11/12/2026) ----------
+// Quando a Helena encaminha o resumo (etapas Em análise / Sua decisão), o caso mostra Aceitar e Recusar.
+// Aceitar: a Helena manda ao cliente os horários da consulta (sem custo). Recusar: a Helena avisa o cliente com gentileza e o caso é encerrado.
+{
+  const st = document.createElement('style');
+  st.textContent = '.dec-caso{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--ouro,#C9A462);border-radius:12px;background:rgba(201,164,98,.08);font-size:13.5px}' +
+    '.dec-caso b{display:flex;align-items:center;gap:6px;margin-bottom:4px}.dec-caso .dec-bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.dec-caso .dec-bts .btn{flex:1 1 auto;justify-content:center}';
+  document.head.appendChild(st);
+  const baseCaso2 = VIEWS.caso;
+  VIEWS.caso = async (id, f) => {
+    await baseCaso2(id, f);
+    const mem = S.cache['caso:' + id]; const c = mem && mem.d;
+    const cab = $('#cont .cab-caso');
+    if (!c || !cab || $('#decCaso') || !['EM_ANALISE', 'DECISAO_FABIO'].includes(c.etapa)) return;
+    const a = c.analise || {};
+    const box = document.createElement('div'); box.id = 'decCaso'; box.className = 'dec-caso';
+    box.innerHTML = '<b>' + ic('balanca', 's') + ' Sua decisão sobre este caso</b><div class="mut pq">' +
+      (c.etapa === 'EM_ANALISE' ? 'A Helena encaminhou o resumo e a análise jurídica está sendo preparada.' : 'A Helena colheu as informações e a análise ficou pronta' + (a.nota_viabilidade != null && a.nota_viabilidade !== '' ? ' (viabilidade ' + esc(a.nota_viabilidade) + '/10)' : '') + '.') +
+      ' O resumo está na aba Resumo.</div><div class="dec-bts"><button class="btn pri" id="bAceitar">' + ic('check', 's') + ' Aceitar e oferecer horários</button><button class="btn" id="bRecusar">' + ic('x', 's') + ' Recusar</button></div>';
+    const acoes = $('.acoes', cab); if (acoes) acoes.before(box); else cab.appendChild(box);
+    const recarregar = () => { S.abaCaso = 'conversa'; S.cache = {}; VIEWS.caso(id, true); };
+    $('#bAceitar').onclick = async () => {
+      const ok = await modal({ titulo: 'Aceitar o caso', corpo: '<p style="margin:0 0 6px">A Helena manda agora a ' + esc(String(c.nome || 'cliente').split(' ')[0]) + ' os horários livres da sua agenda para a consulta, sem custo. Quando a pessoa escolher, a consulta é confirmada e você recebe o aviso.</p><p class="mut pq" style="margin:0">Se preferir falar você mesmo, use Assumir conversa na aba Conversa.</p>',
+        botoes: [{ t: 'Cancelar', c: 'fant', v: false }, { t: 'Aceitar e mandar horários', c: 'pri', v: true }] });
+      if (!ok) return;
+      let d; try { d = await agir($('#bAceitar'), () => api('aceitar', { id: c.id, texto: '' })); } catch (e) { return; }
+      toast((d && d.mensagem) || 'Caso aceito'); recarregar();
+    };
+    $('#bRecusar').onclick = async () => {
+      const r = await modal({ titulo: 'Recusar o caso', corpo: '<p style="margin:0 0 10px">A Helena avisa a pessoa, com gentileza, que o escritório não vai poder atuar no caso, sem explicar motivos jurídicos nem indicar outro advogado. O caso sai do Atendimento.</p><label class="mut pq" for="mRec">Orientação para a Helena (opcional; a pessoa não vê)</label><textarea class="inp" id="mRec" placeholder="Ex.: dizer que o caso é de outra área"></textarea>',
+        botoes: [{ t: 'Cancelar', c: 'fant', v: null }, { t: 'Recusar e avisar a pessoa', c: 'esc', v: (m) => ({ texto: $('#mRec', m).value.trim() }) }] });
+      if (!r) return;
+      let d; try { d = await agir($('#bRecusar'), () => api('recusar', { id: c.id, texto: r.texto })); } catch (e) { return; }
+      toast((d && d.mensagem) || 'Caso recusado'); recarregar();
+    };
+  };
+}
 // ---------- Marketing: aba "Anúncios" só com números (Google Ads + Meta Ads + LinkedIn Ads) ----------
 // 04/12/2026: posts, pautas e pendências saíram daqui e foram para a aba Conteúdo.
 {
