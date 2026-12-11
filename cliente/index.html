@@ -137,6 +137,10 @@ th{font:600 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:
 .band .sec{padding:0}.band.ph .chip.ok{color:#8BDBA9;border-color:#8BDBA9}.band.ph .chip.at{color:#F29286;border-color:#F29286}
 .local dl{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;margin:0;max-width:640px}.local dt{font:600 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#D9B877;padding-top:5px}.local dd{margin:0;color:#E4E6E8;overflow-wrap:anywhere}
 footer{padding:36px 0 96px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);margin-top:28px}
+/* fundo em filme contínuo, como o site (11/12/2026): foto fixa atrás do portal; o conteúdo fica em painel quase opaco */
+.filme{position:fixed;inset:0;z-index:0;overflow:hidden;background:#16191D}.filme .quadro{position:absolute;inset:-4%;background:url(/img/novo/saguao-fundo.jpg) center/cover;transform:scale(1.06);filter:blur(7px)}.filme .veu{position:absolute;inset:0;background:rgba(22,25,29,.62)}
+body.pt{background:transparent}body.pt #portal{position:relative;z-index:1}body.pt .hero{background:transparent}
+body.pt #corpo,body.pt #detalhe,body.pt main.wrap{background:color-mix(in srgb,var(--bg) 94%,transparent)}body.pt #corpo,body.pt #detalhe{margin:0 auto;max-width:1040px;padding:0 24px;border-radius:2px}
 </style>
 </head>
 <body>
@@ -150,6 +154,7 @@ footer{padding:36px 0 96px;color:var(--mut);font-size:14px;border-top:1px solid 
 <div class="erro" id="err" role="alert"></div>
 <p class="aviso">Acesso restrito ao cliente e ao escritório. Em caso de dúvida ou perda da senha, fale com o Dr. Fábio.</p>
 </div></div>
+<div class="filme" id="filmep" aria-hidden="true" hidden><div class="quadro"></div><div class="veu"></div></div>
 <div id="portal" hidden>
 <header class="top"><div class="in"><div class="lock"><img src="/img/logo-fce-claro.png?v=3" alt="FCE Advogados" id="logo1"></div><nav id="nav"></nav><button id="sair" type="button">Sair</button></div></header>
 <section class="hero" id="hero"><div class="wrap"><p class="kick" id="hk"></p><h1 id="ht"></h1><p id="hx" style="margin-top:22px"></p></div></section>
@@ -355,8 +360,8 @@ function alert2(m){var e=$('err');e.textContent=m;if($('portal').hidden)return;v
 function boasVindas(nome){var pn=String(nome||'').trim().split(/\s+/)[0]||'';var v=el('div','bv');v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-labelledby','bvt');var c=el('div','cx');var h=el('h2');h.id='bvt';h.appendChild(document.createTextNode('Seja bem-vindo(a), '));var em=el('em',null,pn+'.');h.appendChild(em);c.appendChild(h);
 ['Este é o seu espaço reservado na FCE Advogados. Aqui você acompanha, com clareza, a proposta, os documentos e o andamento do seu caso.','Nosso trabalho é transformar um problema que parece sem saída em um caminho com etapas, prazos e decisões que você entende.','O acesso é pessoal e sigiloso: não compartilhe a sua senha. Se precisar de qualquer coisa, chame o jurídico pelo WhatsApp, na seção Onde estamos.'].forEach(function(t){c.appendChild(el('p',null,t))});
 c.appendChild(el('p','ass','Dr. Fábio Emerim · OAB/RS 88.912 · FCE Advogados'));var b=el('button','btn aco','Entrar na minha área');b.type='button';b.onclick=function(){v.remove();document.body.style.overflow='';window.scrollTo(0,0)};c.appendChild(b);v.appendChild(c);document.body.appendChild(v);document.body.style.overflow='hidden';b.focus()}
-function mostrar(d){$('gate').hidden=true;$('portal').hidden=false;render(d);window.scrollTo(0,0);detalhe();if(d.primeiro===true)boasVindas(d.nome)}
-function sair(silencioso){var t=token;guardar('');if(t&&!silencioso)api({action:'sair',token:t}).catch(function(){});$('portal').hidden=true;$('gate').hidden=false;$('pw').value='';$('corpo').textContent='';window.scrollTo(0,0);if(silencioso)$('err').textContent='Sua sessão terminou. Entre novamente.'}
+function mostrar(d){$('gate').hidden=true;$('portal').hidden=false;$('filmep').hidden=false;document.body.classList.add('pt');render(d);window.scrollTo(0,0);detalhe();if(d.primeiro===true)boasVindas(d.nome)}
+function sair(silencioso){var t=token;guardar('');if(t&&!silencioso)api({action:'sair',token:t}).catch(function(){});$('portal').hidden=true;$('filmep').hidden=true;document.body.classList.remove('pt');$('gate').hidden=false;$('pw').value='';$('corpo').textContent='';window.scrollTo(0,0);if(silencioso)$('err').textContent='Sua sessão terminou. Entre novamente.'}
 function carregar(){return api({action:'dados',token:token}).then(function(d){if(d&&d.ok){mostrar(d);return true}guardar('');return false}).catch(function(){return false})}
 $('f').addEventListener('submit',function(e){
   e.preventDefault();var er=$('err'),b=$('go');er.textContent='';
