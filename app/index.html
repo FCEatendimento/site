@@ -751,14 +751,19 @@ body::before{display:none}
 .filme .quadro,.filme-barra .quadro{filter:none}
 .filme,.filme-barra,.filme-barra.topo{background:transparent}
 .topo{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none;border-bottom-color:transparent!important}
+/* barras somem ao rolar para baixo e voltam ao rolar para cima (como no site) */
+.side,.topo{transition:transform .35s cubic-bezier(.4,0,.2,1)}
+html.rolou .side{transform:translateY(-110%)}
+html.rolou .topo{transform:translateY(-250%)}
 /* letras escuras com halo claro nos dois modos (a foto é clara; os cartões continuam no tema) */
-.topo h1,.ola h2,.ola p,.sec-tit,.main>h1,.main>h2{text-shadow:0 0 6px rgba(255,255,255,.9),0 0 14px rgba(255,255,255,.7)}
-.topo h1,.ola h2{color:#14181C}.ola p,.sec-tit{color:#2B3239}
+.topo h1,.ola h2,.ola p,.sec-tit,.main>h1,.main>h2{text-shadow:0 1px 0 rgba(255,255,255,.45);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.ola p,.sec-tit{font-weight:600}
+.topo h1,.ola h2{color:#0F1317}.ola p,.sec-tit{color:#1E252B}
 /* barra das abas: letras e logotipo claros com sombra */
-.side .nav a,.side .rodape,.side .rodape *{color:#14181C!important;text-shadow:0 0 5px rgba(255,255,255,.9),0 0 12px rgba(255,255,255,.7)}
+.side .nav a,.side .rodape,.side .rodape *{color:#0F1317!important;font-weight:600;text-shadow:0 1px 0 rgba(255,255,255,.45);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 .side .nav a.on{color:#14181C!important;background:rgba(255,255,255,.35)}
-.side .nav a svg.i{filter:drop-shadow(0 0 3px rgba(255,255,255,.9))}
-.side .marca .lg{filter:brightness(.12) drop-shadow(0 0 3px rgba(255,255,255,.9))}
+.side .nav a svg.i{filter:none}
+.side .marca .lg{content:url(/app/logo-fce-escuro.png?v=1);filter:none;image-rendering:auto}
 @media (min-width:901px){.side{background:#15181c}}
 body{background:var(--bg)}
 body[data-fundo=vista]{--fundo-img:url(fundos/vista.jpg)}body[data-fundo=elevadores]{--fundo-img:url(fundos/elevadores.jpg)}body[data-fundo=catracas]{--fundo-img:url(fundos/catracas.jpg)}
@@ -3021,6 +3026,10 @@ function trocarFundo() {
 window.addEventListener('hashchange', trocarFundo);
 window.addEventListener('scroll', pedirFilme, { passive: true }); window.addEventListener('resize', pedirFilme);
 if (window.ResizeObserver) new ResizeObserver(pedirFilme).observe(document.documentElement);
+(function(){var ult=window.scrollY||0,h=document.documentElement;
+window.addEventListener('scroll',function(){var y=window.scrollY||0;
+if(y<80||y<ult-4){h.classList.remove('rolou')}else if(y>ult+4&&y>=80){h.classList.add('rolou')}
+ult=y},{passive:true});})();
 setInterval(pedirFilme, 1500);
 trocarFundo();
 // ---------- Notícias do dia no Início (imobiliário, bancário, agro, economia, Banco Central e tribunais) (12/11/2026) ----------
