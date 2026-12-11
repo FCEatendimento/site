@@ -775,6 +775,19 @@ html.rolou .topo{transform:translateY(-250%)}
 .side .nav a.on{color:#14181C!important;background:rgba(255,255,255,.35)}
 .side .nav a svg.i{filter:none}
 .side .marca .lg{content:url(/app/logo-fce-escuro.png?v=1);filter:none;image-rendering:auto}
+/* barra de abas igual à do site: logotipo /img/logo-fce.png, letras #F1F2F4 em caixa alta (12,5px, .14em, peso 500), ouro #E3C48C no hover/ativa; leve degradê escuro do topo (como o do site) só para as letras claras ficarem legíveis, sem linha (11/12/2026) */
+.side .marca .lg{content:url(/img/logo-fce.png);filter:none;width:auto!important;height:40px}
+.side{background-image:linear-gradient(180deg,rgba(22,25,29,.74) 0%,rgba(22,25,29,.46) 62%,rgba(22,25,29,0) 100%)!important}
+@media (min-width:901px){
+.side .nav{justify-content:flex-end;gap:20px}
+.side .nav a,.side .nav a svg.i{color:#F1F2F4!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important;font-size:12.5px!important;letter-spacing:.14em;font-weight:500;padding:8px 0;background:none!important;box-shadow:none!important;border-radius:0}
+.side .nav a svg.i{display:none}
+.side .nav a:hover,.side .nav a.on{color:#E3C48C!important;background:none!important}
+.side .nav a.on::before{left:0;right:0;bottom:2px;background:#D1AE6C}
+.side .rodape,.side .rodape *{color:#F1F2F4!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important}
+}
+@media (min-width:901px) and (max-width:1500px){.side .nav{gap:14px}.side .nav a,.side .nav a svg.i{font-size:11.5px!important;letter-spacing:.1em}}
+
 @media (min-width:901px){.side{background:#15181c}}
 body{background:var(--bg)}
 body[data-fundo=vista]{--fundo-img:url(fundos/vista.jpg)}body[data-fundo=elevadores]{--fundo-img:url(fundos/elevadores.jpg)}body[data-fundo=catracas]{--fundo-img:url(fundos/catracas.jpg)}
