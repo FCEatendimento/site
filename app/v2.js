@@ -774,7 +774,7 @@ async function editarTarefa(x, casos) {
     box.innerHTML = '<b>' + ic('balanca', 's') + ' Sua decisão sobre este caso</b><div class="mut pq">' +
       (c.etapa === 'EM_ANALISE' ? 'A Helena encaminhou o resumo e a análise jurídica está sendo preparada.' : 'A Helena fez a triagem e a análise ficou pronta' + (a.nota_viabilidade != null && a.nota_viabilidade !== '' ? ' (viabilidade ' + esc(a.nota_viabilidade) + '/10)' : '') + '.') +
       ' O resumo, com a disponibilidade para ligação, está na aba Resumo.</div><div class="dec-bts"><button class="btn pri" id="bLigar">' + ic('zap', 's') + ' Vou ligar</button>' +
-      '<button class="btn" id="bSemDisp">' + ic('relogio', 's') + ' Sem disponibilidade</button><button class="btn" id="bAceitar">' + ic('cal', 's') + ' Marcar consulta</button><button class="btn" id="bRecusar">' + ic('x', 's') + ' Recusar</button></div>';
+      '<button class="btn" id="bSemDisp">' + ic('relogio', 's') + ' Sem disponibilidade</button><button class="btn" id="bRecusar">' + ic('x', 's') + ' Recusar</button></div>';
     const acoes = $('.acoes', cab); if (acoes) acoes.before(box); else cab.appendChild(box);
     const recarregar = () => { S.abaCaso = 'conversa'; S.cache = {}; VIEWS.caso(id, true); };
     const enviar = async (btn, acao, texto, padrao) => {
@@ -801,7 +801,7 @@ async function editarTarefa(x, casos) {
       if (!r) return;
       enviar($('#bSemDisp'), 'sem_disp', r.texto, 'Pessoa avisada');
     };
-    $('#bAceitar').onclick = async () => {
+    if ($('#bAceitar')) $('#bAceitar').onclick = async () => {
       const ok = await modal({ titulo: 'Marcar consulta', corpo: '<p style="margin:0 0 6px">A Helena manda agora a ' + nome1 + ' os horários livres da sua agenda para a consulta, sem custo. Quando a pessoa escolher, a consulta é confirmada e você recebe o aviso.</p>',
         botoes: [{ t: 'Cancelar', c: 'fant', v: false }, { t: 'Mandar horários', c: 'pri', v: true }] });
       if (!ok) return;
