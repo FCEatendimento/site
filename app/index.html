@@ -740,33 +740,31 @@ body::before{display:none}
 /* fundo em "filme" (igual ao do site): fotos fixas que se fundem e se aproximam devagar conforme a rolagem; trilho dourado à direita (11/12/2026) */
 .filme{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg)}
 .filme .quadro{position:absolute;inset:-4%;background-size:cover;background-position:center;will-change:opacity,transform;opacity:0}
-.filme .veu{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 74%,transparent) 0%,color-mix(in srgb,var(--bg) 66%,transparent) 45%,color-mix(in srgb,var(--bg) 82%,transparent) 100%)}
 .trilho{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:6;width:2px;height:150px;background:rgba(150,150,150,.28);pointer-events:none}
 .trilho span{position:absolute;left:0;top:0;width:2px;background:#D1AE6C;box-shadow:0 0 8px rgba(209,174,108,.8)}
 @media(max-width:760px){.trilho{height:90px;right:4px}}
 /* o mesmo filme dentro da barra de abas do topo */
 .filme-barra{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:#15181c}
 .filme-barra .quadro{position:absolute;inset:-12% -2%;background-size:cover;background-position:center 40%;will-change:opacity,transform;opacity:0}
-.filme-barra .veu{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,21,25,.74),rgba(24,28,33,.86))}
 .side>:not(.filme-barra),.topo>:not(.filme-barra){position:relative;z-index:1}
-/* sem véu: só a imagem. Letras: escuras no claro; no escuro a foto é escurecida (filtro) para as letras claras ficarem visíveis (11/12/2026) */
-.filme .veu,.filme-barra .veu{display:none}
-.filme-barra:not(.topo) .quadro{filter:brightness(.5)}
-.filme .quadro,.filme-barra.topo .quadro{filter:brightness(1.18) contrast(.88)}
-:root[data-tema="escuro"] .filme .quadro,:root[data-tema="escuro"] .filme-barra.topo .quadro{filter:brightness(.4)}
-@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .filme .quadro,:root:not([data-tema="claro"]) .filme-barra.topo .quadro{filter:brightness(.4)}}
-.filme-barra.topo{background:transparent}
-.topo{box-shadow:none;border-bottom-color:transparent!important}
-.filme-barra.topo .veu{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 72%,transparent),color-mix(in srgb,var(--bg) 82%,transparent))}
-.filme-barra.topo{background:var(--bg)}
-.topo{background:var(--bg)!important;overflow:hidden}
+/* sem véu e sem filtro: só a imagem; a legibilidade vem da cor e da sombra das letras (11/12/2026) */
+.filme .quadro,.filme-barra .quadro{filter:none}
+.filme,.filme-barra,.filme-barra.topo{background:transparent}
+.topo{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none;border-bottom-color:transparent!important}
+/* letras escuras com halo claro nos dois modos (a foto é clara; os cartões continuam no tema) */
+.topo h1,.ola h2,.ola p,.sec-tit,.main>h1,.main>h2{text-shadow:0 0 6px rgba(255,255,255,.9),0 0 14px rgba(255,255,255,.7)}
+.topo h1,.ola h2{color:#14181C}.ola p,.sec-tit{color:#2B3239}
+/* barra das abas: letras e logotipo claros com sombra */
+.side .nav a,.side .rodape,.side .rodape *{color:#14181C!important;text-shadow:0 0 5px rgba(255,255,255,.9),0 0 12px rgba(255,255,255,.7)}
+.side .nav a.on{color:#14181C!important;background:rgba(255,255,255,.35)}
+.side .nav a svg.i{filter:drop-shadow(0 0 3px rgba(255,255,255,.9))}
+.side .marca .lg{filter:brightness(.12) drop-shadow(0 0 3px rgba(255,255,255,.9))}
 @media (min-width:901px){.side{background:#15181c}}
 body{background:var(--bg)}
 body[data-fundo=vista]{--fundo-img:url(fundos/vista.jpg)}body[data-fundo=elevadores]{--fundo-img:url(fundos/elevadores.jpg)}body[data-fundo=catracas]{--fundo-img:url(fundos/catracas.jpg)}
 body[data-fundo=lounge]{--fundo-img:url(fundos/lounge.jpg)}body[data-fundo=lounge2]{--fundo-img:url(fundos/lounge2.jpg)}body[data-fundo=balcao]{--fundo-img:url(fundos/balcao.jpg)}
 body[data-fundo=predio]{--fundo-img:url(fundos/predio.jpg)}body[data-fundo=saguao]{--fundo-img:url(fundos/saguao.jpg)}body[data-fundo=recepcao]{--fundo-img:url(fundos/recepcao.jpg)}body[data-fundo=biblioteca]{--fundo-img:url(fundos/biblioteca.jpg)}
 .app,.main{background:transparent}
-.topo{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 @media print{body::before{display:none}}
 /* números clicáveis: discretos até passar o mouse */
 .clicavel{cursor:pointer;position:relative}
@@ -2984,7 +2982,7 @@ let FILME = null;
 function montarFilme() {
   if (FILME) return FILME;
   const f = document.createElement('div'); f.className = 'filme'; f.setAttribute('aria-hidden', 'true');
-  f.innerHTML = ORDEM_FILME.map(() => '<div class="quadro"></div>').join('') + '<div class="veu"></div>';
+  f.innerHTML = ORDEM_FILME.map(() => '<div class="quadro"></div>').join('');
   const t = document.createElement('div'); t.className = 'trilho'; t.setAttribute('aria-hidden', 'true'); t.innerHTML = '<span></span>';
   document.documentElement.appendChild(f); document.documentElement.appendChild(t);
   FILME = { f, t, q: [].slice.call(f.querySelectorAll('.quadro')), barra: t.firstChild, pend: false };
@@ -3007,7 +3005,7 @@ function desenharFilme() {
   [['.side', 'filme-barra'], ['.topo', 'filme-barra topo']].forEach((par) => {
     const sd = document.querySelector(par[0]); if (!sd) return;
     let fb = sd.querySelector(':scope > .filme-barra');
-    if (!fb) { fb = document.createElement('div'); fb.className = par[1]; fb.setAttribute('aria-hidden', 'true'); fb.innerHTML = F.q.map((q) => '<div class="quadro" style="background-image:' + q.style.backgroundImage + '"></div>').join('') + '<div class="veu"></div>'; sd.insertBefore(fb, sd.firstChild); }
+    if (!fb) { fb = document.createElement('div'); fb.className = par[1]; fb.setAttribute('aria-hidden', 'true'); fb.innerHTML = F.q.map((q) => '<div class="quadro" style="background-image:' + q.style.backgroundImage + '"></div>').join(''); sd.insertBefore(fb, sd.firstChild); }
     [].slice.call(fb.querySelectorAll('.quadro')).forEach((b, i) => { const q = F.q[i]; b.style.opacity = q.style.opacity; b.style.transform = q.style.transform; if (b.style.backgroundImage !== q.style.backgroundImage) b.style.backgroundImage = q.style.backgroundImage; });
   });
 }
@@ -3023,6 +3021,7 @@ function trocarFundo() {
 window.addEventListener('hashchange', trocarFundo);
 window.addEventListener('scroll', pedirFilme, { passive: true }); window.addEventListener('resize', pedirFilme);
 if (window.ResizeObserver) new ResizeObserver(pedirFilme).observe(document.documentElement);
+setInterval(pedirFilme, 1500);
 trocarFundo();
 // ---------- Notícias do dia no Início (imobiliário, bancário, agro, economia, Banco Central e tribunais) (12/11/2026) ----------
 const TEMAS_NT = [['', 'Todas'], ['BANCARIO', 'Bancário'], ['IMOBILIARIO', 'Imobiliário'], ['AGRO', 'Agro e rural'], ['ECONOMIA', 'Economia'], ['BACEN', 'Banco Central'], ['TRIBUNAIS', 'Tribunais']];
