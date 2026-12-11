@@ -216,15 +216,150 @@ def pagina_indice():
                     '<p style="margin-top:40px;font-size:14px;line-height:1.7;color:#5B6168"><em>Conteúdo informativo, conforme o Código de Ética e Disciplina da OAB e o Provimento 205/2021. Não substitui a análise individual de cada caso e não representa promessa de resultado.</em></p>\n</div></div>\n',
                     rodape('guias')])
 
-# Fotos de fundo (desfocadas) por guia; quem não está aqui usa filme-elevadores.jpg
+# Fotos de fundo (desfocadas) por guia: lista de arquivos de img/novo/ (ou img/); a 1ª abre a página
+# e as demais entram com a rolagem. Guia que não está aqui usa filme-elevadores.
 FUNDOS = {
-    'busca-e-apreensao-veiculo-maquina-prazos': '/img/novo/veiculos-garagem.jpg',
+ "busca-e-apreensao-veiculo-maquina-prazos": [
+  "veiculos-garagem",
+  "guia-trator",
+  "guia-colheitadeira",
+  "guia-estacionamento"
+ ],
+ "como-saber-se-meu-imovel-vai-a-leilao": [
+  "guia-cidade"
+ ],
+ "leilao-extrajudicial-em-sao-paulo": [
+  "guia-cidade"
+ ],
+ "o-banco-pode-leiloar-minha-casa": [
+  "guia-cidade"
+ ],
+ "leilao-judicial-ou-extrajudicial-diferencas": [
+  "guia-cidade"
+ ],
+ "leilao-extrajudicial-caixa": [
+  "guia-cidade"
+ ],
+ "condominio-atrasado-quando-o-imovel-vai-a-leilao": [
+  "filme-predio"
+ ],
+ "iptu-e-condominio-imovel-arrematado-quem-paga": [
+  "filme-predio"
+ ],
+ "iptu-atrasado-vira-penhora-execucao-fiscal": [
+  "filme-predio"
+ ],
+ "bem-de-familia-banco-pode-penhorar-casa": [
+  "filme-predio"
+ ],
+ "hipoteca-ou-alienacao-fiduciaria-diferenca": [
+  "filme-predio"
+ ],
+ "fui-citado-numa-execucao-o-que-conferir": [
+  "filme-catracas"
+ ],
+ "embargos-execucao-contrato-bancario": [
+  "filme-catracas"
+ ],
+ "acao-monitoria-do-banco-citacao": [
+  "filme-catracas"
+ ],
+ "imovel-penhorado-vender-negociar-substituir": [
+  "filme-catracas"
+ ],
+ "bloqueio-de-conta-sisbajud-o-que-pode": [
+  "filme-catracas"
+ ],
+ "intimacao-do-cartorio-parcelas-atrasadas": [
+  "filme-catracas"
+ ],
+ "cedula-de-credito-bancario-o-que-conferir": [
+  "biblioteca-fundo"
+ ],
+ "acordo-com-o-banco-o-que-conferir": [
+  "biblioteca-fundo"
+ ],
+ "juros-abusivos-emprestimo-como-saber": [
+  "biblioteca-fundo"
+ ],
+ "divida-bancaria-prescreve-prazo": [
+  "biblioteca-fundo"
+ ],
+ "seguro-embutido-emprestimo-venda-casada": [
+  "biblioteca-fundo"
+ ],
+ "consignado-acima-da-margem-limite-desconto": [
+  "biblioteca-fundo"
+ ],
+ "superendividamento-plano-de-pagamento": [
+  "filme-balcao"
+ ],
+ "banco-reteve-salario-desconto-na-conta": [
+  "filme-balcao"
+ ],
+ "renegociar-ou-deixar-atrasar-o-que-muda": [
+  "filme-balcao"
+ ],
+ "vou-atrasar-o-financiamento-o-que-fazer-antes": [
+  "filme-balcao"
+ ],
+ "alienacao-fiduciaria-fase-a-fase": [
+  "saguao-fundo"
+ ],
+ "purgacao-da-mora-apos-consolidacao-tema-1288": [
+  "saguao-fundo"
+ ],
+ "propriedade-consolidada-no-nome-do-banco": [
+  "saguao-fundo"
+ ],
+ "direito-de-preferencia-recomprar-imovel-antes-do-leilao": [
+  "saguao-fundo"
+ ],
+ "arrematei-e-nao-consigo-pagar-o-lance": [
+  "filme-lounge2"
+ ],
+ "arrematei-imovel-ocupado-desocupacao": [
+  "filme-lounge2"
+ ],
+ "arrematacao-carta-registro-matricula": [
+  "filme-lounge2"
+ ],
+ "antigo-dono-pede-anulacao-do-leilao": [
+  "filme-lounge2"
+ ],
+ "comprar-imovel-em-leilao-checklist-do-edital": [
+  "filme-lounge2"
+ ],
+ "riscos-de-comprar-imovel-em-leilao": [
+  "filme-lounge2"
+ ],
+ "saldo-do-leilao-como-receber": [
+  "filme-lounge2"
+ ],
+ "imovel-leiloado-o-que-ainda-e-possivel": [
+  "filme-vista"
+ ],
+ "alienacao-fiduciaria-no-rio-grande-do-sul": [
+  "filme-vista"
+ ],
+ "avalista-da-empresa-patrimonio-pessoal-responde": [
+  "filme-vista"
+ ],
+ "fiador-aluguel-comercial-o-que-pode-ser-cobrado": [
+  "filme-vista"
+ ],
+ "imovel-em-garantia-de-emprestimo-da-empresa-atraso": [
+  "filme-vista"
+ ]
 }
 def aplica_fundo(caminho, texto):
     slug = os.path.basename(os.path.dirname(caminho))
-    img = FUNDOS.get(slug)
-    if img:
-        texto = texto.replace('url(/img/novo/filme-elevadores.jpg);opacity:1', f'url({img});opacity:1', 1)
+    lst = FUNDOS.get(slug)
+    if lst:
+        def url(n):
+            return '/img/novo/%s.jpg' % n if os.path.exists(os.path.join(SITE, 'img/novo', n + '.jpg')) else '/img/%s.jpg' % n
+        q = ''.join('<div class="quadro" style="background-image:url(%s);opacity:%d%s"></div>' % (url(n), 1 if i == 0 else 0, ';transform:scale(1.06)' if i == 0 else '') for i, n in enumerate(lst))
+        texto = re.sub(r'(<div class="filme" aria-hidden="true">)(<div class="quadro"[^>]*></div>)+(<div class="veu"></div></div>)', lambda m: m.group(1) + q + m.group(3), texto, count=1)
     return texto
 
 def grava(caminho, texto):
