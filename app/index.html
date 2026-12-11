@@ -786,7 +786,9 @@ html.rolou .topo{transform:translateY(-250%)}
 .side .nav{justify-content:flex-end;gap:20px}
 .side .nav a,.side .nav a svg.i{color:#F1F2F4!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important;font-size:12.5px!important;letter-spacing:.14em;font-weight:500;padding:8px 0;background:none!important;box-shadow:none!important;border-radius:0}
 .side .nav a svg.i{display:none}
-.side .nav a:hover,.side .nav a.on{color:#E3C48C!important;background:none!important}
+.side .nav a{transition:color .2s ease}
+.side .nav a:hover{color:#E3C48C!important;background:none!important}
+.side .nav a.on{background:none!important}
 .side .nav a.on::before{left:0;right:0;bottom:2px;background:#D1AE6C}
 .side .rodape,.side .rodape *{color:#F1F2F4!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important}
 }
