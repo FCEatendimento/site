@@ -141,7 +141,7 @@ footer{padding:36px 0 96px;color:var(--mut);font-size:14px;border-top:1px solid 
 </head>
 <body>
 <div id="gate" class="gate"><div>
-<div class="lock g"><img class="logo" src="/img/logo-fce.png?v=3" alt="FCE Advogados"></div>
+<div class="lock g"><img class="logo" src="/img/logo-fce.png?v=4" alt="FCE Advogados"></div>
 <p class="kick">Área do cliente</p>
 <h1>Seu caso, com reserva <em>e clareza.</em></h1>
 <div class="rule" style="margin-inline:auto"><i></i><b></b><i></i></div>
@@ -368,7 +368,7 @@ $('f').addEventListener('submit',function(e){
   }).catch(function(){er.textContent='Sem conexão com o servidor. Tente novamente em instantes.'}).then(function(){b.disabled=false;b.textContent='Entrar'})
 });
 $('sair').addEventListener('click',function(){sair(false)});
-function logos(){var dk=matchMedia('(prefers-color-scheme:dark)').matches,s=dk?'/img/logo-fce.png?v=3':'/img/logo-fce-claro.png?v=3',alto=document.body.classList.contains('alto');$('logo1').src=(dk||alto)?'/img/logo-fce.png?v=3':'/img/logo-fce-claro.png?v=3';$('logo2').src=s}
+function logos(){var dk=matchMedia('(prefers-color-scheme:dark)').matches,s=dk?'/img/logo-fce.png?v=4':'/img/logo-fce-claro.png?v=3',alto=document.body.classList.contains('alto');$('logo1').src=(dk||alto)?'/img/logo-fce.png?v=4':'/img/logo-fce-claro.png?v=3';$('logo2').src=s}
 function topo(){var a=window.scrollY<40;if(a!==document.body.classList.contains('alto')){document.body.classList.toggle('alto',a);logos()}}
 window.addEventListener('scroll',topo,{passive:true});document.body.classList.add('alto');
 logos();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',logos);
