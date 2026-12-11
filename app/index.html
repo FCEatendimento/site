@@ -751,6 +751,9 @@ body::before{display:none}
 .filme .quadro,.filme-barra .quadro{filter:none}
 .filme,.filme-barra,.filme-barra.topo{background:transparent}
 .topo{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none;border-bottom-color:transparent!important}
+/* uma imagem só: as barras ficam transparentes e deixam ver o mesmo fundo contínuo, sem linha nem fundo próprio (11/12/2026) */
+.filme-barra{display:none!important}
+.side,.topo{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* barras somem ao rolar para baixo e voltam ao rolar para cima (como no site) */
 .side,.topo{transition:transform .35s cubic-bezier(.4,0,.2,1)}
 html.rolou .side{transform:translateY(-110%)}
