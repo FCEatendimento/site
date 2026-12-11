@@ -14,11 +14,11 @@
 <link rel="icon" type="image/jpeg" href="icon-192.jpg?v=3">
 <link rel="apple-touch-icon" href="icon-512.jpg?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,300;1,8..60,400&display=swap" rel="stylesheet">
 <style>:root{
-  --navy:#25292E;--navy-2:#30353B;--gold:#9C7A3C;--gold-2:#D1AE6C;--gold-soft:rgba(184,150,90,.14);
-  --bg:#F3F4F6;--surface:#FFFFFF;--surface-2:#F8F9FA;--line:rgba(20,24,28,.09);--line-2:rgba(20,24,28,.16);
-  --txt:#1C2025;--mut:#667085;--mut-2:#98A2B3;
+  --navy:#16191D;--navy-2:#25292E;--gold:#8A6A2E;--gold-2:#D1AE6C;--gold-soft:rgba(184,150,90,.14);
+  --bg:#F1F2F4;--surface:#FFFFFF;--surface-2:#F8F9FA;--line:#E2E4E7;--line-2:#C7CBD0;
+  --txt:#16191D;--mut:#5B6168;--mut-2:#80868D;
   --ok:#12805c;--ok-soft:rgba(18,128,92,.12);--warn:#b54708;--warn-soft:rgba(181,71,8,.12);--bad:#c0261a;--bad-soft:rgba(192,38,26,.11);--info:#2e6ad1;--info-soft:rgba(46,106,209,.11);
   --r:14px;--r-sm:10px;--sh:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);--sh-lg:0 12px 32px rgba(16,24,40,.14);
   --side:248px;--top:60px;--tab:68px;
@@ -754,6 +754,14 @@ body::before{display:none}
 /* uma imagem só: as barras ficam transparentes e deixam ver o mesmo fundo contínuo, sem linha nem fundo próprio (11/12/2026) */
 .filme-barra{display:none!important}
 .side,.topo{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* identidade do site: Source Serif 4 leve nos títulos, Inter no resto; ouro #8A6A2E/#D1AE6C/#E3C48C; verde #2F8A5F→#1D5E40; títulos de seção e abas em caixa alta espaçada (11/12/2026) */
+.topo h1,.ola h2,.cab-caso h2,.main>h1,.main>h2{font-family:var(--serif);font-weight:400;font-optical-sizing:auto;letter-spacing:0}
+.ola h2{font-weight:300;font-size:32px}
+@media (max-width:760px){.ola h2{font-size:26px}}
+.sec-tit{font-size:11px;letter-spacing:.24em;font-weight:600;color:var(--gold)}
+.nav a{font-size:11.5px!important;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.btn.pri{background:linear-gradient(135deg,#2F8A5F 0%,#1D5E40 100%);border-color:#1D5E40;color:#fff;letter-spacing:.03em}
+.btn.pri:hover{background:linear-gradient(135deg,#34996a 0%,#226e4a 100%);border-color:#1D5E40}
 /* barras somem ao rolar para baixo e voltam ao rolar para cima (como no site) */
 .side,.topo{transition:transform .35s cubic-bezier(.4,0,.2,1)}
 html.rolou .side{transform:translateY(-110%)}
@@ -761,9 +769,9 @@ html.rolou .topo{transform:translateY(-250%)}
 /* letras escuras com halo claro nos dois modos (a foto é clara; os cartões continuam no tema) */
 .topo h1,.ola h2,.ola p,.sec-tit,.main>h1,.main>h2{text-shadow:0 1px 0 rgba(255,255,255,.45);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 .ola p,.sec-tit{font-weight:600}
-.topo h1,.ola h2{color:#0F1317}.ola p,.sec-tit{color:#1E252B}
+.topo h1,.ola h2{color:#16191D}.ola p{color:#3B4148}.sec-tit{color:#8A6A2E}
 /* barra das abas: letras e logotipo claros com sombra */
-.side .nav a,.side .rodape,.side .rodape *{color:#0F1317!important;font-weight:600;text-shadow:0 1px 0 rgba(255,255,255,.45);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.side .nav a,.side .rodape,.side .rodape *{color:#16191D!important;font-weight:600;text-shadow:0 1px 0 rgba(255,255,255,.45);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 .side .nav a.on{color:#14181C!important;background:rgba(255,255,255,.35)}
 .side .nav a svg.i{filter:none}
 .side .marca .lg{content:url(/app/logo-fce-escuro.png?v=1);filter:none;image-rendering:auto}
