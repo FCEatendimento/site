@@ -749,6 +749,14 @@ body::before{display:none}
 .filme-barra .quadro{position:absolute;inset:-12% -2%;background-size:cover;background-position:center 40%;will-change:opacity,transform;opacity:0}
 .filme-barra .veu{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,21,25,.74),rgba(24,28,33,.86))}
 .side>:not(.filme-barra),.topo>:not(.filme-barra){position:relative;z-index:1}
+/* sem véu: só a imagem. Letras: escuras no claro; no escuro a foto é escurecida (filtro) para as letras claras ficarem visíveis (11/12/2026) */
+.filme .veu,.filme-barra .veu{display:none}
+.filme-barra:not(.topo) .quadro{filter:brightness(.5)}
+.filme .quadro,.filme-barra.topo .quadro{filter:brightness(1.18) contrast(.88)}
+:root[data-tema="escuro"] .filme .quadro,:root[data-tema="escuro"] .filme-barra.topo .quadro{filter:brightness(.4)}
+@media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .filme .quadro,:root:not([data-tema="claro"]) .filme-barra.topo .quadro{filter:brightness(.4)}}
+.filme-barra.topo{background:transparent}
+.topo{box-shadow:none;border-bottom-color:transparent!important}
 .filme-barra.topo .veu{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 72%,transparent),color-mix(in srgb,var(--bg) 82%,transparent))}
 .filme-barra.topo{background:var(--bg)}
 .topo{background:var(--bg)!important;overflow:hidden}
