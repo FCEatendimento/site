@@ -216,7 +216,19 @@ def pagina_indice():
                     '<p style="margin-top:40px;font-size:14px;line-height:1.7;color:#5B6168"><em>Conteúdo informativo, conforme o Código de Ética e Disciplina da OAB e o Provimento 205/2021. Não substitui a análise individual de cada caso e não representa promessa de resultado.</em></p>\n</div></div>\n',
                     rodape('guias')])
 
+# Fotos de fundo (desfocadas) por guia; quem não está aqui usa filme-elevadores.jpg
+FUNDOS = {
+    'busca-e-apreensao-veiculo-maquina-prazos': '/img/novo/veiculos-garagem.jpg',
+}
+def aplica_fundo(caminho, texto):
+    slug = os.path.basename(os.path.dirname(caminho))
+    img = FUNDOS.get(slug)
+    if img:
+        texto = texto.replace('url(/img/novo/filme-elevadores.jpg);opacity:1', f'url({img});opacity:1', 1)
+    return texto
+
 def grava(caminho, texto):
+    texto = aplica_fundo(caminho, texto)
     os.makedirs(os.path.dirname(caminho), exist_ok=True)
     with open(caminho, 'w', encoding='utf-8') as f:
         f.write(texto)
