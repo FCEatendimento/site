@@ -1368,15 +1368,15 @@ VIEWS.inicio = async (_, forcar) => {
 };
 // ---------- PAINEL POR FASES (12/11/2026): WhatsApp · Em análise · Clientes, com subcategorias ----------
 const FASES = {
-  whatsapp: { t: 'WhatsApp', passo: '1 · WHATSAPP', cor: '#3DBE7A', d: 'Ainda não pagaram a consulta', un: ['em atendimento', 'em atendimento'] },
-  analise: { t: 'Em análise', passo: '2 · EM ANÁLISE', cor: '#C9A462', d: 'Consulta paga · do diagnóstico à assinatura', un: ['consulta paga', 'consultas pagas'] },
+  whatsapp: { t: 'WhatsApp', passo: '1 · WHATSAPP', cor: '#3DBE7A', d: 'A Helena está colhendo as informações', un: ['em atendimento', 'em atendimento'] },
+  analise: { t: 'Em análise', passo: '2 · EM ANÁLISE', cor: '#C9A462', d: 'Resumo com você · da decisão à assinatura', un: ['caso em análise', 'casos em análise'] },
   clientes: { t: 'Clientes', passo: '3 · CLIENTES', cor: '#6E9BE0', d: 'Contrato assinado · processo e honorários', un: ['cliente', 'clientes'] }
 };
 // [nome, fase, pede ação sua]
 const SUBCAT = {
   wa_helena: ['Em atendimento (Helena)', 'whatsapp', 0], wa_humano: ['Em atendimento humano', 'whatsapp', 1], wa_pagamento: ['Aguardando pagamento', 'whatsapp', 0],
   wa_documentos: ['Aguardando documentos', 'whatsapp', 0], wa_sem_resposta: ['Sem resposta (retomada)', 'whatsapp', 0],
-  an_agendado: ['Diagnóstico agendado', 'analise', 0], an_documentos: ['Aguardando documentos', 'analise', 1], an_preparo: ['Diagnóstico em preparo', 'analise', 1],
+  an_decisao: ['Esperando sua decisão', 'analise', 1], an_agendado: ['Consulta agendada', 'analise', 0], an_documentos: ['Aguardando documentos', 'analise', 1], an_preparo: ['Diagnóstico em preparo', 'analise', 1],
   an_segunda: ['Segunda consulta agendada', 'analise', 0], an_proposta: ['Proposta enviada', 'analise', 0], an_assinatura: ['Aguardando assinatura do contrato', 'analise', 0],
   cl_documentos: ['Aguardando documentos', 'clientes', 1], cl_execucao: ['Em execução', 'clientes', 0], cl_protocolado: ['Processo protocolado', 'clientes', 0], cl_liminar: ['Aguardando decisão (liminar)', 'clientes', 0]
 };
@@ -1384,11 +1384,11 @@ const DICA_SUB = {
   wa_helena: 'A Helena está conversando e qualificando o caso.', wa_humano: 'A pessoa pediu atendente ou você assumiu a conversa: a Helena está pausada.',
   wa_pagamento: 'Recebeu o link da consulta (ou reservou horário) e ainda não pagou.', wa_documentos: 'Falta documento pedido antes da consulta.',
   wa_sem_resposta: 'Parou de responder há mais de 24h; a cadência de retomada está em andamento.',
-  an_agendado: 'Consulta paga e primeira reunião marcada.', an_documentos: 'Falta documento para fechar o diagnóstico.', an_preparo: 'Primeira consulta feita (ou paga sem horário): diagnóstico e proposta com você.',
+  an_decisao: 'A Helena mandou o resumo do caso: decida se o escritório pega o caso (botões Aceitar e Recusar no caso).', an_agendado: 'Caso aceito e consulta marcada.', an_documentos: 'Falta documento para fechar o diagnóstico.', an_preparo: 'Primeira consulta feita (ou paga sem horário): diagnóstico e proposta com você.',
   an_segunda: 'Segunda consulta (entrega do diagnóstico) marcada.', an_proposta: 'Proposta enviada; aguardando os dados do cliente.', an_assinatura: 'Contrato gerado; falta assinatura do cliente ou sua.',
   cl_documentos: 'Procuração, hipossuficiência ou outro documento pendente.', cl_execucao: 'Contrato assinado; peça e providências em preparação.', cl_protocolado: 'Processo ajuizado e em andamento.', cl_liminar: 'Liminar pedida, aguardando decisão.'
 };
-const ORDEM_SUB = { whatsapp: ['wa_humano', 'wa_helena', 'wa_pagamento', 'wa_documentos', 'wa_sem_resposta'], analise: ['an_agendado', 'an_documentos', 'an_preparo', 'an_segunda', 'an_proposta', 'an_assinatura'], clientes: ['cl_documentos', 'cl_execucao', 'cl_protocolado', 'cl_liminar'] };
+const ORDEM_SUB = { whatsapp: ['wa_humano', 'wa_helena', 'wa_pagamento', 'wa_documentos', 'wa_sem_resposta'], analise: ['an_decisao', 'an_agendado', 'an_documentos', 'an_preparo', 'an_segunda', 'an_proposta', 'an_assinatura'], clientes: ['cl_documentos', 'cl_execucao', 'cl_protocolado', 'cl_liminar'] };
 const FOTOS_HERO = ['../img/saguao-fundo.jpg', '../img/recepcao-fundo.jpg', '../img/biblioteca-fundo.jpg'];
 function contaSubs(casos) { const n = {}; Object.keys(SUBCAT).forEach((k) => { n[k] = 0; }); (casos || []).forEach((c) => { n[c.sub] = (n[c.sub] || 0) + 1; }); return n; }
 function faseCard(f, casos, n) {
@@ -1785,7 +1785,7 @@ async function encaixarHorario(c, btn) {
   const sug = new Date(agoraSP.getTime() + 60 * 60e3); sug.setMinutes(sug.getMinutes() < 30 ? 30 : 60, 0, 0);
   const hoje = agoraSP.getFullYear() + '-' + z(agoraSP.getMonth() + 1) + '-' + z(agoraSP.getDate());
   const dia = sug.getFullYear() + '-' + z(sug.getMonth() + 1) + '-' + z(sug.getDate());
-  const r = await modal({ titulo: 'Encaixar horário', corpo: '<p class="mut pq" style="margin:0 0 12px">Escolha o dia e a hora da consulta de ' + esc(c.nome) + ', mesmo fora dos horários da agenda automática. O sistema coloca na sua agenda e avisa o cliente pelo WhatsApp: se a consulta ainda não foi paga, ele recebe a reserva com o link de pagamento; se já foi paga, a confirmação' + ' com o link do Meet (ou o endereço, se for presencial).</p>' +
+  const r = await modal({ titulo: 'Encaixar horário', corpo: '<p class="mut pq" style="margin:0 0 12px">Escolha o dia e a hora da consulta de ' + esc(c.nome) + ', mesmo fora dos horários da agenda automática. O sistema coloca na sua agenda e avisa o cliente pelo WhatsApp com a confirmação' + ' com o link do Meet (ou o endereço, se for presencial).</p>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="pq mut">Dia<input class="inp" type="date" id="eDia" min="' + hoje + '" value="' + dia + '" style="margin-top:6px"></label><label class="pq mut">Hora<input class="inp" type="time" id="eHora" step="300" value="' + z(sug.getHours()) + ':' + z(sug.getMinutes()) + '" style="margin-top:6px"></label></div>' +
     '<label class="pq mut" style="display:block;margin-top:10px">Modalidade<select class="sel" id="eMod" style="margin-top:6px"><option value="ONLINE">Por vídeo (Google Meet)</option><option value="PRESENCIAL">Presencial, no escritório</option></select></label>',
     botoes: [{ t: 'Cancelar', c: 'fant', v: null }, { t: 'Encaixar', c: 'pri', v: (m) => { const d = $('#eDia', m).value, h = $('#eHora', m).value; if (!d || !h) { (d ? $('#eHora', m) : $('#eDia', m)).focus(); return false; } return { data: d, hora: h, modalidade: $('#eMod', m).value }; } }] });
@@ -3763,7 +3763,7 @@ async function calendarioPrazos(el, forcar) {
 <script src="fluxo.js?v=7"></script>
 <script src="bancario.js?v=8"></script>
 <script src="comercial.js?v=2"></script>
-<script src="v2.js?v=10"></script>
+<script src="v2.js?v=11"></script>
 <script>
 /* Efeito 3D: inclinação leve dos indicadores ao passar o mouse */
 (function(){if(matchMedia('(prefers-reduced-motion: reduce)').matches||!matchMedia('(hover:hover)').matches)return;
