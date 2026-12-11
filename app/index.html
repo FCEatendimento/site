@@ -777,7 +777,11 @@ html.rolou .topo{transform:translateY(-250%)}
 .side .marca .lg{content:url(/app/logo-fce-escuro.png?v=1);filter:none;image-rendering:auto}
 /* barra de abas igual à do site: logotipo /img/logo-fce.png, letras #F1F2F4 em caixa alta (12,5px, .14em, peso 500), ouro #E3C48C no hover/ativa; leve degradê escuro do topo (como o do site) só para as letras claras ficarem legíveis, sem linha (11/12/2026) */
 .side .marca .lg{content:url(/img/logo-fce.png);filter:none;width:auto!important;height:40px}
-.side{background-image:linear-gradient(180deg,rgba(22,25,29,.74) 0%,rgba(22,25,29,.46) 62%,rgba(22,25,29,0) 100%)!important}
+/* véu idêntico ao do site (.veu do site: degradê 35% / 18% / 45%), aplicado sobre a foto de fundo; letras claras como no site */
+.filme::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(22,25,29,.35) 0%,rgba(22,25,29,.18) 40%,rgba(22,25,29,.45) 100%)}
+.topo h1,.ola h2,.main>h1,.main>h2{color:#F1F2F4!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important}
+.ola p{color:#E2E4E7!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important}
+.sec-tit{color:#E3C48C!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important}
 @media (min-width:901px){
 .side .nav{justify-content:flex-end;gap:20px}
 .side .nav a,.side .nav a svg.i{color:#F1F2F4!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important;font-size:12.5px!important;letter-spacing:.14em;font-weight:500;padding:8px 0;background:none!important;box-shadow:none!important;border-radius:0}
