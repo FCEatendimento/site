@@ -762,7 +762,12 @@ body::before{display:none}
 .nav a{font-size:11.5px!important;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
 .btn.pri{background:linear-gradient(135deg,#2F8A5F 0%,#1D5E40 100%);border-color:#1D5E40;color:#fff;letter-spacing:.03em}
 .btn.pri:hover{background:linear-gradient(135deg,#34996a 0%,#226e4a 100%);border-color:#1D5E40}
-/* barras somem ao rolar para baixo e voltam ao rolar para cima (como no site) */
+/* texto fora dos cartões fica claro sobre a foto; dentro de cartões/tabelas/janelas volta às cores do tema (11/12/2026) */
+html:root:root:root{--txt:#F8F9FA;--mut:#EEF0F2;--mut-2:#E2E4E7;--tc:#16191D;--mc:#5B6168;--m2c:#80868D}
+@media (prefers-color-scheme:dark){html:root:root:root:not([data-tema="claro"]){--tc:#E8EBF0;--mc:#98A2B3;--m2c:#6b7688}}
+html:root:root:root[data-tema="escuro"]{--tc:#E8EBF0;--mc:#98A2B3;--m2c:#6b7688}
+:where(.ab-c,.ab-chips button,.ab-et,.ab-gu details,.ab-sn button,.ab-tabs button,.ac-cred,.bolha.in,.btn,.busca,.cal-d,.cal-d .ev,.cal-d.vazio,.cal-sem,.card,.cc-barra,.cc-sg,.cc-slot,.chat,.chip,.cm-c,.dc-anc,.dg-al.info,.dg-chip.neutro,.dg-etapas button,.dg-fato,.dg-fato .ac button,.dg-opt,.dg-passos,.dg-pq,.dg-roteiro,.dg-script,.dg-tabs,.dg-tabs button.on,.dg-ver iframe,.dg-ver img,.dg-vl li.forte,.dia-sep,.dica-etapa,.ed-item,.ed-res,.filtros button,.fseg a.on,.funil .l .br,.fx-bloco,.fx-linha span,.fx-pdf,.fx-pilha,.gauge .barra,.gtip,.ic-circ,.ini-topo .rs a,.kcard,.kcol,.kcol header b,.mes .dia,.modal,.nt,.nt-lin,.nt-vazio,.nx-card,.nx-ideias,.nx-manchete,.nx-mini,.pills button.on,.prog,.prz-tag i,.pv-f,.pv-wrap,.pz-card,.pz-col,.pz-col-t span,.pz-etapas button,.pz-tile,.rd-bank,.rd-stat,.rd-vazio,.seg,.seg button.on,.slot,.st.PUBLICANDO,.st.RASCUNHO,.subchips a,.tlogo,.tz-chips button,.tz-it,.v2-cal .d,.v2-cat .b,.v2-chips button,.v2-lista,.v2-pl th,.v2-pl-wrap,.v2-seg,.vista-tg,.vista-tg button.on,input.inp,select.sel,table.tb.v2-pj tr.hoje td,textarea.inp){--txt:var(--tc);--mut:var(--mc);--mut-2:var(--m2c);color:var(--tc)}
+/* barras somem ao rolar para baixo e só voltam ao chegar de novo ao topo (como no site, onde o cabeçalho não acompanha a página) */
 .side,.topo{transition:transform .35s cubic-bezier(.4,0,.2,1)}
 html.rolou .side{transform:translateY(-110%)}
 html.rolou .topo{transform:translateY(-250%)}
@@ -3058,7 +3063,7 @@ window.addEventListener('scroll', pedirFilme, { passive: true }); window.addEven
 if (window.ResizeObserver) new ResizeObserver(pedirFilme).observe(document.documentElement);
 (function(){var ult=window.scrollY||0,h=document.documentElement;
 window.addEventListener('scroll',function(){var y=window.scrollY||0;
-if(y<80||y<ult-4){h.classList.remove('rolou')}else if(y>ult+4&&y>=80){h.classList.add('rolou')}
+if(y<80){h.classList.remove('rolou')}else if(y>ult+4&&y>=80){h.classList.add('rolou')}
 ult=y},{passive:true});})();
 setInterval(pedirFilme, 1500);
 trocarFundo();
