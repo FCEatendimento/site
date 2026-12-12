@@ -211,7 +211,7 @@ def pagina_indice():
     return ''.join([cabeca('Guias sobre leilão de imóveis, execuções e dívidas bancárias · FCE Advocacia', desc, url, 'website', ld),
                     hero('Guias', 'Guias', ''),
                     '<div class="painel"><div class="col artigo" style="padding-top:48px;padding-bottom:72px">\n',
-                    '<p class="serif" style="font-size:23px;line-height:1.55;font-weight:300;color:#16191D;margin:0 0 8px">Respostas diretas para quem está com o imóvel em risco, com uma dívida no banco ou pensando em comprar em leilão.</p>\n',
+                    '<p class="serif" style="font-size:23px;line-height:1.55;font-weight:300;color:#16191D;margin:0 0 8px">Respostas diretas para quem está com o imóvel em risco ou com uma dívida no banco.</p>\n',
                     *lista,
                     '<p style="margin-top:40px;font-size:14px;line-height:1.7;color:#5B6168"><em>Conteúdo informativo, conforme o Código de Ética e Disciplina da OAB e o Provimento 205/2021. Não substitui a análise individual de cada caso e não representa promessa de resultado.</em></p>\n</div></div>\n',
                     rodape('guias')])
