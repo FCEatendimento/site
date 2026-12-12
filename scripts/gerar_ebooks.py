@@ -1,4 +1,4 @@
-"""Gera os PDFs dos guias gratuitos (devedor, empresario, investidor) a partir de materiais/<guia>/corpo.html.
+"""Gera os PDFs dos guias gratuitos (devedor, empresario) a partir de materiais/<guia>/corpo.html.
 Grava "Atualizado em <mes>/<ano>" na capa e na pagina de abertura. Roda todo dia 1 pelo GitHub Actions (atualizacao-mensal.yml).
 Uso: python scripts/gerar_ebooks.py   (requer: pip install playwright qrcode pypdf; python -m playwright install chromium)
 """
@@ -20,8 +20,6 @@ GUIAS = [
        sub='O que acontece da intimação do cartório ao leilão, e o que ainda é possível fazer em cada fase', tag='Guia gratuito · Alienação fiduciária', qr=None),
   dict(pasta='empresario', saida='empresario/fce-guia-imovel-em-garantia.pdf', titulo='Imóvel dado em garantia',
        sub='O que acontece se as parcelas da empresa atrasarem, e o que ainda é possível fazer em cada fase', tag='Guia gratuito · Para empresários', qr='https://fceadvogados.com.br/calculadora/?o=guia-empresario'),
-  dict(pasta='investidor', saida='investidor/guia/fce-guia-investidor-20-pontos.pdf', titulo='Leilão de imóveis sem surpresas',
-       sub='20 pontos para conferir antes do lance: edital, matrícula, dívidas, ocupação e a conta completa', tag='Guia gratuito · Para investidores', qr='https://fceadvogados.com.br/investidor/?o=guia-investidor'),
 ]
 
 def ff(fam, pkg, w):
