@@ -1207,7 +1207,7 @@ const GRUPOS = [
   ['inicio', 'Início', 'home', [['inicio', 'Início', 'home']]],
   ['atendimento', 'Atendimento', 'wpp', [['atendimento', 'WhatsApp', 'wpp']]],
   ['marketing', 'Marketing', 'mega', [['marketing', 'Anúncios', 'google'], ['conteudo', 'Conteúdo', 'cal'], ['redes', 'Para aprovar', 'checks']]],
-  ['gestao', 'Gestão', 'grafico', [['gestao', 'Fluxo de caixa', 'grafico'], ['fluxo', 'Contratos', 'caneta'], ['despesas', 'Despesas', 'recibo'], ['financeiro', 'Recebimentos', 'din']]],
+  ['gestao', 'Gestão', 'grafico', [['gestao', 'Fluxo de caixa', 'grafico'], ['fluxo', 'Contratos', 'caneta'], ['despesas', 'Despesas', 'recibo'], ['financeiro', 'Recebimentos', 'din'], ['projecao', 'Projeção', 'grafico']]],
   ['clientes', 'Clientes', 'pessoa', [['clientes', 'Clientes', 'pessoa'], ['bancario', 'Atendimento bancário', 'din'], ['cadastros', 'Cadastros', 'lista']]],
   ['processos', 'Processos', 'martelo', [['processos', 'Processos', 'martelo']]],
   ['areacliente', 'Área do cliente', 'link', [['acessos', 'Acessos e páginas', 'link']]],
@@ -1256,7 +1256,7 @@ async function rota(forcar) {
   // aba de um módulo que ainda está carregando (diagnostico.js, teses.js): espera a página terminar de carregar
   if (!VIEWS[nome] && nome && document.readyState !== 'complete') { window.addEventListener('load', () => { if (rotaAtual !== (location.hash.replace(/^#\/?/, '') || 'inicio')) rota(forcar); }, { once: true }); return; }
   const k = VIEWS[nome] ? nome : 'inicio';
-  const MAIS_TAB = ['acessos', 'clienteve', 'casos', 'diagnostico', 'teses', 'comercial', 'noticias', 'radar', 'bancario', 'aprovacoes', 'processos', 'processo', 'indicadores', 'financeiro', 'fluxo', 'despesas', 'marketing', 'redes', 'conteudo'];
+  const MAIS_TAB = ['acessos', 'clienteve', 'casos', 'diagnostico', 'teses', 'comercial', 'noticias', 'radar', 'bancario', 'aprovacoes', 'processos', 'processo', 'indicadores', 'financeiro', 'fluxo', 'despesas', 'marketing', 'redes', 'conteudo', 'projecao'];
   const grp = grupoMenu(k)[0];
   $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.k === grp));
   $$('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.k === grp || (a.dataset.k === 'mais' && (k === 'mais' || ['marketing', 'gestao'].includes(grp)))));
@@ -2469,7 +2469,7 @@ const MAIS_DESC = {
   atendimento: 'Todas as conversas, coloridas pela fase', gestao: 'Planilha de receitas e despesas, calendário e metas até dez/2027', clientes: 'Clientes contratados e a ficha de cada um', trabalho: 'Prazos, extrajudiciais, pendências e tarefas',
   aprovacoes: 'Decisões de caso e avisos', acessos: 'Login, senha e o que cada cliente vê', atendimentos: 'WhatsApp, em análise e clientes', cadastros: 'Dados dos clientes e o que falta', casos: 'Lista e quadro por etapa, inclusive encerrados',
   bancario: 'Atendimento, esteira e carteira dos clientes com dívida bancária', processos: 'Prazos e processos (TJRS, TRF4, TJSP, TRF2, STJ e STF)', agenda: 'Consultas, prazos e leilões', diagnostico: 'Roteiro da consulta: perguntas, providências, honorário e objeções',
-  redes: 'Anúncios e posts para aprovar', marketing: 'Métricas do Google Ads, Meta Ads e LinkedIn Ads', conteudo: 'Pendências, posts e calendário de conteúdo', comercial: 'Metas, funil, CAC/LTV e honorários',
+  redes: 'Anúncios e posts para aprovar', marketing: 'Métricas do Google Ads, Meta Ads e LinkedIn Ads', conteudo: 'Pendências, posts e calendário de conteúdo', comercial: 'Metas, funil, CAC/LTV e honorários', projecao: 'Faturamento, despesas, retirada e caixa de 2027 a 2030',
   indicadores: 'Negócio, marketing, atendimento, operação e financeiro', financeiro: 'Recebimentos, contratos e honorários', fluxo: 'Contratos fechados, meta mensal e projeção de recebimentos', despesas: 'Despesas do escritório',
   teses: 'Defesas, ações e estratégias por situação', radar: 'Grandes bancos: BACEN (SGS, IF.data) e CVM, com .docx', noticias: 'Bancário, imobiliário, agro, economia e tribunais'
 };
@@ -3763,6 +3763,7 @@ async function calendarioPrazos(el, forcar) {
 <script src="fluxo.js?v=7"></script>
 <script src="bancario.js?v=8"></script>
 <script src="comercial.js?v=2"></script>
+<script src="projecao.js?v=1"></script>
 <script src="v2.js?v=13"></script>
 <script>
 /* Efeito 3D: inclinação leve dos indicadores ao passar o mouse */
