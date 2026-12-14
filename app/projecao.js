@@ -8,6 +8,7 @@ css.textContent = `
 /* dentro dos cartões volta às cores do tema (o texto solto fica claro sobre a foto) */
 .pj-c,.pj-seg button{--txt:var(--tc);--mut:var(--mc);--mut-2:var(--m2c);color:var(--tc)}
 .pj-seg button.on{color:#fff}
+.pj-tabs{padding:10px 12px}
 .pj-c{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);min-width:0}
 .pj-c h3{margin:0 0 4px;font-family:var(--serif);font-size:18px}.pj-c .sub{margin:0 0 12px;color:var(--mut);font-size:13px}
 .pj-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
@@ -191,7 +192,7 @@ function desenhar() {
     '<div class="' + (minCx < 0 ? 'bad' : 'ok') + '">Menor caixa<b>' + Rk(minCx) + '</b>' + (minCx < 0 ? 'em ' + mMin.mes + ': falta dinheiro' : 'em ' + mMin.mes) + '</div>' +
     '<div>Caixa no fim<b>' + Rk(ult.cx) + '</b>' + ult.mes + '</div>' +
     '<div>Equipe no fim<b>' + (ult.adv + 1) + ' adv. · ' + ult.sec + ' sec. · ' + ult.est + ' est.</b>' + br(ult.ativos) + ' processos ativos</div></div></div>' +
-    '<div class="abas" role="tablist">' + [['resumo', 'Resumo'], ['mensal', 'Mês a mês'], ['premissas', 'Premissas']].map(([k, t]) => '<button type="button" data-pja="' + k + '" class="' + (aba === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>' +
+    '<div class="pj-c pj-tabs"><div class="pj-seg" role="tablist">' + [['resumo', 'Resumo'], ['mensal', 'Mês a mês'], ['premissas', 'Premissas']].map(([k, t]) => '<button type="button" data-pja="' + k + '" class="' + (aba === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div></div>' +
     corpo + '<p class="pj-av">Estimativa sem garantia de resultado. Êxito e sucumbência entram multiplicados pela probabilidade do cenário; parcelas e êxito já descontam a inadimplência. Impostos: Simples pela faixa do Anexo IV; acima de R$ 4,8 milhões no ano anterior, Lucro Presumido (aproximado). Confirme com o contador.</p></div>';
   $$('[data-cen]').forEach((b) => b.onclick = () => { P.cen = b.dataset.cen; salvarP(); desenhar(); });
   $$('[data-pja]').forEach((b) => b.onclick = () => { S.pjAba = b.dataset.pja; desenhar(); });
