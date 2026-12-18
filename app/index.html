@@ -975,6 +975,12 @@ a:hover .nx-foto img{transform:scale(1.03)}
 :root[data-tema="escuro"] .tabbar a.on{color:var(--gold-2)!important}
 @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]) .tabbar a.on{color:var(--gold-2)!important}}
 @media (max-width:900px){.topo .lm{height:22px}}
+/* botões do topo: sempre legíveis sobre a foto (sem ficar branco sobre branco) */
+.topo .btn:not(.pri):not(.fant){background:#FFFFFF!important;background-image:none!important;color:#16191D!important;border-color:rgba(22,25,29,.18)!important}
+.topo .btn:not(.pri):not(.fant) svg{stroke:#16191D}
+.topo .btn.fant,.topo .btn.fant:hover,.topo .btn.fant:active,.topo .btn.fant:focus{background:rgba(22,25,29,.55)!important;background-image:none!important;color:#FFFFFF!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:none}
+.topo .btn.fant svg{stroke:#FFFFFF}
+
 @media (max-width:900px){.main,.conteudo{max-width:100%;overflow-x:clip}.conteudo>*{min-width:0}}
 </style>
 </head>
