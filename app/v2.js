@@ -611,9 +611,11 @@ function exportar(L) {
 // =====================================================================
 const TIPO_T = { processual: ['Prazos e processos', 'var(--bad)'], extrajudicial: ['Extrajudicial', 'var(--info)'], atendimento: ['Atendimento ao cliente', '#C9A462'], geral: ['Minhas tarefas', 'var(--navy)'] };
 VIEWS.trabalho = async (_, forcar) => {
+  const rotaIni = rotaAtual;
   titulo('Trabalho', '<button class="btn pri sm" id="tNova">+<span class="so-desk"> Nova tarefa</span></button>');
   if (!S.cache.trabalho) carregando(4);
   const [t, fz, ab] = await Promise.all([cacheG('trabalho', 'trabalho', forcar), dados('fases', 'fases', null, forcar).catch(() => ({})), dados('ablista', 'ab_lista', null, forcar).catch(() => ({ itens: [] }))]);
+  if (rotaAtual !== rotaIni || !$('#tNova')) return;
   const H = hoje(), itens = [];
   (t.tarefas || []).forEach((x) => itens.push({ k: 'tf', tipo: x.tipo || 'geral', titulo: x.titulo, cl: x.nome || (x.obs || ''), data: x.prazo || '', hora: x.hora || '', feita: x.concluida, pri: x.prioridade, ref: x, href: x.caso_id ? '#/caso/' + x.caso_id : '' }));
   (t.prazos || []).forEach((p) => { const d = String(p.quando || ''); itens.push({ k: 'pz', tipo: 'processual', titulo: String(p.descricao || p.tipo || 'Prazo').replace(/\s+/g, ' ').slice(0, 140), cl: p.nome || '', data: d.slice(0, 10), hora: fmtD(d, { hour: '2-digit', minute: '2-digit' }).replace('00:00', ''), href: '#/caso/' + p.caso_id + '?aba=prazos', sub: (p.tipo || '').replace(/_/g, ' ').toLowerCase() }); });
