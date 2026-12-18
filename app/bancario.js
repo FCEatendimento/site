@@ -6,7 +6,7 @@
 (function () {
 const css = document.createElement('style');
 css.textContent = `
-.ab{margin-top:12px;display:grid;gap:12px}
+.ab{margin-top:12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.ab>*{min-width:0}
 .ab-c{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh)}
 .ab-c h3{margin:0 0 4px;font-family:var(--serif);font-size:18px}.ab-c .sub{margin:0 0 12px;color:var(--mut);font-size:13px}
 .ab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px}
